@@ -26,7 +26,9 @@
 
 - [x] Parent setup and Guided Access instructions
 - [x] Camera-only permission declaration
-- [x] Native camera with Keep / Retake
+- [x] Custom AVFoundation camera and Ooko chrome
+- [x] Automatic save with frozen-frame slide-away
+- [x] Latest-photo thumbnail opens private gallery
 - [x] Private Application Support storage
 - [x] Thumbnail generation on capture
 - [x] Newest-first gallery

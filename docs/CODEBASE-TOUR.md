@@ -12,9 +12,13 @@
 `OokoApp` creates one `PhotoStore` and injects it into the SwiftUI environment.
 `RootView` shows `ParentSetupView` until setup completes, then `HomeView`.
 
-`HomeView` requests camera permission only after the camera button is tapped.
-`CameraPicker` wraps `UIImagePickerController`; its returned `UIImage` goes
-directly to `PhotoStore.save(image:)`.
+`ParentSetupView` requests camera permission while the parent is present.
+`HomeView` presents `OokoCameraView`; `CameraController` owns the capture session
+and photo output while `CameraPreview` renders the live preview layer.
+
+Each capture saves immediately through `PhotoStore`, briefly overlays the frozen
+frame, then slides it away to resume live capture. The camera thumbnail opens
+the private `GalleryView`.
 
 `GalleryView` reads metadata and generated thumbnails. `PhotoDetailView` loads
 the original on demand and delegates deletion back to `PhotoStore`.
@@ -25,7 +29,7 @@ the original on demand and delegates deletion back to `PhotoStore`.
 2. Do not place storage paths in views.
 3. Do not replace XcodeGen edits with manual pbxproj-only changes.
 4. Camera is unavailable in Simulator; this is not an app failure.
-5. App Store Connect upload requires a real 1024px icon and registered App ID.
+5. App Store Connect upload requires the registered App ID.
 6. `gsv-ios-kit` cannot be added while Ooko remains iOS 17 and the kit remains
    iOS 26.
 

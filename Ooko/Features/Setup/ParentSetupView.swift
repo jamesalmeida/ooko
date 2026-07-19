@@ -1,7 +1,9 @@
+import AVFoundation
 import SwiftUI
 
 struct ParentSetupView: View {
     let onComplete: () -> Void
+    @State private var showingCameraHelp = false
 
     var body: some View {
         ZStack {
@@ -47,7 +49,7 @@ struct ParentSetupView: View {
                     .padding(22)
                     .background(OokoTheme.foam, in: RoundedRectangle(cornerRadius: 28))
 
-                    Button(action: onComplete) {
+                    Button(action: completeSetup) {
                         Label("Set up Ooko", systemImage: "checkmark")
                             .font(.title3.bold())
                             .frame(maxWidth: .infinity)
@@ -60,6 +62,11 @@ struct ParentSetupView: View {
                 .padding(.horizontal, 22)
                 .padding(.vertical, 28)
             }
+        }
+        .alert("Camera access needed", isPresented: $showingCameraHelp) {
+            Button("OK") {}
+        } message: {
+            Text("A parent can allow Camera access in Settings, then reopen Ooko.")
         }
     }
 
@@ -82,6 +89,36 @@ struct ParentSetupView: View {
                     .font(.subheadline)
                     .foregroundStyle(OokoTheme.ink.opacity(0.68))
             }
+        }
+    }
+
+    private func completeSetup() {
+        // Simulator has no camera; allow UI testing to continue.
+        guard AVCaptureDevice.default(for: .video) != nil else {
+            onComplete()
+            return
+        }
+
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            onComplete()
+
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { allowed in
+                Task { @MainActor in
+                    if allowed {
+                        onComplete()
+                    } else {
+                        showingCameraHelp = true
+                    }
+                }
+            }
+
+        case .denied, .restricted:
+            showingCameraHelp = true
+
+        @unknown default:
+            showingCameraHelp = true
         }
     }
 }

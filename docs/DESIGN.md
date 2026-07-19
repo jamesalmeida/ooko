@@ -18,7 +18,9 @@ OokoApp
 └── RootView
     ├── ParentSetupView
     └── HomeView
-        ├── CameraPicker (UIImagePickerController)
+        ├── OokoCameraView
+        │   ├── CameraController (AVCaptureSession)
+        │   └── CameraPreview (AVCaptureVideoPreviewLayer)
         └── GalleryView
             └── PhotoDetailView
 
@@ -42,8 +44,13 @@ an environment object.
 
 ## Camera
 
-`UIImagePickerController` provides the native capture, Retake, and Use Photo
-flow. It returns the image to Ooko but does not write it to Photos.
+Ooko owns the full camera chrome. Capture freezes the processed image over the
+live preview inside a framed card at 80% of the screen size, saves immediately,
+holds for one second, then slides the frame down off-screen. The session keeps
+running so another photo can be taken immediately.
+
+The lower-left thumbnail shows the latest private Ooko photo and opens the
+in-app gallery. No Photos APIs are involved.
 
 Simulator behavior is intentionally a clear unavailable-camera message. Real
 capture must be tested on a physical iPhone.

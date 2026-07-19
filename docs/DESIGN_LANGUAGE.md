@@ -46,7 +46,9 @@ simple spring animation. Full character animation is deferred.
 
 ## Camera and gallery
 
-- Camera uses the native full-screen experience.
+- Camera uses Ooko-owned full-screen chrome over a live AVFoundation preview.
+- Captures freeze briefly, save automatically, and slide away without text.
+- The latest-photo square is always reachable with one tap.
 - Gallery is image-first with no labels over thumbnails.
 - Full-screen photo controls are large circles at the top corners.
 - Delete always asks for confirmation.

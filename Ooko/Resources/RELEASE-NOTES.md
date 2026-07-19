@@ -2,6 +2,13 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.18.3 — 2026-07-18
+
+- Replace the stock camera with Ooko’s custom camera
+- Photos save automatically without Use Photo / Retake
+- Captures freeze in a framed card, hold for one second, then slide down
+- Latest-photo thumbnail opens Ooko’s private gallery
+
 ## 2026.07.18.2 — 2026-07-18
 
 - Add the first Ooko app icon

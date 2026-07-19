@@ -1,12 +1,10 @@
 import AVFoundation
 import SwiftUI
-import UIKit
 
 struct HomeView: View {
     @EnvironmentObject private var photoStore: PhotoStore
     @State private var showingCamera = false
     @State private var alertMessage: String?
-    @State private var savedPulse = false
 
     var body: some View {
         NavigationStack {
@@ -25,10 +23,9 @@ struct HomeView: View {
                     OokoFace(size: 104)
 
                     VStack(spacing: 6) {
-                        Text(savedPulse ? "Nice photo!" : "What do you see?")
+                        Text("What do you see?")
                             .font(.system(size: 31, weight: .bold, design: .rounded))
                             .foregroundStyle(OokoTheme.ink)
-                            .contentTransition(.numericText())
                         Text("Ooko is ready to explore with you.")
                             .font(.headline)
                             .foregroundStyle(OokoTheme.ink.opacity(0.62))
@@ -97,27 +94,8 @@ struct HomeView: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .fullScreenCover(isPresented: $showingCamera) {
-            CameraPicker { image in
-                do {
-                    try photoStore.save(image: image)
-                    showingCamera = false
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
-                        savedPulse = true
-                    }
-                    Task {
-                        try? await Task.sleep(for: .seconds(1.6))
-                        await MainActor.run {
-                            withAnimation { savedPulse = false }
-                        }
-                    }
-                } catch {
-                    showingCamera = false
-                    alertMessage = error.localizedDescription
-                }
-            } onCancel: {
-                showingCamera = false
-            }
-            .ignoresSafeArea()
+            OokoCameraView()
+                .environmentObject(photoStore)
         }
         .alert(
             "Camera unavailable",
@@ -133,7 +111,7 @@ struct HomeView: View {
     }
 
     private func openCamera() {
-        guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+        guard AVCaptureDevice.default(for: .video) != nil else {
             alertMessage = "Use Ooko on an iPhone with a camera. The camera is not available in this Simulator."
             return
         }

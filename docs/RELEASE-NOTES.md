@@ -3,6 +3,14 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.18.3 — 2026-07-18
+
+- Replace the stock camera with Ooko’s custom AVFoundation camera
+- Photos save automatically without a reading-dependent confirmation screen
+- Captures freeze in an 80% framed card for one second, then slide down
+- Latest-photo thumbnail opens Ooko’s private gallery
+- Camera permission now happens during parent setup
+
 ## 2026.07.18.2 — 2026-07-18
 
 - Add the first Ooko app icon
