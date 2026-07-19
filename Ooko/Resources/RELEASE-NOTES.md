@@ -2,6 +2,10 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.18.2 — 2026-07-18
+
+- Add the first Ooko app icon
+
 ## 2026.07.18.1 — 2026-07-18
 
 - Initial private camera MVP scaffold

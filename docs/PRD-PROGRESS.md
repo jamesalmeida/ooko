@@ -20,7 +20,7 @@
 - [x] Docs chain
 - [x] Archive/TestFlight script
 - [x] GitHub-ready repository
-- [ ] Final opaque app icon
+- [x] Initial opaque app icon
 
 ## Camera MVP
 
@@ -41,5 +41,5 @@
 
 - iPhone 8/X cannot run iOS 17; decide whether iOS 16 support matters.
 - Simulator cannot exercise camera capture.
-- App icon is intentionally pending visual direction.
+- App icon is intentionally basic and can be refined after visual-direction testing.
 - No low-disk-space UX yet.
