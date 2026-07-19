@@ -6,52 +6,88 @@ struct OokoCameraView: View {
     @EnvironmentObject private var photoStore: PhotoStore
 
     @StateObject private var camera = CameraController()
-    @State private var frozenImage: UIImage?
     @State private var showingGallery = false
     @State private var errorMessage: String?
+
+    @State private var flyImage: UIImage?
+    @State private var flyWidth: CGFloat = 0
+    @State private var flyHeight: CGFloat = 0
+    @State private var flyCenter: CGPoint = .zero
+    @State private var flyCornerRadius: CGFloat = 0
+    @State private var flyBorderWidth: CGFloat = 0
+    @State private var isCaptureAnimating = false
+    @State private var canvasSize: CGSize = .zero
+    @State private var thumbnailFrame: CGRect = .zero
+    @State private var flyTask: Task<Void, Never>?
+
+    private let thumbnailSize: CGFloat = 70
 
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                CameraPreview(session: camera.session)
-                    .ignoresSafeArea()
-
-                if let frozenImage {
-                    Image(uiImage: frozenImage)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(
-                            width: geometry.size.width * 0.8,
-                            height: geometry.size.height * 0.8
-                        )
-                        .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 28))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 28)
-                                .stroke(.white, lineWidth: 8)
-                        }
-                        .shadow(color: .black.opacity(0.38), radius: 24, y: 12)
-                        .transition(
-                            .asymmetric(
-                                insertion: .identity,
-                                removal: .move(edge: .bottom)
-                                    .combined(with: .opacity)
-                            )
-                        )
-                        .allowsHitTesting(false)
-                }
+                CameraPreview(
+                    session: camera.session,
+                    onAttachPreviewLayer: { layer in
+                        camera.attachPreviewLayer(layer)
+                    },
+                    onHardwareCapture: {
+                        guard !isCaptureAnimating else { return }
+                        capture()
+                    },
+                    onTapToFocus: { devicePoint in
+                        camera.focus(at: devicePoint)
+                    }
+                )
+                .ignoresSafeArea()
 
                 cameraChrome
+
+                if let flyImage {
+                    Image(uiImage: flyImage)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: flyWidth, height: flyHeight)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: flyCornerRadius))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: flyCornerRadius)
+                                .stroke(.white, lineWidth: flyBorderWidth)
+                        }
+                        .shadow(
+                            color: .black.opacity(flyBorderWidth > 0 ? 0.35 : 0),
+                            radius: 18,
+                            y: 10
+                        )
+                        .position(flyCenter)
+                        .allowsHitTesting(false)
+                }
             }
             .background(Color.black)
+            .coordinateSpace(name: "cameraRoot")
+            .onAppear {
+                canvasSize = geometry.size
+                camera.start()
+                OrientationLock.setLandscapeAllowed(true)
+            }
+            .onChange(of: geometry.size) { _, newSize in
+                canvasSize = newSize
+            }
+            .onPreferenceChange(GalleryThumbnailFrameKey.self) { thumbnailFrame = $0 }
+            .onDisappear {
+                flyTask?.cancel()
+                flyTask = nil
+                camera.stop()
+                OrientationLock.setLandscapeAllowed(false)
+            }
         }
-        .onAppear { camera.start() }
-        .onDisappear { camera.stop() }
         .onChange(of: showingGallery) { _, showing in
             if showing {
                 camera.stop()
+                // Photos stays portrait even when opened from Camera.
+                OrientationLock.setLandscapeAllowed(false)
             } else {
                 camera.start()
+                OrientationLock.setLandscapeAllowed(true)
             }
         }
         .fullScreenCover(isPresented: $showingGallery) {
@@ -92,38 +128,31 @@ struct OokoCameraView: View {
                     dismiss()
                 }
 
-                Spacer()
+                Spacer().allowsHitTesting(false)
 
-                HStack(spacing: 8) {
-                    Text("🐙")
-                        .font(.title2)
-                    Text("Ooko Camera")
-                        .font(.headline.weight(.bold))
+                if camera.isMacroSupported {
+                    macroButton
+                } else {
+                    Color.clear.frame(width: 54, height: 54)
+                        .allowsHitTesting(false)
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 15)
-                .frame(height: 50)
-                .background(.ultraThinMaterial, in: Capsule())
-
-                Spacer()
-
-                Color.clear.frame(width: 54, height: 54)
             }
             .padding(.horizontal, 18)
             .padding(.top, 8)
 
-            Spacer()
+            Spacer().allowsHitTesting(false)
 
             HStack(alignment: .center) {
                 galleryButton
 
-                Spacer()
+                Spacer().allowsHitTesting(false)
 
                 captureButton
 
-                Spacer()
+                Spacer().allowsHitTesting(false)
 
-                Color.clear.frame(width: 70, height: 70)
+                Color.clear.frame(width: thumbnailSize, height: thumbnailSize)
+                    .allowsHitTesting(false)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 18)
@@ -135,6 +164,7 @@ struct OokoCameraView: View {
                     endPoint: .bottom
                 )
                 .ignoresSafeArea()
+                .allowsHitTesting(false)
             }
         }
     }
@@ -143,27 +173,38 @@ struct OokoCameraView: View {
         Button {
             showingGallery = true
         } label: {
-            Group {
-                if
-                    let latest = photoStore.photos.first,
-                    let thumbnail = photoStore.thumbnail(for: latest)
-                {
-                    Image(uiImage: thumbnail)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Image(systemName: "photo.on.rectangle")
-                        .font(.title2.bold())
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.ultraThinMaterial)
+            ZStack {
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(.ultraThinMaterial)
+
+                if !isCaptureAnimating {
+                    if
+                        let latest = photoStore.photos.first,
+                        let thumbnail = photoStore.thumbnail(for: latest)
+                    {
+                        Image(uiImage: thumbnail)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        Image(systemName: "photo.on.rectangle")
+                            .font(.title2.bold())
+                            .foregroundStyle(.white)
+                    }
                 }
             }
-            .frame(width: 70, height: 70)
+            .frame(width: thumbnailSize, height: thumbnailSize)
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .overlay {
                 RoundedRectangle(cornerRadius: 16)
                     .stroke(.white.opacity(0.9), lineWidth: 3)
+            }
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: GalleryThumbnailFrameKey.self,
+                        value: proxy.frame(in: .named("cameraRoot"))
+                    )
+                }
             }
         }
         .buttonStyle(CameraPressStyle())
@@ -192,10 +233,30 @@ struct OokoCameraView: View {
             }
         }
         .buttonStyle(CameraPressStyle())
-        .disabled(camera.state != .ready || camera.isCapturing)
-        .opacity(camera.state == .ready ? 1 : 0.55)
+        .disabled(camera.state != .ready || camera.isCapturing || isCaptureAnimating)
+        .opacity(camera.state == .ready && !isCaptureAnimating ? 1 : 0.55)
         .accessibilityLabel("Take photo")
-        .accessibilityHint("Saves immediately, then returns to the live camera")
+        .accessibilityHint("Saves immediately, then flies into My Photos")
+    }
+
+    private var macroButton: some View {
+        Button {
+            camera.toggleMacro()
+        } label: {
+            Image(systemName: "magnifyingglass")
+                .font(.title3.bold())
+                .foregroundStyle(camera.isMacroEnabled ? OokoTheme.ink : .white)
+                .frame(width: 54, height: 54)
+                .background(
+                    camera.isMacroEnabled ? OokoTheme.coral : Color.clear,
+                    in: Circle()
+                )
+                .background(.ultraThinMaterial, in: Circle())
+        }
+        .buttonStyle(CameraPressStyle())
+        .accessibilityLabel(camera.isMacroEnabled ? "Turn off close-up" : "Close-up")
+        .accessibilityHint("Uses the close-up camera for tiny things")
+        .accessibilityAddTraits(camera.isMacroEnabled ? .isSelected : [])
     }
 
     private func chromeButton(
@@ -217,12 +278,12 @@ struct OokoCameraView: View {
     private func capture() {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
 
-        camera.capture(rotationAngle: CameraRotation.currentAngle) { result in
+        camera.capture { result in
             switch result {
             case .success(let image):
                 do {
                     try photoStore.save(image: image)
-                    showFrozenFrame(image)
+                    playCaptureAnimation(image)
                 } catch {
                     errorMessage = error.localizedDescription
                 }
@@ -233,17 +294,78 @@ struct OokoCameraView: View {
         }
     }
 
-    private func showFrozenFrame(_ image: UIImage) {
+    private func playCaptureAnimation(_ image: UIImage) {
+        flyTask?.cancel()
+
+        let size = canvasSize == .zero ? UIScreen.main.bounds.size : canvasSize
+        let thumb = resolvedThumbnailFrame(in: size)
+
+        isCaptureAnimating = true
+        flyImage = image
+
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            frozenImage = image
+            flyWidth = size.width
+            flyHeight = size.height
+            flyCenter = CGPoint(x: size.width / 2, y: size.height / 2)
+            flyCornerRadius = 0
+            flyBorderWidth = 0
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            withAnimation(.easeIn(duration: 0.45)) {
-                frozenImage = nil
+        // Total choreography ~0.76s after freeze so the next shot is ready within 1s.
+        flyTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 40_000_000)
+            guard !Task.isCancelled else { return }
+
+            withAnimation(.easeOut(duration: 0.16)) {
+                flyWidth = size.width * 0.8
+                flyHeight = size.height * 0.8
+                flyCornerRadius = 28
+                flyBorderWidth = 8
             }
+
+            try? await Task.sleep(nanoseconds: 180_000_000)
+            guard !Task.isCancelled else { return }
+
+            withAnimation(.easeIn(duration: 0.52)) {
+                flyWidth = thumb.width
+                flyHeight = thumb.height
+                flyCenter = CGPoint(x: thumb.midX, y: thumb.midY)
+                flyCornerRadius = 16
+                flyBorderWidth = 3
+            }
+
+            try? await Task.sleep(nanoseconds: 540_000_000)
+            guard !Task.isCancelled else { return }
+
+            flyImage = nil
+            isCaptureAnimating = false
+            flyTask = nil
+        }
+    }
+
+    private func resolvedThumbnailFrame(in canvas: CGSize) -> CGRect {
+        if thumbnailFrame.width > 0, thumbnailFrame.height > 0 {
+            return thumbnailFrame
+        }
+
+        return CGRect(
+            x: 20,
+            y: canvas.height - 18 - thumbnailSize,
+            width: thumbnailSize,
+            height: thumbnailSize
+        )
+    }
+}
+
+private struct GalleryThumbnailFrameKey: PreferenceKey {
+    static var defaultValue: CGRect = .zero
+
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if next.width > 0, next.height > 0 {
+            value = next
         }
     }
 }

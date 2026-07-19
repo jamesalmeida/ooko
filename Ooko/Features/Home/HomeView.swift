@@ -5,93 +5,47 @@ struct HomeView: View {
     @EnvironmentObject private var photoStore: PhotoStore
     @State private var showingCamera = false
     @State private var alertMessage: String?
+    @State private var comingSoonTitle: String?
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 22),
+        GridItem(.flexible(), spacing: 22),
+    ]
+
+    private let apps: [KidHomeApp] = [
+        .camera,
+        .photos,
+        .draw,
+        .stories,
+        .play,
+        .music,
+    ]
 
     var body: some View {
         NavigationStack {
             ZStack {
-                LinearGradient(
-                    colors: [
-                        OokoTheme.sand,
-                        OokoTheme.ocean.opacity(0.14),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
+                kidOSBackground
 
-                VStack(spacing: 26) {
-                    OokoFace(size: 104)
-
-                    VStack(spacing: 6) {
-                        Text("What do you see?")
-                            .font(.system(size: 31, weight: .bold, design: .rounded))
-                            .foregroundStyle(OokoTheme.ink)
-                        Text("Ooko is ready to explore with you.")
-                            .font(.headline)
-                            .foregroundStyle(OokoTheme.ink.opacity(0.62))
-                    }
-                    .multilineTextAlignment(.center)
-
-                    Button(action: openCamera) {
-                        VStack(spacing: 12) {
-                            Image(systemName: "camera.fill")
-                                .font(.system(size: 48, weight: .semibold))
-                            Text("Take a Photo")
-                                .font(.title2.bold())
+                ScrollView {
+                    LazyVGrid(columns: columns, spacing: 28) {
+                        ForEach(apps) { app in
+                            kidAppButton(for: app)
                         }
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 176)
-                        .background(
-                            OokoTheme.ocean,
-                            in: RoundedRectangle(cornerRadius: 36)
-                        )
-                        .shadow(
-                            color: OokoTheme.deepOcean.opacity(0.22),
-                            radius: 18,
-                            y: 10
-                        )
                     }
-                    .buttonStyle(PressableButtonStyle())
-                    .accessibilityHint("Opens the camera")
-
-                    NavigationLink {
-                        GalleryView()
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "photo.on.rectangle.angled")
-                                .font(.title2)
-                            Text("My Photos")
-                                .font(.title3.bold())
-                            Spacer()
-                            Text("\(photoStore.photos.count)")
-                                .font(.headline.monospacedDigit())
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
-                                .background(OokoTheme.ocean.opacity(0.12), in: Capsule())
-                            Image(systemName: "chevron.right")
-                                .font(.headline)
-                        }
-                        .foregroundStyle(OokoTheme.ink)
-                        .padding(.horizontal, 22)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 70)
-                        .background(
-                            OokoTheme.foam,
-                            in: RoundedRectangle(cornerRadius: 26)
-                        )
-                    }
-                    .buttonStyle(PressableButtonStyle())
-
-                    Text("Photos stay private on this phone.")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(OokoTheme.ink.opacity(0.52))
-                        .padding(.top, 2)
+                    .padding(.horizontal, 28)
+                    .padding(.top, 36)
+                    .padding(.bottom, 40)
                 }
-                .padding(.horizontal, 22)
-                .padding(.bottom, 24)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: KidHomeDestination.self) { destination in
+                switch destination {
+                case .photos:
+                    GalleryView()
+                case .draw:
+                    DrawView()
+                }
+            }
         }
         .fullScreenCover(isPresented: $showingCamera) {
             OokoCameraView()
@@ -107,6 +61,65 @@ struct HomeView: View {
             Button("OK") { alertMessage = nil }
         } message: {
             Text(alertMessage ?? "")
+        }
+        .alert(
+            "Coming soon",
+            isPresented: Binding(
+                get: { comingSoonTitle != nil },
+                set: { if !$0 { comingSoonTitle = nil } }
+            )
+        ) {
+            Button("OK") { comingSoonTitle = nil }
+        } message: {
+            Text("\(comingSoonTitle ?? "This app") isn’t ready yet.")
+        }
+    }
+
+    private var kidOSBackground: some View {
+        LinearGradient(
+            colors: [
+                Color(red: 0.62, green: 0.82, blue: 0.95),
+                Color(red: 0.78, green: 0.88, blue: 0.96),
+                Color(red: 0.98, green: 0.82, blue: 0.74),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .ignoresSafeArea()
+    }
+
+    @ViewBuilder
+    private func kidAppButton(for app: KidHomeApp) -> some View {
+        switch app {
+        case .camera:
+            Button(action: openCamera) {
+                KidAppIconView(app: app)
+            }
+            .buttonStyle(KidAppPressStyle())
+            .accessibilityHint("Opens the camera")
+
+        case .photos:
+            NavigationLink(value: KidHomeDestination.photos) {
+                KidAppIconView(app: app)
+            }
+            .buttonStyle(KidAppPressStyle())
+            .accessibilityHint("Shows photos saved in Ooko")
+
+        case .draw:
+            NavigationLink(value: KidHomeDestination.draw) {
+                KidAppIconView(app: app)
+            }
+            .buttonStyle(KidAppPressStyle())
+            .accessibilityHint("Opens the drawing pad")
+
+        default:
+            Button {
+                comingSoonTitle = app.title
+            } label: {
+                KidAppIconView(app: app)
+            }
+            .buttonStyle(KidAppPressStyle())
+            .accessibilityHint("Coming soon")
         }
     }
 
@@ -140,11 +153,109 @@ struct HomeView: View {
     }
 }
 
-private struct PressableButtonStyle: ButtonStyle {
+private enum KidHomeDestination: Hashable {
+    case photos
+    case draw
+}
+
+private enum KidHomeApp: String, Identifiable, CaseIterable {
+    case camera
+    case photos
+    case draw
+    case stories
+    case play
+    case music
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .camera: "Camera"
+        case .photos: "Photos"
+        case .draw: "Draw"
+        case .stories: "Stories"
+        case .play: "Play"
+        case .music: "Music"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .camera: "camera.fill"
+        case .photos: "photo.fill.on.rectangle.fill"
+        case .draw: "pencil.tip"
+        case .stories: "book.fill"
+        case .play: "star.fill"
+        case .music: "music.note"
+        }
+    }
+
+    var iconBackground: Color {
+        switch self {
+        case .camera:
+            Color(red: 0.45, green: 0.74, blue: 0.94)
+        case .photos:
+            Color(red: 0.98, green: 0.97, blue: 0.95)
+        case .draw:
+            Color(red: 0.99, green: 0.98, blue: 0.96)
+        case .stories:
+            Color(red: 1.0, green: 0.97, blue: 0.93)
+        case .play:
+            Color(red: 1.0, green: 0.86, blue: 0.62)
+        case .music:
+            Color(red: 0.86, green: 0.78, blue: 0.98)
+        }
+    }
+
+    var symbolColor: Color {
+        switch self {
+        case .camera: .white
+        case .photos: OokoTheme.ocean
+        case .draw: OokoTheme.deepOcean
+        case .stories: Color(red: 0.95, green: 0.55, blue: 0.28)
+        case .play: Color(red: 0.95, green: 0.72, blue: 0.12)
+        case .music: OokoTheme.deepOcean
+        }
+    }
+}
+
+private struct KidAppIconView: View {
+    let app: KidHomeApp
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                    .fill(app.iconBackground)
+                    .shadow(color: .black.opacity(0.12), radius: 14, y: 8)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 34, style: .continuous)
+                            .stroke(.white.opacity(0.55), lineWidth: 2)
+                    }
+
+                Image(systemName: app.symbolName)
+                    .font(.system(size: 46, weight: .bold))
+                    .foregroundStyle(app.symbolColor)
+                    .symbolRenderingMode(.monochrome)
+                    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+            }
+            .frame(maxWidth: .infinity)
+            .aspectRatio(1, contentMode: .fit)
+
+            Text(app.title)
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+        }
+        .accessibilityLabel(app.title)
+    }
+}
+
+private struct KidAppPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .opacity(configuration.isPressed ? 0.88 : 1)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .opacity(configuration.isPressed ? 0.92 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }

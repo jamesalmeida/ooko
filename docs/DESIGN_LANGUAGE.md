@@ -29,29 +29,56 @@ Avoid pure red except the system destructive confirmation action.
 - Camera action: intentionally oversized
 - Corner radii: 18–36pt
 - At least 10pt between gallery cells
-- Safe-area aware in every orientation
+- KidOS home, Photos, setup: portrait only
+- Camera may rotate; returning home/photos snaps back to portrait
+- Safe-area aware in supported orientations
+
+## KidOS home
+
+- Soft blue→peach full-bleed gradient, no headlines or mascot on home
+- Large 2-column app grid with chunky rounded icons and short labels
+- Live apps today: Camera, Photos, Draw
+- Placeholder apps (Stories, Play, Music) show a gentle “Coming soon”
+
+## Draw
+
+- White paper canvas with finger strokes only (no text prompts)
+- PencilKit canvas + system `PKToolPicker` for inks and colors (pencil, pen,
+  eraser, marker, crayon, watercolor, fountain pen, reed)
+- On iOS 18+, the picker is limited to those kid tools (no lasso / ruler);
+  reed requires iOS 26 (PencilKit content version 4)
+- Do not autosave tool-picker state — stale custom items left a blank leading gap
+- Top bar actions: undo, trash, save (close on the left)
+- Save or trash peels the page away to a blank sheet; trash/save clear is
+  undoable so an accidental discard can be brought back
+- Save also stores the page in Photos
+- Leave room in the grid model for future kid apps
 
 ## Ooko companion
 
-The v0.1 mascot is deliberately lightweight: a friendly octopus face on setup,
-home, and empty gallery. It can react to successful saves through copy and
-simple spring animation. Full character animation is deferred.
+The v0.1 mascot is deliberately lightweight: a friendly octopus face on setup
+and empty gallery. Full character animation is deferred.
 
 ## Motion
 
 - Press scale: 0.94–0.97
-- Save feedback: short spring, under two seconds
+- Save feedback: freeze → frame → fly into thumbnail, under one second
 - No endless ambient animation
 - Respect Reduce Motion as the mascot becomes animated
 
 ## Camera and gallery
 
 - Camera uses Ooko-owned full-screen chrome over a live AVFoundation preview.
-- Captures freeze briefly, save automatically, and slide away without text.
+- No title label in the camera chrome — close and macro only at the top.
+- Tap the preview to focus/expose; a brief white square marks the point.
+- Magnifier in the top-right toggles close-up / macro when the device supports it.
+- Captures freeze full-frame, shrink to a white-framed card, then fall into the
+  latest-photo square — no text.
 - The latest-photo square is always reachable with one tap.
 - Gallery is image-first with no labels over thumbnails.
 - Full-screen photo controls are large circles at the top corners.
-- Delete always asks for confirmation.
+- Delete moves a photo to Trash immediately (no confirmation alert).
+- My Photos has a top-right ⋯ menu with Trash; trashed photos auto-clear after 30 days.
 
 ## Accessibility
 

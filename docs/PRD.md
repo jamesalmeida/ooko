@@ -36,7 +36,7 @@ need privacy, confidence, and almost no recurring setup.
 
 - Friendly home screen with one primary “Take a Photo” action
 - Custom full-screen Ooko camera
-- Capture automatically saves; the frozen frame slides away to resume live view
+- Capture automatically saves; the frozen frame flies into the gallery thumbnail
 - Last-photo thumbnail opens Ooko’s private gallery
 - Images stored exclusively in Ooko’s private app sandbox
 - In-app gallery ordered newest first
@@ -70,8 +70,8 @@ without the parent’s Guided Access passcode.
 
 1. Open Ooko under Guided Access.
 2. Tap **Take a Photo**.
-3. Capture; the frame freezes briefly and saves automatically.
-4. The frame slides away and live camera resumes for another photo.
+3. Capture; the frame freezes, saves, and flies into the gallery thumbnail.
+4. Live camera is ready for another photo within about one second.
 5. Open **My Photos**.
 6. Tap a thumbnail to view it full screen.
 7. Close or delete the photo.

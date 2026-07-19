@@ -1,0 +1,232 @@
+import PencilKit
+import SwiftUI
+import UIKit
+
+@MainActor
+final class PencilCanvasController: NSObject, ObservableObject {
+    @Published private(set) var canUndo = false
+    @Published private(set) var canRedo = false
+    @Published private(set) var hasContent = false
+    /// Space the system tool picker occupies at the bottom of the draw screen.
+    @Published private(set) var toolPickerBottomInset: CGFloat = 78
+
+    let canvasView = PKCanvasView()
+    private var toolPicker: PKToolPicker?
+    private var wantsToolPickerVisible = true
+
+    override init() {
+        super.init()
+        canvasView.backgroundColor = .clear
+        canvasView.isOpaque = false
+        canvasView.drawingPolicy = .anyInput
+        canvasView.delegate = self
+        // Finger drawing under Guided Access; system tool picker for tool chrome.
+        applyMaximumContentVersion(to: canvasView)
+        Self.clearStaleToolPickerDefaults()
+    }
+
+    func setToolPickerVisible(_ visible: Bool) {
+        wantsToolPickerVisible = visible
+        guard let toolPicker else { return }
+        toolPicker.setVisible(visible, forFirstResponder: canvasView)
+        if visible {
+            _ = canvasView.becomeFirstResponder()
+        } else {
+            _ = canvasView.resignFirstResponder()
+        }
+    }
+
+    func installToolPickerIfNeeded() {
+        guard canvasView.window != nil else { return }
+
+        if toolPicker == nil {
+            let picker = makeToolPicker()
+            picker.showsDrawingPolicyControls = false
+            // nil = no autosave. A prior custom paper-roll item left a blank
+            // leading slot in the tray when state was restored.
+            picker.stateAutosaveName = nil
+            applyMaximumContentVersion(to: picker)
+            picker.colorUserInterfaceStyle = .light
+            picker.overrideUserInterfaceStyle = .light
+            picker.addObserver(canvasView)
+            picker.addObserver(self)
+            toolPicker = picker
+        }
+
+        guard let toolPicker else { return }
+        toolPicker.setVisible(wantsToolPickerVisible, forFirstResponder: canvasView)
+        if wantsToolPickerVisible {
+            _ = canvasView.becomeFirstResponder()
+        }
+        refreshToolPickerInset()
+    }
+
+    func undo() {
+        canvasView.undoManager?.undo()
+        refreshHistoryState()
+    }
+
+    func redo() {
+        canvasView.undoManager?.redo()
+        refreshHistoryState()
+    }
+
+    /// Clears the page and registers undo so trash (or save) can be reversed.
+    func clearUndoably() {
+        setDrawing(PKDrawing(), actionName: "Clear")
+    }
+
+    private func setDrawing(_ newDrawing: PKDrawing, actionName: String) {
+        let previous = canvasView.drawing
+        guard previous.dataRepresentation() != newDrawing.dataRepresentation() else {
+            refreshHistoryState()
+            return
+        }
+        canvasView.drawing = newDrawing
+        canvasView.undoManager?.registerUndo(withTarget: self) { controller in
+            controller.setDrawing(previous, actionName: actionName)
+        }
+        canvasView.undoManager?.setActionName(actionName)
+        refreshHistoryState()
+    }
+
+    /// Ink on transparent background at the live canvas bounds.
+    func exportImage(scale: CGFloat = 2) -> UIImage? {
+        let bounds = canvasView.bounds
+        guard bounds.width > 1, bounds.height > 1 else { return nil }
+        return canvasView.drawing.image(from: bounds, scale: scale)
+    }
+
+    /// White-backed image sized to `size` for Photos / tear-away.
+    func exportImage(size: CGSize, scale: CGFloat = 2) -> UIImage? {
+        guard size.width > 1, size.height > 1 else { return nil }
+        let inkBounds = canvasView.bounds
+        guard inkBounds.width > 1, inkBounds.height > 1 else { return nil }
+
+        let ink = canvasView.drawing.image(from: inkBounds, scale: scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = true
+
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor(red: 1, green: 0.99, blue: 0.97, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            ink.draw(in: CGRect(origin: .zero, size: size))
+        }
+    }
+
+    /// White-backed image at canvas bounds for Photos.
+    func exportImageForPhotos(scale: CGFloat = 2) -> UIImage? {
+        let size = canvasView.bounds.size
+        return exportImage(size: size, scale: scale)
+    }
+
+    func refreshHistoryState() {
+        canUndo = canvasView.undoManager?.canUndo ?? false
+        canRedo = canvasView.undoManager?.canRedo ?? false
+        hasContent = !canvasView.drawing.strokes.isEmpty
+    }
+
+    private func refreshToolPickerInset() {
+        guard let toolPicker, let window = canvasView.window else { return }
+        let obscured = toolPicker.frameObscured(in: window)
+        guard !obscured.isNull, obscured.height > 1 else { return }
+        let raw = window.bounds.maxY - obscured.minY
+        let inset = max(64, raw - 22)
+        if abs(inset - toolPickerBottomInset) > 0.5 {
+            toolPickerBottomInset = inset
+        }
+    }
+
+    /// Reed ink needs content version 4 (iOS 26+); otherwise stay on version 2 inks.
+    private func applyMaximumContentVersion(to canvasView: PKCanvasView) {
+        if #available(iOS 26.0, *) {
+            canvasView.maximumSupportedContentVersion = .version4
+        } else {
+            canvasView.maximumSupportedContentVersion = .version2
+        }
+    }
+
+    private func applyMaximumContentVersion(to toolPicker: PKToolPicker) {
+        if #available(iOS 26.0, *) {
+            toolPicker.maximumSupportedContentVersion = .version4
+        } else {
+            toolPicker.maximumSupportedContentVersion = .version2
+        }
+    }
+
+    private func makeToolPicker() -> PKToolPicker {
+        if #available(iOS 18.0, *) {
+            return PKToolPicker(toolItems: makeKidToolItems())
+        }
+        return PKToolPicker()
+    }
+
+    @available(iOS 18.0, *)
+    private func makeKidToolItems() -> [PKToolPickerItem] {
+        var items: [PKToolPickerItem] = [
+            PKToolPickerInkingItem(type: .pencil),
+            PKToolPickerInkingItem(type: .pen),
+            PKToolPickerEraserItem(type: .bitmap),
+            PKToolPickerInkingItem(type: .marker),
+            PKToolPickerInkingItem(type: .crayon),
+            PKToolPickerInkingItem(type: .watercolor),
+            PKToolPickerInkingItem(type: .fountainPen)
+        ]
+        if #available(iOS 26.0, *) {
+            items.append(PKToolPickerInkingItem(type: .reed))
+        }
+        return items
+    }
+
+    /// Drop prior autosave keys that could resurrect a blank custom-tool slot.
+    private static func clearStaleToolPickerDefaults() {
+        let defaults = UserDefaults.standard
+        let stalePrefixes = [
+            "com.gsv.ooko.draw.tools",
+            "PKToolPicker"
+        ]
+        for key in defaults.dictionaryRepresentation().keys {
+            if stalePrefixes.contains(where: { key.hasPrefix($0) || key.contains($0) }) {
+                defaults.removeObject(forKey: key)
+            }
+        }
+    }
+}
+
+extension PencilCanvasController: PKCanvasViewDelegate {
+    nonisolated func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
+        Task { @MainActor in
+            self.refreshHistoryState()
+        }
+    }
+}
+
+extension PencilCanvasController: PKToolPickerObserver {
+    nonisolated func toolPickerFramesObscuredDidChange(_ toolPicker: PKToolPicker) {
+        Task { @MainActor in
+            self.refreshToolPickerInset()
+        }
+    }
+
+    nonisolated func toolPickerVisibilityDidChange(_ toolPicker: PKToolPicker) {
+        Task { @MainActor in
+            self.refreshToolPickerInset()
+        }
+    }
+}
+
+struct PencilCanvasView: UIViewRepresentable {
+    @ObservedObject var controller: PencilCanvasController
+    var isInteractionEnabled: Bool = true
+
+    func makeUIView(context: Context) -> PKCanvasView {
+        controller.canvasView
+    }
+
+    func updateUIView(_ uiView: PKCanvasView, context: Context) {
+        uiView.isUserInteractionEnabled = isInteractionEnabled
+        controller.setToolPickerVisible(isInteractionEnabled)
+        controller.installToolPickerIfNeeded()
+    }
+}

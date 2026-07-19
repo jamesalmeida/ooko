@@ -13,15 +13,20 @@
 `RootView` shows `ParentSetupView` until setup completes, then `HomeView`.
 
 `ParentSetupView` requests camera permission while the parent is present.
-`HomeView` presents `OokoCameraView`; `CameraController` owns the capture session
-and photo output while `CameraPreview` renders the live preview layer.
+`HomeView` is the KidOS app grid. `DrawView` wraps PencilKit (`PKCanvasView` +
+`PKToolPicker`) and can save into `PhotoStore`. Camera:
+`OokoCameraView`; `CameraController` owns the capture session,
+photo output, and `RotationCoordinator` while `CameraPreview` renders the live
+preview and registers `AVCaptureEventInteraction` for hardware shutter.
 
-Each capture saves immediately through `PhotoStore`, briefly overlays the frozen
-frame, then slides it away to resume live capture. The camera thumbnail opens
-the private `GalleryView`.
+Each capture saves immediately through `PhotoStore`, freezes the full frame,
+shrinks into a white-framed card, then flies into the lower-left thumbnail.
+The camera thumbnail opens the private `GalleryView`.
 
-`GalleryView` reads metadata and generated thumbnails. `PhotoDetailView` loads
-the original on demand and delegates deletion back to `PhotoStore`.
+`GalleryView` reads metadata and generated thumbnails. Delete moves photos into
+Trash (`trash.json`) for 30 days; `TrashView` is reached from the My Photos ⋯
+menu. `PhotoDetailView` loads the original on demand and soft-deletes (or
+restores / purges from Trash) through `PhotoStore`.
 
 ## Invariants and traps
 

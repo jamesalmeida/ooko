@@ -3,6 +3,14 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.18.6 — 2026-07-18
+
+- KidOS home grid with live Camera, Photos, and Draw
+- Draw: PencilKit tool picker, undo, undoable trash, tear-away save into Photos
+- Photos Trash (⋯ menu) with restore / delete forever and 30-day purge
+- Camera polish: tap-to-focus, macro, hardware shutter, fly-to-thumbnail
+- App stays portrait-locked except while using the camera
+
 ## 2026.07.18.5 — 2026-07-18
 
 - First TestFlight candidate after App Store Connect setup (`com.gsv.ooko`)

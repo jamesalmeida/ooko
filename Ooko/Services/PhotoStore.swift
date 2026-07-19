@@ -3,10 +3,14 @@ import UIKit
 
 @MainActor
 final class PhotoStore: ObservableObject {
+    static let trashRetentionDays = 30
+
     @Published private(set) var photos: [OokoPhoto] = []
+    @Published private(set) var trashedPhotos: [TrashedPhoto] = []
 
     private let directory: URL
     private let metadataURL: URL
+    private let trashMetadataURL: URL
     private let fileManager: FileManager
 
     init(
@@ -22,6 +26,7 @@ final class PhotoStore: ObservableObject {
 
         self.directory = base
         self.metadataURL = base.appendingPathComponent("photos.json")
+        self.trashMetadataURL = base.appendingPathComponent("trash.json")
 
         do {
             try prepareDirectory()
@@ -29,6 +34,7 @@ final class PhotoStore: ObservableObject {
         } catch {
             assertionFailure("Unable to prepare private photo store: \(error)")
             photos = []
+            trashedPhotos = []
         }
     }
 
@@ -73,16 +79,76 @@ final class PhotoStore: ObservableObject {
         }
     }
 
-    func delete(_ photo: OokoPhoto) throws {
-        let previous = photos
+    /// Moves a library photo into Trash (kept for `trashRetentionDays`).
+    func delete(_ photo: OokoPhoto, deletedAt: Date = .now) throws {
+        let previousPhotos = photos
+        let previousTrash = trashedPhotos
+
+        guard photos.contains(where: { $0.id == photo.id }) else { return }
+
         photos.removeAll { $0.id == photo.id }
+        trashedPhotos.insert(TrashedPhoto(photo: photo, deletedAt: deletedAt), at: 0)
+        trashedPhotos.sort { $0.deletedAt > $1.deletedAt }
 
         do {
             try persistMetadata()
-            try? fileManager.removeItem(at: imageURL(for: photo))
-            try? fileManager.removeItem(at: thumbnailURL(for: photo))
         } catch {
-            photos = previous
+            photos = previousPhotos
+            trashedPhotos = previousTrash
+            throw error
+        }
+    }
+
+    func restore(_ trashed: TrashedPhoto) throws {
+        let previousPhotos = photos
+        let previousTrash = trashedPhotos
+
+        guard trashedPhotos.contains(where: { $0.id == trashed.id }) else { return }
+
+        trashedPhotos.removeAll { $0.id == trashed.id }
+        photos.insert(trashed.asPhoto, at: 0)
+        photos.sort { $0.capturedAt > $1.capturedAt }
+
+        do {
+            try persistMetadata()
+        } catch {
+            photos = previousPhotos
+            trashedPhotos = previousTrash
+            throw error
+        }
+    }
+
+    /// Permanently removes a trashed photo and its files.
+    func purge(_ trashed: TrashedPhoto) throws {
+        let previousTrash = trashedPhotos
+        trashedPhotos.removeAll { $0.id == trashed.id }
+
+        do {
+            try persistMetadata()
+            removeFiles(for: trashed.asPhoto)
+        } catch {
+            trashedPhotos = previousTrash
+            throw error
+        }
+    }
+
+    func purgeExpiredTrash(now: Date = .now) throws {
+        let cutoff = now.addingTimeInterval(
+            -TimeInterval(Self.trashRetentionDays * 24 * 60 * 60)
+        )
+        let expired = trashedPhotos.filter { $0.deletedAt < cutoff }
+        guard !expired.isEmpty else { return }
+
+        let previousTrash = trashedPhotos
+        trashedPhotos.removeAll { $0.deletedAt < cutoff }
+
+        do {
+            try persistMetadata()
+            for item in expired {
+                removeFiles(for: item.asPhoto)
+            }
+        } catch {
+            trashedPhotos = previousTrash
             throw error
         }
     }
@@ -96,16 +162,27 @@ final class PhotoStore: ObservableObject {
     }
 
     func reload() throws {
-        guard fileManager.fileExists(atPath: metadataURL.path) else {
+        if fileManager.fileExists(atPath: metadataURL.path) {
+            let data = try Data(contentsOf: metadataURL)
+            let decoded = try JSONDecoder().decode([OokoPhoto].self, from: data)
+            photos = decoded
+                .filter { fileManager.fileExists(atPath: imageURL(for: $0).path) }
+                .sorted { $0.capturedAt > $1.capturedAt }
+        } else {
             photos = []
-            return
         }
 
-        let data = try Data(contentsOf: metadataURL)
-        let decoded = try JSONDecoder().decode([OokoPhoto].self, from: data)
-        photos = decoded
-            .filter { fileManager.fileExists(atPath: imageURL(for: $0).path) }
-            .sorted { $0.capturedAt > $1.capturedAt }
+        if fileManager.fileExists(atPath: trashMetadataURL.path) {
+            let data = try Data(contentsOf: trashMetadataURL)
+            let decoded = try JSONDecoder().decode([TrashedPhoto].self, from: data)
+            trashedPhotos = decoded
+                .filter { fileManager.fileExists(atPath: imageURL(for: $0.asPhoto).path) }
+                .sorted { $0.deletedAt > $1.deletedAt }
+        } else {
+            trashedPhotos = []
+        }
+
+        try purgeExpiredTrash()
     }
 
     private func prepareDirectory() throws {
@@ -122,9 +199,19 @@ final class PhotoStore: ObservableObject {
     private func persistMetadata() throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let data = try encoder.encode(photos)
-        try data.write(to: metadataURL, options: .atomic)
+
+        let photosData = try encoder.encode(photos)
+        try photosData.write(to: metadataURL, options: .atomic)
         try Self.applyProtection(to: metadataURL)
+
+        let trashData = try encoder.encode(trashedPhotos)
+        try trashData.write(to: trashMetadataURL, options: .atomic)
+        try Self.applyProtection(to: trashMetadataURL)
+    }
+
+    private func removeFiles(for photo: OokoPhoto) {
+        try? fileManager.removeItem(at: imageURL(for: photo))
+        try? fileManager.removeItem(at: thumbnailURL(for: photo))
     }
 
     private func imageURL(for photo: OokoPhoto) -> URL {

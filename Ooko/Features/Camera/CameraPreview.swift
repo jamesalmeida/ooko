@@ -1,23 +1,39 @@
 import AVFoundation
+import AVKit
 import SwiftUI
 import UIKit
 
 struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
+    var onAttachPreviewLayer: ((AVCaptureVideoPreviewLayer) -> Void)?
+    var onHardwareCapture: (() -> Void)?
+    var onTapToFocus: ((CGPoint) -> Void)?
 
     func makeUIView(context: Context) -> CameraPreviewView {
         let view = CameraPreviewView()
         view.previewLayer.session = session
+        view.onHardwareCapture = onHardwareCapture
+        view.onTapToFocus = onTapToFocus
+        view.configureHardwareShutter()
+        view.configureTapToFocus()
         return view
     }
 
     func updateUIView(_ uiView: CameraPreviewView, context: Context) {
         uiView.previewLayer.session = session
-        uiView.updateRotation()
+        uiView.onHardwareCapture = onHardwareCapture
+        uiView.onTapToFocus = onTapToFocus
+        onAttachPreviewLayer?(uiView.previewLayer)
     }
 }
 
 final class CameraPreviewView: UIView {
+    var onHardwareCapture: (() -> Void)?
+    var onTapToFocus: ((CGPoint) -> Void)?
+
+    private var captureEventInteraction: UIInteraction?
+    private let focusIndicator = UIView(frame: CGRect(x: 0, y: 0, width: 88, height: 88))
+
     override class var layerClass: AnyClass {
         AVCaptureVideoPreviewLayer.self
     }
@@ -30,6 +46,14 @@ final class CameraPreviewView: UIView {
         super.init(frame: frame)
         previewLayer.videoGravity = .resizeAspectFill
         backgroundColor = .black
+        isUserInteractionEnabled = true
+
+        focusIndicator.isUserInteractionEnabled = false
+        focusIndicator.layer.borderColor = UIColor.white.cgColor
+        focusIndicator.layer.borderWidth = 2.5
+        focusIndicator.layer.cornerRadius = 10
+        focusIndicator.alpha = 0
+        addSubview(focusIndicator)
     }
 
     @available(*, unavailable)
@@ -37,35 +61,52 @@ final class CameraPreviewView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        updateRotation()
-    }
+    func configureHardwareShutter() {
+        guard #available(iOS 17.2, *) else { return }
+        guard captureEventInteraction == nil else { return }
 
-    func updateRotation() {
-        let angle = CameraRotation.currentAngle
-        if previewLayer.connection?.isVideoRotationAngleSupported(angle) == true {
-            previewLayer.connection?.videoRotationAngle = angle
+        // Single handler: Camera Control, volume down, and volume up (when no
+        // secondary handler is registered) all fire this path.
+        let interaction = AVCaptureEventInteraction { [weak self] event in
+            guard event.phase == .ended else { return }
+            self?.onHardwareCapture?()
         }
+        interaction.isEnabled = true
+        addInteraction(interaction)
+        captureEventInteraction = interaction
     }
-}
 
-enum CameraRotation {
-    static var currentAngle: CGFloat {
-        let orientation = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first(where: { $0.activationState == .foregroundActive })?
-            .interfaceOrientation
+    func configureTapToFocus() {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleFocusTap(_:)))
+        addGestureRecognizer(tap)
+    }
 
-        switch orientation {
-        case .landscapeLeft:
-            return 0
-        case .landscapeRight:
-            return 180
-        case .portraitUpsideDown:
-            return 270
-        default:
-            return 90
+    @objc private func handleFocusTap(_ gesture: UITapGestureRecognizer) {
+        let viewPoint = gesture.location(in: self)
+        let devicePoint = previewLayer.captureDevicePointConverted(fromLayerPoint: viewPoint)
+        showFocusIndicator(at: viewPoint)
+        onTapToFocus?(devicePoint)
+    }
+
+    private func showFocusIndicator(at point: CGPoint) {
+        focusIndicator.center = point
+        focusIndicator.transform = CGAffineTransform(scaleX: 1.35, y: 1.35)
+        focusIndicator.alpha = 1
+
+        UIView.animate(
+            withDuration: 0.18,
+            delay: 0,
+            options: [.curveEaseOut]
+        ) {
+            self.focusIndicator.transform = .identity
+        }
+
+        UIView.animate(
+            withDuration: 0.25,
+            delay: 0.85,
+            options: [.curveEaseIn]
+        ) {
+            self.focusIndicator.alpha = 0
         }
     }
 }

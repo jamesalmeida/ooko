@@ -3,6 +3,7 @@ import SwiftUI
 struct GalleryView: View {
     @EnvironmentObject private var photoStore: PhotoStore
     @State private var selectedPhoto: OokoPhoto?
+    @State private var showingTrash = false
 
     private let columns = [
         GridItem(.flexible(), spacing: 10),
@@ -47,15 +48,36 @@ struct GalleryView: View {
         .navigationTitle("My Photos")
         .navigationBarTitleDisplayMode(.large)
         .toolbar(.visible, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button {
+                        showingTrash = true
+                    } label: {
+                        Label("Trash", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.bold))
+                        .foregroundStyle(OokoTheme.ink)
+                        .frame(width: 36, height: 36)
+                        .background(.ultraThinMaterial, in: Circle())
+                }
+                .accessibilityLabel("More")
+            }
+        }
+        .navigationDestination(isPresented: $showingTrash) {
+            TrashView()
+        }
         .fullScreenCover(item: $selectedPhoto) { photo in
-            PhotoDetailView(photo: photo) {
+            PhotoDetailView(photo: photo, mode: .library) {
                 selectedPhoto = nil
             }
         }
     }
 }
 
-private struct PhotoThumbnail: View {
+struct PhotoThumbnail: View {
     @EnvironmentObject private var photoStore: PhotoStore
     let photo: OokoPhoto
 
@@ -82,7 +104,7 @@ private struct PhotoThumbnail: View {
     }
 }
 
-private struct PressableGalleryButtonStyle: ButtonStyle {
+struct PressableGalleryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)

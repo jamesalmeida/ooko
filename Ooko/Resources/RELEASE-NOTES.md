@@ -2,6 +2,14 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.18.6 — 2026-07-18
+
+- KidOS home with Camera, Photos, and Draw
+- Draw app with PencilKit tools, undo, and tear-away save/trash
+- Soft-delete Trash in Photos (30-day auto-clear)
+- Camera: focus/exposure, macro toggle, hardware shutter, fly-to-thumbnail save
+- Portrait lock outside the camera
+
 ## 2026.07.18.5 — 2026-07-18
 
 - First TestFlight candidate after App Store Connect setup

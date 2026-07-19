@@ -8,18 +8,23 @@
 
 /* Begin PBXBuildFile section */
 		142435ADD919F631CD05443A /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91469BFBA2323A0FE22C0B72 /* HomeView.swift */; };
+		2A0C461E4148985252BFEE8C /* TrashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F9321C50E779C03ABE8426 /* TrashView.swift */; };
 		2D1F004F039BB7E45841B3EA /* PhotoDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */; };
 		53A597C60E186C0B4DCB4E5E /* ParentSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */; };
+		688A60B5DF4F44E54DF7218C /* TrashedPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA98AF4538DFBA43D39EE65F /* TrashedPhoto.swift */; };
 		6FEAA8DF0334A6539B3E8C84 /* CameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 686E0BC5225340905C13466D /* CameraController.swift */; };
 		7CA9AD9E7D00CA2F7D368808 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB5F66B4AABF9077635C70C1 /* RootView.swift */; };
 		83DB08B6E5EC6C7B6329521C /* OokoCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F54A119D545B6D98875E481E /* OokoCameraView.swift */; };
 		86DD2A88B7B1B3FDF3E75DFF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C1732637B4BCEE325A6C2667 /* Assets.xcassets */; };
 		8705E88CE58727E1E8BA2982 /* PhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0425F5F32C059BBEC84FE1B4 /* PhotoStore.swift */; };
 		88C855CECA4FCF9DD948560F /* OokoTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11618AB8BD1FD934915F14A4 /* OokoTheme.swift */; };
+		90DEC2FB9E4B7CC6FF9E73C5 /* PencilCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAB581DB47CB736A83A6EC7A /* PencilCanvasView.swift */; };
+		CE01A41D826CB3DB0E821110 /* OrientationLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57850B655C9BD1D5BEC72116 /* OrientationLock.swift */; };
 		D38EC3327BA714A63AF8467F /* OokoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D9D23D685634C6A47BA775 /* OokoApp.swift */; };
 		D5E7976A6F17B9A90F04B267 /* GalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80635BB5E5D8478C46D1438A /* GalleryView.swift */; };
 		DBF4157782F10FF1DA8B2B89 /* RELEASE-NOTES.md in Resources */ = {isa = PBXBuildFile; fileRef = A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */; };
 		EE378B06EF54643C3D5A7B51 /* OokoPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B0C999C602A808F63D2C28 /* OokoPhoto.swift */; };
+		F17A5BC6916990927629C024 /* DrawView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14084D6D467F0FCAFD2D453 /* DrawView.swift */; };
 		FBDD60267FA9B375435DC308 /* CameraPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */; };
 		FCC12A2CD05636A43F80F962 /* PhotoStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */; };
 /* End PBXBuildFile section */
@@ -35,6 +40,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		02F9321C50E779C03ABE8426 /* TrashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashView.swift; sourceTree = "<group>"; };
 		0425F5F32C059BBEC84FE1B4 /* PhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStore.swift; sourceTree = "<group>"; };
 		048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStoreTests.swift; sourceTree = "<group>"; };
 		11618AB8BD1FD934915F14A4 /* OokoTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoTheme.swift; sourceTree = "<group>"; };
@@ -42,6 +48,7 @@
 		19B0C999C602A808F63D2C28 /* OokoPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoPhoto.swift; sourceTree = "<group>"; };
 		1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreview.swift; sourceTree = "<group>"; };
 		334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentSetupView.swift; sourceTree = "<group>"; };
+		57850B655C9BD1D5BEC72116 /* OrientationLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrientationLock.swift; sourceTree = "<group>"; };
 		64D9D23D685634C6A47BA775 /* OokoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoApp.swift; sourceTree = "<group>"; };
 		686E0BC5225340905C13466D /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
 		79B8E2683B434CEA8ED63DF6 /* Ooko.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Ooko.entitlements; sourceTree = "<group>"; };
@@ -52,6 +59,9 @@
 		A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "RELEASE-NOTES.md"; sourceTree = "<group>"; };
 		B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDetailView.swift; sourceTree = "<group>"; };
 		C1732637B4BCEE325A6C2667 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CAB581DB47CB736A83A6EC7A /* PencilCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PencilCanvasView.swift; sourceTree = "<group>"; };
+		EA98AF4538DFBA43D39EE65F /* TrashedPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashedPhoto.swift; sourceTree = "<group>"; };
+		F14084D6D467F0FCAFD2D453 /* DrawView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawView.swift; sourceTree = "<group>"; };
 		F54A119D545B6D98875E481E /* OokoCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoCameraView.swift; sourceTree = "<group>"; };
 		FB5F66B4AABF9077635C70C1 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -79,6 +89,7 @@
 			children = (
 				FB5F66B4AABF9077635C70C1 /* RootView.swift */,
 				778A9B1BEA3264DE15BB6684 /* Camera */,
+				632EEFA3F748DA3C33F09B22 /* Draw */,
 				EE4285E7394C36512E830AF8 /* Gallery */,
 				8A04DAF2CE84E903B37163B6 /* Home */,
 				04B61E5CF6D7CD7D41264BFA /* Setup */,
@@ -109,6 +120,7 @@
 			isa = PBXGroup;
 			children = (
 				19B0C999C602A808F63D2C28 /* OokoPhoto.swift */,
+				EA98AF4538DFBA43D39EE65F /* TrashedPhoto.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -143,6 +155,15 @@
 			path = Design;
 			sourceTree = "<group>";
 		};
+		632EEFA3F748DA3C33F09B22 /* Draw */ = {
+			isa = PBXGroup;
+			children = (
+				F14084D6D467F0FCAFD2D453 /* DrawView.swift */,
+				CAB581DB47CB736A83A6EC7A /* PencilCanvasView.swift */,
+			);
+			path = Draw;
+			sourceTree = "<group>";
+		};
 		778A9B1BEA3264DE15BB6684 /* Camera */ = {
 			isa = PBXGroup;
 			children = (
@@ -173,6 +194,7 @@
 			isa = PBXGroup;
 			children = (
 				64D9D23D685634C6A47BA775 /* OokoApp.swift */,
+				57850B655C9BD1D5BEC72116 /* OrientationLock.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -182,6 +204,7 @@
 			children = (
 				80635BB5E5D8478C46D1438A /* GalleryView.swift */,
 				B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */,
+				02F9321C50E779C03ABE8426 /* TrashView.swift */,
 			);
 			path = Gallery;
 			sourceTree = "<group>";
@@ -283,16 +306,21 @@
 			files = (
 				6FEAA8DF0334A6539B3E8C84 /* CameraController.swift in Sources */,
 				FBDD60267FA9B375435DC308 /* CameraPreview.swift in Sources */,
+				F17A5BC6916990927629C024 /* DrawView.swift in Sources */,
 				D5E7976A6F17B9A90F04B267 /* GalleryView.swift in Sources */,
 				142435ADD919F631CD05443A /* HomeView.swift in Sources */,
 				D38EC3327BA714A63AF8467F /* OokoApp.swift in Sources */,
 				83DB08B6E5EC6C7B6329521C /* OokoCameraView.swift in Sources */,
 				EE378B06EF54643C3D5A7B51 /* OokoPhoto.swift in Sources */,
 				88C855CECA4FCF9DD948560F /* OokoTheme.swift in Sources */,
+				CE01A41D826CB3DB0E821110 /* OrientationLock.swift in Sources */,
 				53A597C60E186C0B4DCB4E5E /* ParentSetupView.swift in Sources */,
+				90DEC2FB9E4B7CC6FF9E73C5 /* PencilCanvasView.swift in Sources */,
 				2D1F004F039BB7E45841B3EA /* PhotoDetailView.swift in Sources */,
 				8705E88CE58727E1E8BA2982 /* PhotoStore.swift in Sources */,
 				7CA9AD9E7D00CA2F7D368808 /* RootView.swift in Sources */,
+				2A0C461E4148985252BFEE8C /* TrashView.swift in Sources */,
+				688A60B5DF4F44E54DF7218C /* TrashedPhoto.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -351,7 +379,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.18.5;
+				CURRENT_PROJECT_VERSION = 2026.07.18.6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -415,7 +443,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.18.5;
+				CURRENT_PROJECT_VERSION = 2026.07.18.6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -457,7 +485,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.18.5;
+				CURRENT_PROJECT_VERSION = 2026.07.18.6;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -514,7 +542,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.18.5;
+				CURRENT_PROJECT_VERSION = 2026.07.18.6;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

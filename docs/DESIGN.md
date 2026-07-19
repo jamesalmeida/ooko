@@ -5,8 +5,10 @@
 Ooko v0.1 is one local SwiftUI app with three surfaces:
 
 1. **Parent setup** — privacy and Guided Access instructions
-2. **Kid home** — one dominant camera action and secondary gallery action
-3. **Private gallery** — thumbnails, full-screen viewing, and deletion
+2. **Kid home** — KidOS-style app grid (Camera, Photos, Draw live; other apps placeholders); portrait-locked
+3. **Private gallery** — thumbnails, full-screen viewing, trash, and deletion; portrait-locked
+4. **Draw** — PencilKit finger painting pad (kid tip tray); save into the private photo store
+   (Camera is the only surface that allows landscape.)
 
 There is no backend, account, sync engine, share sheet, or Photos-library
 integration.
@@ -21,36 +23,49 @@ OokoApp
         ├── OokoCameraView
         │   ├── CameraController (AVCaptureSession)
         │   └── CameraPreview (AVCaptureVideoPreviewLayer)
-        └── GalleryView
-            └── PhotoDetailView
+        ├── GalleryView
+        │   ├── PhotoDetailView
+        │   └── TrashView
+        └── DrawView
 
 PhotoStore
 ├── Application Support/OokoPhotos/*.jpg
 ├── Application Support/OokoPhotos/*-thumb.jpg
-└── Application Support/OokoPhotos/photos.json
+├── Application Support/OokoPhotos/photos.json
+└── Application Support/OokoPhotos/trash.json
 ```
 
-`PhotoStore` is the only owner of file paths and metadata. Views receive it as
-an environment object.
+`PhotoStore` is the only owner of file paths and metadata. Delete moves a photo
+into Trash for 30 days, then purges files automatically. Views receive the store
+as an environment object.
 
 ## Storage
 
 - Original: JPEG quality 0.90
 - Thumbnail: center-cropped 360×360 JPEG quality 0.78
-- Metadata: UUID, filenames, capture date
+- Metadata: UUID, filenames, capture date; trash metadata adds deleted date
 - Files excluded from backup
 - File protection: complete until first user authentication
 - Newest-first ordering
 
 ## Camera
 
-Ooko owns the full camera chrome. Capture freezes the processed image over the
-live preview inside a framed card at 80% of the screen size, saves immediately,
-holds for one second, then slides the frame down off-screen. The session keeps
-running so another photo can be taken immediately.
+Ooko owns the full camera chrome. Capture freezes the full camera frame over the
+live preview, saves immediately, quickly shrinks by 20% to reveal a white frame,
+then flies the framed shot down into the lower-left gallery thumbnail while
+shrinking. The whole sequence finishes in about one second so the next shot is
+ready quickly. The session keeps running underneath.
 
 The lower-left thumbnail shows the latest private Ooko photo and opens the
 in-app gallery. No Photos APIs are involved.
+
+Preview and capture stay upright via `AVCaptureDevice.RotationCoordinator`.
+Hardware shutter (Camera Control and volume buttons) triggers capture through
+`AVCaptureEventInteraction` while the camera is open. Tap-to-focus sets focus
+and exposure at the tap point. A top-right magnifier toggles forced macro:
+locks the ultra-wide lens at ~1× framing so close subjects stay sharp (same
+idea as Camera’s macro control). Capture uses balanced quality prioritization
+so the shutter stays responsive.
 
 Simulator behavior is intentionally a clear unavailable-camera message. Real
 capture must be tested on a physical iPhone.

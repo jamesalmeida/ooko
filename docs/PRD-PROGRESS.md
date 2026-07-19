@@ -25,15 +25,22 @@
 ## Camera MVP
 
 - [x] Parent setup and Guided Access instructions
+- [x] KidOS home grid (Camera + Photos + Draw + placeholders)
+- [x] Draw app (PencilKit + PKToolPicker tools; undo/redo/trash/save; tear-away; undoable clear)
 - [x] Camera-only permission declaration
 - [x] Custom AVFoundation camera and Ooko chrome
-- [x] Automatic save with frozen-frame slide-away
+- [x] Automatic save with freeze → frame → fly-to-thumbnail
+- [x] Horizon-level preview/capture via RotationCoordinator
+- [x] Hardware shutter (Camera Control + volume) via AVCaptureEventInteraction
+- [x] Tap-to-focus / exposure on preview
+- [x] Macro / close-up toggle (magnifier)
 - [x] Latest-photo thumbnail opens private gallery
 - [x] Private Application Support storage
 - [x] Thumbnail generation on capture
 - [x] Newest-first gallery
 - [x] Full-screen photo viewer
-- [x] Delete confirmation
+- [x] Soft-delete to Trash (no confirmation alert)
+- [x] Trash view via My Photos ⋯ menu; auto-purge after 30 days
 - [x] Persistence unit test
 - [ ] Physical-device camera verification
 - [ ] Confirm no image appears in Photos
