@@ -35,10 +35,11 @@ Avoid pure red except the system destructive confirmation action.
 
 ## KidOS home
 
-- Soft blue→peach full-bleed gradient, no headlines or mascot on home
+- Soft peach→blue full-bleed gradient (warm sky above, water below) so the
+  idle octopus reads as floating at the bottom
 - Large 2-column app grid with chunky rounded icons and short labels
-- Live apps today: Camera, Photos, Draw
-- Placeholder apps (Stories, Play, Music) show a gentle “Coming soon”
+- Live apps today: Camera, Photos, Draw, Settings
+- Placeholder apps (Stories, Music) show a gentle “Coming soon”
 
 ## Draw
 

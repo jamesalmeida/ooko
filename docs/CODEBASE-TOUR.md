@@ -3,14 +3,21 @@
 ## Start here
 
 - `project.yml` — Xcode project source of truth
-- `Ooko/App/OokoApp.swift` — composition root
+- `Ooko/App/OokoApp.swift` — composition root (+ cold-launch splash)
+- `Ooko/Components/Mascot.swift` — Rive octopus (`ooko_idle.riv`)
+- `Ooko/Features/Settings/SettingsView.swift` — `GSVBuildSection` (kit)
 - `Ooko/Features/RootView.swift` — setup/home gate
 - `Ooko/Services/PhotoStore.swift` — private storage boundary
 
 ## Flow
 
 `OokoApp` creates one `PhotoStore` and injects it into the SwiftUI environment.
-`RootView` shows `ParentSetupView` until setup completes, then `HomeView`.
+Cold launch can show `SplashOverlay` (Rive octopus) when the `.riv` is bundled
+and Reduce Motion is off. `RootView` shows `ParentSetupView` until setup
+completes, then `HomeView` (idle mascot floats at the bottom when bundled).
+
+Mascot ownership: `Ooko/Components/Mascot.swift` + `Resources/ooko_idle.riv`
+(RiveRuntime 6.21.0). Ooko is the home for this octopus asset going forward.
 
 `ParentSetupView` requests camera permission while the parent is present.
 `HomeView` is the KidOS app grid. `DrawView` wraps PencilKit (`PKCanvasView` +
@@ -35,8 +42,8 @@ restores / purges from Trash) through `PhotoStore`.
 3. Do not replace XcodeGen edits with manual pbxproj-only changes.
 4. Camera is unavailable in Simulator; this is not an app failure.
 5. App Store Connect upload requires the registered App ID.
-6. `gsv-ios-kit` cannot be added while Ooko remains iOS 17 and the kit remains
-   iOS 26.
+6. Ooko is iOS 26 to match `gsv-ios-kit`; link **`GSVAbout` only** (not
+   `GSVChatUI`). Pin an exact kit tag in `project.yml`.
 
 ## Tests
 

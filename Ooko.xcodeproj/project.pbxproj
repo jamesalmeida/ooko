@@ -18,11 +18,16 @@
 		86DD2A88B7B1B3FDF3E75DFF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C1732637B4BCEE325A6C2667 /* Assets.xcassets */; };
 		8705E88CE58727E1E8BA2982 /* PhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0425F5F32C059BBEC84FE1B4 /* PhotoStore.swift */; };
 		88C855CECA4FCF9DD948560F /* OokoTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11618AB8BD1FD934915F14A4 /* OokoTheme.swift */; };
+		8DAB07F23F588F12ABE60109 /* Mascot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3027044290F229D98680D9 /* Mascot.swift */; };
 		90DEC2FB9E4B7CC6FF9E73C5 /* PencilCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAB581DB47CB736A83A6EC7A /* PencilCanvasView.swift */; };
+		A20DE63C3A23E49BEE48486B /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 43ECD01D9DD860419330775A /* RiveRuntime */; };
+		A8084027D457DA573E302CEE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */; };
 		CE01A41D826CB3DB0E821110 /* OrientationLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57850B655C9BD1D5BEC72116 /* OrientationLock.swift */; };
 		D38EC3327BA714A63AF8467F /* OokoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D9D23D685634C6A47BA775 /* OokoApp.swift */; };
+		D46CF00A3A8E57CD5822E769 /* GSVAbout in Frameworks */ = {isa = PBXBuildFile; productRef = 9AB8E8C2CD66B40C36CE260A /* GSVAbout */; };
 		D5E7976A6F17B9A90F04B267 /* GalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80635BB5E5D8478C46D1438A /* GalleryView.swift */; };
 		DBF4157782F10FF1DA8B2B89 /* RELEASE-NOTES.md in Resources */ = {isa = PBXBuildFile; fileRef = A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */; };
+		DC1C499233F35D68AC2F8F7F /* ooko_idle.riv in Resources */ = {isa = PBXBuildFile; fileRef = CE776375641241F5EEE81FC6 /* ooko_idle.riv */; };
 		EE378B06EF54643C3D5A7B51 /* OokoPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B0C999C602A808F63D2C28 /* OokoPhoto.swift */; };
 		F17A5BC6916990927629C024 /* DrawView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14084D6D467F0FCAFD2D453 /* DrawView.swift */; };
 		FBDD60267FA9B375435DC308 /* CameraPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */; };
@@ -48,6 +53,7 @@
 		19B0C999C602A808F63D2C28 /* OokoPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoPhoto.swift; sourceTree = "<group>"; };
 		1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreview.swift; sourceTree = "<group>"; };
 		334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentSetupView.swift; sourceTree = "<group>"; };
+		49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		57850B655C9BD1D5BEC72116 /* OrientationLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrientationLock.swift; sourceTree = "<group>"; };
 		64D9D23D685634C6A47BA775 /* OokoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoApp.swift; sourceTree = "<group>"; };
 		686E0BC5225340905C13466D /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
@@ -58,13 +64,27 @@
 		A05FCAAC5AF9ED54972E83B2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "RELEASE-NOTES.md"; sourceTree = "<group>"; };
 		B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDetailView.swift; sourceTree = "<group>"; };
+		BB3027044290F229D98680D9 /* Mascot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mascot.swift; sourceTree = "<group>"; };
 		C1732637B4BCEE325A6C2667 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CAB581DB47CB736A83A6EC7A /* PencilCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PencilCanvasView.swift; sourceTree = "<group>"; };
+		CE776375641241F5EEE81FC6 /* ooko_idle.riv */ = {isa = PBXFileReference; path = ooko_idle.riv; sourceTree = "<group>"; };
 		EA98AF4538DFBA43D39EE65F /* TrashedPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashedPhoto.swift; sourceTree = "<group>"; };
 		F14084D6D467F0FCAFD2D453 /* DrawView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawView.swift; sourceTree = "<group>"; };
 		F54A119D545B6D98875E481E /* OokoCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoCameraView.swift; sourceTree = "<group>"; };
 		FB5F66B4AABF9077635C70C1 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E06D43AC7120C511AC859D92 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A20DE63C3A23E49BEE48486B /* RiveRuntime in Frameworks */,
+				D46CF00A3A8E57CD5822E769 /* GSVAbout in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		04B61E5CF6D7CD7D41264BFA /* Setup */ = {
@@ -73,6 +93,14 @@
 				334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */,
 			);
 			path = Setup;
+			sourceTree = "<group>";
+		};
+		0D9059551420EE194EC3FFCF /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				BB3027044290F229D98680D9 /* Mascot.swift */,
+			);
+			path = Components;
 			sourceTree = "<group>";
 		};
 		235875455A9351B9489ACF3C = {
@@ -92,6 +120,7 @@
 				632EEFA3F748DA3C33F09B22 /* Draw */,
 				EE4285E7394C36512E830AF8 /* Gallery */,
 				8A04DAF2CE84E903B37163B6 /* Home */,
+				E163625EDD95917FC2EB37EF /* Settings */,
 				04B61E5CF6D7CD7D41264BFA /* Setup */,
 			);
 			path = Features;
@@ -102,6 +131,7 @@
 			children = (
 				C1732637B4BCEE325A6C2667 /* Assets.xcassets */,
 				A05FCAAC5AF9ED54972E83B2 /* Info.plist */,
+				CE776375641241F5EEE81FC6 /* ooko_idle.riv */,
 				79B8E2683B434CEA8ED63DF6 /* Ooko.entitlements */,
 				A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */,
 			);
@@ -129,6 +159,7 @@
 			isa = PBXGroup;
 			children = (
 				901D6BE744210854D8506647 /* App */,
+				0D9059551420EE194EC3FFCF /* Components */,
 				53BAD62CE6A50D114082A188 /* Design */,
 				2F1B929C1F2FFC6B7308DF59 /* Features */,
 				48219765C7121618A312CC2F /* Models */,
@@ -199,6 +230,14 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		E163625EDD95917FC2EB37EF /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
 		EE4285E7394C36512E830AF8 /* Gallery */ = {
 			isa = PBXGroup;
 			children = (
@@ -218,6 +257,7 @@
 			buildPhases = (
 				A65D811BBBE7FF0C799DB559 /* Sources */,
 				73EE644ACF5101DF1B7E3325 /* Resources */,
+				E06D43AC7120C511AC859D92 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -225,6 +265,8 @@
 			);
 			name = Ooko;
 			packageProductDependencies = (
+				43ECD01D9DD860419330775A /* RiveRuntime */,
+				9AB8E8C2CD66B40C36CE260A /* GSVAbout */,
 			);
 			productName = Ooko;
 			productReference = 92B1B546022D0F05CD8E201F /* Ooko.app */;
@@ -276,6 +318,10 @@
 			);
 			mainGroup = 235875455A9351B9489ACF3C;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				787D8D6A32839964EA705E70 /* XCRemoteSwiftPackageReference "gsv-ios-kit" */,
+				5BB87AB61F3B5C1A5C0F3521 /* XCRemoteSwiftPackageReference "rive-ios" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 48B813B7F78421D7ABB5A06A /* Products */;
 			projectDirPath = "";
@@ -294,6 +340,7 @@
 			files = (
 				86DD2A88B7B1B3FDF3E75DFF /* Assets.xcassets in Resources */,
 				DBF4157782F10FF1DA8B2B89 /* RELEASE-NOTES.md in Resources */,
+				DC1C499233F35D68AC2F8F7F /* ooko_idle.riv in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -309,6 +356,7 @@
 				F17A5BC6916990927629C024 /* DrawView.swift in Sources */,
 				D5E7976A6F17B9A90F04B267 /* GalleryView.swift in Sources */,
 				142435ADD919F631CD05443A /* HomeView.swift in Sources */,
+				8DAB07F23F588F12ABE60109 /* Mascot.swift in Sources */,
 				D38EC3327BA714A63AF8467F /* OokoApp.swift in Sources */,
 				83DB08B6E5EC6C7B6329521C /* OokoCameraView.swift in Sources */,
 				EE378B06EF54643C3D5A7B51 /* OokoPhoto.swift in Sources */,
@@ -319,6 +367,7 @@
 				2D1F004F039BB7E45841B3EA /* PhotoDetailView.swift in Sources */,
 				8705E88CE58727E1E8BA2982 /* PhotoStore.swift in Sources */,
 				7CA9AD9E7D00CA2F7D368808 /* RootView.swift in Sources */,
+				A8084027D457DA573E302CEE /* SettingsView.swift in Sources */,
 				2A0C461E4148985252BFEE8C /* TrashView.swift in Sources */,
 				688A60B5DF4F44E54DF7218C /* TrashedPhoto.swift in Sources */,
 			);
@@ -379,7 +428,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.18.6;
+				CURRENT_PROJECT_VERSION = 2026.07.19.1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -393,7 +442,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -443,7 +492,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.18.6;
+				CURRENT_PROJECT_VERSION = 2026.07.19.1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -463,7 +512,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -485,7 +534,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.18.6;
+				CURRENT_PROJECT_VERSION = 2026.07.19.1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -542,7 +591,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.18.6;
+				CURRENT_PROJECT_VERSION = 2026.07.19.1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -589,6 +638,38 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		5BB87AB61F3B5C1A5C0F3521 /* XCRemoteSwiftPackageReference "rive-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/rive-app/rive-ios";
+			requirement = {
+				kind = exactVersion;
+				version = 6.21.0;
+			};
+		};
+		787D8D6A32839964EA705E70 /* XCRemoteSwiftPackageReference "gsv-ios-kit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jamesalmeida/gsv-ios-kit.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.2.25;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		43ECD01D9DD860419330775A /* RiveRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5BB87AB61F3B5C1A5C0F3521 /* XCRemoteSwiftPackageReference "rive-ios" */;
+			productName = RiveRuntime;
+		};
+		9AB8E8C2CD66B40C36CE260A /* GSVAbout */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 787D8D6A32839964EA705E70 /* XCRemoteSwiftPackageReference "gsv-ios-kit" */;
+			productName = GSVAbout;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = C6A0131B716FAD7FBE7A55DA /* Project object */;
 }

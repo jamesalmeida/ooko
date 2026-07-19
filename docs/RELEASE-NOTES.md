@@ -3,6 +3,14 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.19.1 — 2026-07-19
+
+- Ooko the octopus (Rive) on cold-launch splash and idle on the kid home
+- Home gradient flipped peach→blue so Ooko sits in the water
+- Slightly smaller home app icons
+- Settings app (replaces Play) with build info and release notes via GSVAbout
+- Targets iOS 26; Settings uses GSVAbout from gsv-ios-kit
+
 ## 2026.07.18.6 — 2026-07-18
 
 - KidOS home grid with live Camera, Photos, and Draw

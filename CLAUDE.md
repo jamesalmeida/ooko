@@ -20,15 +20,15 @@ disagrees with reality, update the doc.
 ## Stack
 
 - SwiftUI + minimal UIKit camera interop
-- iOS 17+
+- iOS 26+ (matches gsv-ios-kit for GSVAbout)
 - XcodeGen (`project.yml` is the project source of truth)
 - Local FileManager storage only
 - No backend, accounts, analytics, network calls, or Photos library access
 - Bundle ID: `com.gsv.ooko`
 - Team: `WZRRA4NFBY`
 
-`gsv-ios-kit` currently requires iOS 26, so Ooko does not link it while Ooko
-targets iOS 17. Revisit only if the kit lowers its deployment target.
+Links `GSVAbout` from `gsv-ios-kit` (exact tag in `project.yml`) for Settings
+build / release notes. Do not add `GSVChatUI` unless product needs it.
 
 ## Load-bearing invariants
 

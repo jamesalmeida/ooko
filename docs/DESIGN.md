@@ -8,6 +8,7 @@ Ooko v0.1 is one local SwiftUI app with three surfaces:
 2. **Kid home** — KidOS-style app grid (Camera, Photos, Draw live; other apps placeholders); portrait-locked
 3. **Private gallery** — thumbnails, full-screen viewing, trash, and deletion; portrait-locked
 4. **Draw** — PencilKit finger painting pad (kid tip tray); save into the private photo store
+5. **Settings** — parent-facing build info + release notes (`GSVAbout`)
    (Camera is the only surface that allows landscape.)
 
 There is no backend, account, sync engine, share sheet, or Photos-library
@@ -75,7 +76,13 @@ capture must be tested on a physical iPhone.
 Kid-facing flows do not open external apps, sheets from other processes, or
 system share UI. Navigation is entirely in-app and has large close/back actions.
 
+## Mascot
+
+Ooko owns the Rive octopus (`ooko_idle.riv`). Cold-launch splash and the kid
+home idle loop both read `Mascot.fileName`. Reduce Motion or a missing asset
+skips the splash; home simply omits the floating mascot.
+
 ## Deployment
 
-Ooko targets iOS 17 so it can run on older practical hardware. The shared
-`gsv-ios-kit` currently targets iOS 26, so Ooko stays dependency-free.
+Ooko targets iOS 26 to match `gsv-ios-kit` (Settings uses `GSVAbout`). The
+other third-party dependency is RiveRuntime for the octopus mascot.

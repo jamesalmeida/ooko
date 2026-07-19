@@ -1,0 +1,24 @@
+{
+  "originHash" : "90d6d554c3bf35ea9a7187a90dcf5b60b00bdb419ed0b3a322ffd2fcb965662b",
+  "pins" : [
+    {
+      "identity" : "gsv-ios-kit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jamesalmeida/gsv-ios-kit.git",
+      "state" : {
+        "revision" : "83da516ee8c48da727927d2d70bb9df9bee96384",
+        "version" : "0.2.25"
+      }
+    },
+    {
+      "identity" : "rive-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rive-app/rive-ios",
+      "state" : {
+        "revision" : "9367a18e307aea11b9f4cbf973febf3fc6edd814",
+        "version" : "6.21.0"
+      }
+    }
+  ],
+  "version" : 3
+}

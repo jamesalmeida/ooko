@@ -8,8 +8,8 @@ struct HomeView: View {
     @State private var comingSoonTitle: String?
 
     private let columns = [
-        GridItem(.flexible(), spacing: 22),
-        GridItem(.flexible(), spacing: 22),
+        GridItem(.flexible(), spacing: 20),
+        GridItem(.flexible(), spacing: 20),
     ]
 
     private let apps: [KidHomeApp] = [
@@ -17,7 +17,7 @@ struct HomeView: View {
         .photos,
         .draw,
         .stories,
-        .play,
+        .settings,
         .music,
     ]
 
@@ -27,14 +27,25 @@ struct HomeView: View {
                 kidOSBackground
 
                 ScrollView {
-                    LazyVGrid(columns: columns, spacing: 28) {
+                    LazyVGrid(columns: columns, spacing: 26) {
                         ForEach(apps) { app in
                             kidAppButton(for: app)
                         }
                     }
-                    .padding(.horizontal, 28)
+                    // Was 28pt; ~44pt shrinks each tile by ~10% on a 393pt-wide phone.
+                    .padding(.horizontal, 44)
                     .padding(.top, 36)
-                    .padding(.bottom, 40)
+                    .padding(.bottom, Mascot.isBundled ? 180 : 40)
+                }
+
+                if Mascot.isBundled {
+                    VStack {
+                        Spacer()
+                        OokoIdleMascot(size: 148)
+                            .padding(.bottom, 8)
+                            .allowsHitTesting(false)
+                    }
+                    .ignoresSafeArea(edges: .bottom)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -44,6 +55,8 @@ struct HomeView: View {
                     GalleryView()
                 case .draw:
                     DrawView()
+                case .settings:
+                    SettingsView()
                 }
             }
         }
@@ -78,9 +91,9 @@ struct HomeView: View {
     private var kidOSBackground: some View {
         LinearGradient(
             colors: [
-                Color(red: 0.62, green: 0.82, blue: 0.95),
-                Color(red: 0.78, green: 0.88, blue: 0.96),
                 Color(red: 0.98, green: 0.82, blue: 0.74),
+                Color(red: 0.78, green: 0.88, blue: 0.96),
+                Color(red: 0.62, green: 0.82, blue: 0.95),
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -111,6 +124,13 @@ struct HomeView: View {
             }
             .buttonStyle(KidAppPressStyle())
             .accessibilityHint("Opens the drawing pad")
+
+        case .settings:
+            NavigationLink(value: KidHomeDestination.settings) {
+                KidAppIconView(app: app)
+            }
+            .buttonStyle(KidAppPressStyle())
+            .accessibilityHint("Shows build and release notes")
 
         default:
             Button {
@@ -156,6 +176,7 @@ struct HomeView: View {
 private enum KidHomeDestination: Hashable {
     case photos
     case draw
+    case settings
 }
 
 private enum KidHomeApp: String, Identifiable, CaseIterable {
@@ -163,7 +184,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
     case photos
     case draw
     case stories
-    case play
+    case settings
     case music
 
     var id: String { rawValue }
@@ -174,7 +195,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .photos: "Photos"
         case .draw: "Draw"
         case .stories: "Stories"
-        case .play: "Play"
+        case .settings: "Settings"
         case .music: "Music"
         }
     }
@@ -185,7 +206,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .photos: "photo.fill.on.rectangle.fill"
         case .draw: "pencil.tip"
         case .stories: "book.fill"
-        case .play: "star.fill"
+        case .settings: "gearshape.fill"
         case .music: "music.note"
         }
     }
@@ -200,8 +221,8 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
             Color(red: 0.99, green: 0.98, blue: 0.96)
         case .stories:
             Color(red: 1.0, green: 0.97, blue: 0.93)
-        case .play:
-            Color(red: 1.0, green: 0.86, blue: 0.62)
+        case .settings:
+            Color(red: 0.90, green: 0.92, blue: 0.95)
         case .music:
             Color(red: 0.86, green: 0.78, blue: 0.98)
         }
@@ -213,7 +234,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .photos: OokoTheme.ocean
         case .draw: OokoTheme.deepOcean
         case .stories: Color(red: 0.95, green: 0.55, blue: 0.28)
-        case .play: Color(red: 0.95, green: 0.72, blue: 0.12)
+        case .settings: OokoTheme.deepOcean
         case .music: OokoTheme.deepOcean
         }
     }
@@ -223,18 +244,18 @@ private struct KidAppIconView: View {
     let app: KidHomeApp
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 11) {
             ZStack {
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
                     .fill(app.iconBackground)
-                    .shadow(color: .black.opacity(0.12), radius: 14, y: 8)
+                    .shadow(color: .black.opacity(0.12), radius: 12, y: 7)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 34, style: .continuous)
+                        RoundedRectangle(cornerRadius: 30, style: .continuous)
                             .stroke(.white.opacity(0.55), lineWidth: 2)
                     }
 
                 Image(systemName: app.symbolName)
-                    .font(.system(size: 46, weight: .bold))
+                    .font(.system(size: 42, weight: .bold))
                     .foregroundStyle(app.symbolColor)
                     .symbolRenderingMode(.monochrome)
                     .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
@@ -243,7 +264,7 @@ private struct KidAppIconView: View {
             .aspectRatio(1, contentMode: .fit)
 
             Text(app.title)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 20, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
         }

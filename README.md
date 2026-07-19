@@ -10,7 +10,7 @@ Photos library.
 
 - Xcode 26+
 - XcodeGen (`brew install xcodegen`)
-- iOS 17+
+- iOS 26+
 
 ## Open and run
 
