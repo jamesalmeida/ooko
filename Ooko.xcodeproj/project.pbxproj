@@ -13,10 +13,12 @@
 		6FEAA8DF0334A6539B3E8C84 /* CameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 686E0BC5225340905C13466D /* CameraController.swift */; };
 		7CA9AD9E7D00CA2F7D368808 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB5F66B4AABF9077635C70C1 /* RootView.swift */; };
 		83DB08B6E5EC6C7B6329521C /* OokoCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F54A119D545B6D98875E481E /* OokoCameraView.swift */; };
+		86DD2A88B7B1B3FDF3E75DFF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C1732637B4BCEE325A6C2667 /* Assets.xcassets */; };
 		8705E88CE58727E1E8BA2982 /* PhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0425F5F32C059BBEC84FE1B4 /* PhotoStore.swift */; };
 		88C855CECA4FCF9DD948560F /* OokoTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11618AB8BD1FD934915F14A4 /* OokoTheme.swift */; };
 		D38EC3327BA714A63AF8467F /* OokoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D9D23D685634C6A47BA775 /* OokoApp.swift */; };
 		D5E7976A6F17B9A90F04B267 /* GalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80635BB5E5D8478C46D1438A /* GalleryView.swift */; };
+		DBF4157782F10FF1DA8B2B89 /* RELEASE-NOTES.md in Resources */ = {isa = PBXBuildFile; fileRef = A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */; };
 		EE378B06EF54643C3D5A7B51 /* OokoPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B0C999C602A808F63D2C28 /* OokoPhoto.swift */; };
 		FBDD60267FA9B375435DC308 /* CameraPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */; };
 		FCC12A2CD05636A43F80F962 /* PhotoStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */; };
@@ -42,10 +44,14 @@
 		334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentSetupView.swift; sourceTree = "<group>"; };
 		64D9D23D685634C6A47BA775 /* OokoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoApp.swift; sourceTree = "<group>"; };
 		686E0BC5225340905C13466D /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
+		79B8E2683B434CEA8ED63DF6 /* Ooko.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Ooko.entitlements; sourceTree = "<group>"; };
 		80635BB5E5D8478C46D1438A /* GalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryView.swift; sourceTree = "<group>"; };
 		91469BFBA2323A0FE22C0B72 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		92B1B546022D0F05CD8E201F /* Ooko.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Ooko.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A05FCAAC5AF9ED54972E83B2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "RELEASE-NOTES.md"; sourceTree = "<group>"; };
 		B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDetailView.swift; sourceTree = "<group>"; };
+		C1732637B4BCEE325A6C2667 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F54A119D545B6D98875E481E /* OokoCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoCameraView.swift; sourceTree = "<group>"; };
 		FB5F66B4AABF9077635C70C1 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -80,6 +86,17 @@
 			path = Features;
 			sourceTree = "<group>";
 		};
+		3C59B28B78795BE413933284 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				C1732637B4BCEE325A6C2667 /* Assets.xcassets */,
+				A05FCAAC5AF9ED54972E83B2 /* Info.plist */,
+				79B8E2683B434CEA8ED63DF6 /* Ooko.entitlements */,
+				A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		43062720BC237E1C23F412B1 /* Services */ = {
 			isa = PBXGroup;
 			children = (
@@ -103,6 +120,7 @@
 				53BAD62CE6A50D114082A188 /* Design */,
 				2F1B929C1F2FFC6B7308DF59 /* Features */,
 				48219765C7121618A312CC2F /* Models */,
+				3C59B28B78795BE413933284 /* Resources */,
 				43062720BC237E1C23F412B1 /* Services */,
 			);
 			path = Ooko;
@@ -176,6 +194,7 @@
 			buildConfigurationList = AE1BF336A313145E75C76D5E /* Build configuration list for PBXNativeTarget "Ooko" */;
 			buildPhases = (
 				A65D811BBBE7FF0C799DB559 /* Sources */,
+				73EE644ACF5101DF1B7E3325 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -244,6 +263,18 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		73EE644ACF5101DF1B7E3325 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				86DD2A88B7B1B3FDF3E75DFF /* Assets.xcassets in Resources */,
+				DBF4157782F10FF1DA8B2B89 /* RELEASE-NOTES.md in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A65D811BBBE7FF0C799DB559 /* Sources */ = {
@@ -320,7 +351,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.18.3;
+				CURRENT_PROJECT_VERSION = 2026.07.18.4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -384,7 +415,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.18.3;
+				CURRENT_PROJECT_VERSION = 2026.07.18.4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -426,7 +457,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.18.3;
+				CURRENT_PROJECT_VERSION = 2026.07.18.4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -483,7 +514,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.18.3;
+				CURRENT_PROJECT_VERSION = 2026.07.18.4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

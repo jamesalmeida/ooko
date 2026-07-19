@@ -2,6 +2,10 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.18.4 — 2026-07-18
+
+- Fix the generated Xcode project so the Ooko app icon and resources are bundled
+
 ## 2026.07.18.3 — 2026-07-18
 
 - Replace the stock camera with Ooko’s custom camera

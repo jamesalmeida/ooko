@@ -3,6 +3,10 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.18.4 — 2026-07-18
+
+- Fix XcodeGen resource inclusion so AppIcon and bundled release notes are present in device builds
+
 ## 2026.07.18.3 — 2026-07-18
 
 - Replace the stock camera with Ooko’s custom AVFoundation camera
