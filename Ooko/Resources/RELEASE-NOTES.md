@@ -2,6 +2,10 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.18.5 — 2026-07-18
+
+- First TestFlight candidate after App Store Connect setup
+
 ## 2026.07.18.4 — 2026-07-18
 
 - Fix the generated Xcode project so the Ooko app icon and resources are bundled

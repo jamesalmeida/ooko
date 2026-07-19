@@ -3,6 +3,10 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.18.5 — 2026-07-18
+
+- First TestFlight candidate after App Store Connect setup (`com.gsv.ooko`)
+
 ## 2026.07.18.4 — 2026-07-18
 
 - Fix XcodeGen resource inclusion so AppIcon and bundled release notes are present in device builds
