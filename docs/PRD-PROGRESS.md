@@ -1,0 +1,45 @@
+# Ooko progress tracker
+
+> **Last updated:** 2026-07-18  
+> **Bundle ID:** `com.gsv.ooko`
+
+## Milestones
+
+| Milestone | Status |
+|---|---|
+| M0 — Xcode foundation | ✅ |
+| M1 — Camera/gallery MVP | ✅ implemented, device verification pending |
+| M2 — First TestFlight | ⏳ |
+
+## Foundation
+
+- [x] XcodeGen project
+- [x] iOS 17 deployment target
+- [x] Team and explicit bundle ID
+- [x] Build `2026.07.18.1`
+- [x] Docs chain
+- [x] Archive/TestFlight script
+- [x] GitHub-ready repository
+- [ ] Final opaque app icon
+
+## Camera MVP
+
+- [x] Parent setup and Guided Access instructions
+- [x] Camera-only permission declaration
+- [x] Native camera with Keep / Retake
+- [x] Private Application Support storage
+- [x] Thumbnail generation on capture
+- [x] Newest-first gallery
+- [x] Full-screen photo viewer
+- [x] Delete confirmation
+- [x] Persistence unit test
+- [ ] Physical-device camera verification
+- [ ] Confirm no image appears in Photos
+- [ ] Guided Access test
+
+## Known gaps
+
+- iPhone 8/X cannot run iOS 17; decide whether iOS 16 support matters.
+- Simulator cannot exercise camera capture.
+- App icon is intentionally pending visual direction.
+- No low-disk-space UX yet.
