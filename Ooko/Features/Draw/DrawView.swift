@@ -16,11 +16,17 @@ struct DrawView: View {
     @State private var showSaveFlash = false
     /// Interactive drag while turning the top notepad sheet (0…1).
     @State private var pageDrag: CGFloat = 0
+    /// Blank page is mid-flip (sheet leaving; no save).
+    @State private var isFlippingBlank = false
 
     private enum TearPhase: Equatable {
         case idle
         case lifting
         case flying
+    }
+
+    private var canTurnPage: Bool {
+        tearPhase == .idle && !isFlippingBlank
     }
 
     private let pageCorner: CGFloat = 28
@@ -132,13 +138,13 @@ struct DrawView: View {
 
             PencilCanvasView(
                 controller: canvas,
-                isInteractionEnabled: tearPhase == .idle && pageDrag < 0.02
+                isInteractionEnabled: canTurnPage && pageDrag < 0.02
             )
             .clipShape(RoundedRectangle(cornerRadius: pageCorner, style: .continuous))
 
-            // Trailing edge: swipe left to flip to a fresh page (saves ink).
+            // Swipe strip first; fold sits on top so taps reach the dog-ear.
             PageTurnEdge(
-                enabled: tearPhase == .idle,
+                enabled: canTurnPage,
                 edgeWidth: PencilCanvasController.pageTurnEdgeWidth
             ) { progress in
                 pageDrag = progress
@@ -150,6 +156,21 @@ struct DrawView: View {
                     pageDrag = 0
                 }
             }
+
+            // Small dog-ear: tap (or swipe the right edge) for a new page.
+            // Ink → save into Photos; blank → flip only (never save empty).
+            VStack {
+                Spacer(minLength: 0)
+                HStack {
+                    Spacer(minLength: 0)
+                    CornerFoldIndicator(enabled: canTurnPage) {
+                        turnPage(in: size)
+                    }
+                    .padding(.trailing, 1)
+                    .padding(.bottom, 1)
+                }
+            }
+            .allowsHitTesting(canTurnPage)
         }
         .frame(width: pad.width, height: pad.height)
         .position(x: pad.midX, y: pad.midY)
@@ -158,7 +179,7 @@ struct DrawView: View {
         .opacity(tearPhase == .idle ? 1 : 0)
         .zIndex(3)
         .accessibilityElement(children: .contain)
-        .accessibilityHint("Swipe left from the right edge for a new page")
+        .accessibilityHint("Swipe or tap the folded corner for a new page. Only drawings are saved.")
     }
 
     @ViewBuilder
@@ -176,7 +197,7 @@ struct DrawView: View {
         let undo = DrawChromeButton(
             systemImage: "arrow.uturn.backward",
             role: .neutral,
-            enabled: canvas.canUndo && tearPhase == .idle,
+            enabled: canvas.canUndo && canTurnPage,
             accessibilityLabel: "Undo"
         ) {
             canvas.undo()
@@ -184,7 +205,7 @@ struct DrawView: View {
         let trash = DrawChromeButton(
             systemImage: "trash.fill",
             role: .trash,
-            enabled: canvas.hasContent && tearPhase == .idle,
+            enabled: canvas.hasContent && canTurnPage,
             accessibilityLabel: "Throw away drawing"
         ) {
             beginTearAway(save: false, in: size)
@@ -241,19 +262,34 @@ struct DrawView: View {
         )
     }
 
-    /// Flip to a fresh sheet — saves into Photos when there’s ink.
+    /// Flip to a fresh sheet. Saves into Photos only when there’s ink —
+    /// blank pages turn freely and are never written to the store.
     private func turnPage(in size: CGSize) {
+        guard canTurnPage else { return }
         if canvas.hasContent {
             beginTearAway(save: true, in: size)
         } else {
-            // Empty sheet still “turns” lightly so the notepad feels infinite.
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                pageDrag = 1
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+            flipBlankPage()
+        }
+    }
+
+    /// Slide the blank sheet off, then hard-cut back onto the next pad —
+    /// no spring-back (that read as “page refused to turn”).
+    private func flipBlankPage() {
+        isFlippingBlank = true
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+
+        withAnimation(.easeIn(duration: 0.26)) {
+            pageDrag = 1
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) {
+            var cut = Transaction()
+            cut.disablesAnimations = true
+            withTransaction(cut) {
                 pageDrag = 0
             }
+            isFlippingBlank = false
         }
     }
 
@@ -318,6 +354,71 @@ struct DrawView: View {
     }
 }
 
+// MARK: - Corner fold (page-turn affordance)
+
+/// Small bottom-trailing dog-ear — tap for a new page (same as edge swipe).
+private struct CornerFoldIndicator: View {
+    var enabled: Bool
+    var action: () -> Void
+
+    private let size: CGFloat = 40
+
+    var body: some View {
+        Button(action: action) {
+            Canvas { context, canvasSize in
+                let s = min(canvasSize.width, canvasSize.height)
+                // Peek of the sheet underneath.
+                var under = Path()
+                under.move(to: CGPoint(x: s, y: 0))
+                under.addLine(to: CGPoint(x: s, y: s))
+                under.addLine(to: CGPoint(x: 0, y: s))
+                under.closeSubpath()
+                context.fill(under, with: .color(OokoTheme.pool.opacity(0.55)))
+
+                // Folded flap.
+                var flap = Path()
+                flap.move(to: CGPoint(x: 0, y: s))
+                flap.addLine(to: CGPoint(x: s, y: 0))
+                flap.addLine(to: CGPoint(x: s * 0.12, y: 0))
+                flap.addQuadCurve(
+                    to: CGPoint(x: 0, y: s * 0.12),
+                    control: CGPoint(x: 0, y: 0)
+                )
+                flap.closeSubpath()
+                context.fill(
+                    flap,
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            Color(white: 0.97),
+                            Color(white: 0.88),
+                        ]),
+                        startPoint: CGPoint(x: s * 0.15, y: s * 0.85),
+                        endPoint: CGPoint(x: s * 0.85, y: s * 0.15)
+                    )
+                )
+
+                // Soft crease.
+                var crease = Path()
+                crease.move(to: CGPoint(x: 0, y: s))
+                crease.addLine(to: CGPoint(x: s, y: 0))
+                context.stroke(
+                    crease,
+                    with: .color(Color.black.opacity(0.08)),
+                    lineWidth: 1
+                )
+            }
+            .frame(width: size, height: size)
+            .shadow(color: .black.opacity(0.12), radius: 3, x: -1, y: 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
+        .accessibilityLabel("New page")
+        .accessibilityHint("Opens a fresh notepad page. Saves your drawing if you drew something.")
+    }
+}
+
 // MARK: - Page turn edge (infinite notepad)
 
 /// Narrow trailing strip — drag left to flip the top sheet.
@@ -355,7 +456,7 @@ private struct PageTurnEdge: View {
                         }
                 )
                 .accessibilityLabel("New page")
-                .accessibilityHint("Swipe left for a fresh notepad page. Saves your drawing first.")
+                .accessibilityHint("Swipe left for a fresh page. Only drawings are saved.")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction {
                     if enabled { onCommit() }
@@ -379,21 +480,24 @@ private struct DrawChromeButton: View {
     let accessibilityLabel: String
     let action: () -> Void
 
-    private let size: CGFloat = 48
-
-    private var trashFill: Color { OokoTheme.danger }
-    private var ink: Color { OokoTheme.reefInk }
+    private let size: CGFloat = 54
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: role == .trash ? 17 : 18, weight: .bold))
-                .foregroundStyle(foreground)
-                .frame(width: size, height: size)
-                .contentShape(Circle())
-                .modifier(DrawChromeGlass(role: role, enabled: enabled))
+            ZStack {
+                SoftReefToyCircle(
+                    fill: OokoTheme.foam,
+                    depth: OokoTheme.foamDeep,
+                    diameter: size
+                )
+
+                Image(systemName: systemImage)
+                    .font(.system(size: role == .trash ? 17 : 18, weight: .bold))
+                    .foregroundStyle(foreground)
+                    .offset(y: -1)
+            }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SoftReefPressStyle())
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.45)
         .accessibilityLabel(accessibilityLabel)
@@ -402,51 +506,10 @@ private struct DrawChromeButton: View {
     private var foreground: Color {
         switch role {
         case .neutral:
-            return enabled ? ink : ink.opacity(0.35)
+            return enabled ? OokoTheme.reefInk : OokoTheme.reefInk.opacity(0.35)
         case .trash:
-            return .white
-        }
-    }
-}
-
-private struct DrawChromeGlass: ViewModifier {
-    let role: DrawChromeButton.Role
-    let enabled: Bool
-
-    private var trashFill: Color { OokoTheme.danger }
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(glassStyle, in: Circle())
-        } else {
-            content.background {
-                Circle().fill(fallbackFill)
-            }
-            .overlay {
-                if role == .neutral {
-                    Circle().strokeBorder(Color.black.opacity(0.12), lineWidth: 1)
-                }
-            }
-            .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
-        }
-    }
-
-    @available(iOS 26.0, *)
-    private var glassStyle: Glass {
-        switch role {
-        case .neutral:
-            return .regular.interactive()
-        case .trash:
-            return .regular.tint(trashFill).interactive()
-        }
-    }
-
-    private var fallbackFill: AnyShapeStyle {
-        switch role {
-        case .neutral:
-            return AnyShapeStyle(.regularMaterial)
-        case .trash:
-            return AnyShapeStyle(enabled ? trashFill : trashFill.opacity(0.45))
+            // Icon-only danger cue — foam toy, not a filled “fun delete” button.
+            return enabled ? OokoTheme.danger : OokoTheme.danger.opacity(0.35)
         }
     }
 }

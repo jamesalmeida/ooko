@@ -64,7 +64,7 @@ struct HomeView: View {
                     Spacer()
                 }
 
-                // Skip looping Rive under Reduce Motion — Debug+Rive on device is heavy.
+                // Skip looping Rive under Reduce Motion.
                 if Mascot.isBundled, !reduceMotion {
                     VStack {
                         Spacer()

@@ -132,6 +132,37 @@ struct SoftReefShutter: View {
     }
 }
 
+// MARK: - Compact chrome control
+
+/// Foam toy circle + SF Symbol — Camera / Photos / Draw kid chrome.
+struct SoftReefChromeIconButton: View {
+    let systemImage: String
+    var diameter: CGFloat = 48
+    var iconColor: Color = OokoTheme.reefInk
+    var font: Font = .title3.bold()
+    let accessibilityLabel: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                SoftReefToyCircle(
+                    fill: OokoTheme.foam,
+                    depth: OokoTheme.foamDeep,
+                    diameter: diameter
+                )
+
+                Image(systemName: systemImage)
+                    .font(font)
+                    .foregroundStyle(iconColor)
+                    .offset(y: -1)
+            }
+        }
+        .buttonStyle(SoftReefPressStyle())
+        .accessibilityLabel(accessibilityLabel)
+    }
+}
+
 // MARK: - Press
 
 /// Soft Reef kid press: ~96% scale, slight drop, ~80–100ms.

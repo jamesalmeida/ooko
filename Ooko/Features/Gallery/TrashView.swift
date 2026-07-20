@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TrashView: View {
     @EnvironmentObject private var photoStore: PhotoStore
+    @Environment(\.dismiss) private var dismiss
     @State private var selectedTrash: TrashedPhoto?
 
     private let columns = [
@@ -10,52 +11,82 @@ struct TrashView: View {
         GridItem(.flexible(), spacing: 10),
     ]
 
+    private let chromeSize: CGFloat = 54
+
     var body: some View {
         ZStack {
-            OokoTheme.sand.ignoresSafeArea()
+            OokoTheme.pool.ignoresSafeArea()
 
-            if photoStore.trashedPhotos.isEmpty {
-                VStack(spacing: 18) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 48, weight: .semibold))
-                        .foregroundStyle(OokoTheme.ocean)
-                    Text("Trash is empty")
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
-                        .foregroundStyle(OokoTheme.ink)
-                    Text("Deleted photos stay here for \(PhotoStore.trashRetentionDays) days.")
-                        .font(.headline)
-                        .foregroundStyle(OokoTheme.ink.opacity(0.62))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 28)
+            VStack(spacing: 0) {
+                HStack {
+                    SoftReefChromeIconButton(
+                        systemImage: "chevron.left",
+                        diameter: chromeSize,
+                        font: .body.weight(.bold),
+                        accessibilityLabel: "Back"
+                    ) {
+                        dismiss()
+                    }
+                    Spacer(minLength: 0)
                 }
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("Clears automatically after \(PhotoStore.trashRetentionDays) days.")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(OokoTheme.ink.opacity(0.62))
-                            .padding(.horizontal, 4)
+                .padding(.horizontal, OokoTheme.screenMargin)
+                .padding(.top, 8)
+                .padding(.bottom, 4)
 
-                        LazyVGrid(columns: columns, spacing: 10) {
-                            ForEach(photoStore.trashedPhotos) { item in
-                                Button {
-                                    selectedTrash = item
-                                } label: {
-                                    PhotoThumbnail(photo: item.asPhoto)
+                Text("Trash")
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .foregroundStyle(OokoTheme.reefInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, OokoTheme.screenMargin)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
+                    .accessibilityAddTraits(.isHeader)
+
+                if photoStore.trashedPhotos.isEmpty {
+                    Spacer(minLength: 0)
+                    VStack(spacing: 18) {
+                        Image(systemName: "trash")
+                            .font(.system(size: 48, weight: .semibold))
+                            .foregroundStyle(OokoTheme.aqua)
+                        Text("Trash is empty")
+                            .font(.system(size: 28, weight: .bold, design: .rounded))
+                            .foregroundStyle(OokoTheme.reefInk)
+                        Text("Deleted photos stay here for \(PhotoStore.trashRetentionDays) days.")
+                            .font(.headline)
+                            .foregroundStyle(OokoTheme.reefInk.opacity(0.62))
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 28)
+                    }
+                    Spacer(minLength: 0)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("Clears automatically after \(PhotoStore.trashRetentionDays) days.")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(OokoTheme.reefInk.opacity(0.62))
+                                .padding(.horizontal, 4)
+
+                            LazyVGrid(columns: columns, spacing: 10) {
+                                ForEach(photoStore.trashedPhotos) { item in
+                                    Button {
+                                        selectedTrash = item
+                                    } label: {
+                                        PhotoThumbnail(photo: item.asPhoto)
+                                    }
+                                    .buttonStyle(SoftReefPressStyle())
+                                    .accessibilityLabel(
+                                        "Deleted photo from \(item.capturedAt.formatted(date: .abbreviated, time: .shortened))"
+                                    )
                                 }
-                                .buttonStyle(PressableGalleryButtonStyle())
-                                .accessibilityLabel(
-                                    "Deleted photo from \(item.capturedAt.formatted(date: .abbreviated, time: .shortened))"
-                                )
                             }
                         }
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 20)
                     }
-                    .padding(12)
                 }
             }
         }
-        .navigationTitle("Trash")
-        .navigationBarTitleDisplayMode(.large)
+        .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             try? photoStore.purgeExpiredTrash()
         }

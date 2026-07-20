@@ -35,7 +35,8 @@ Soft Reef **overwrites** earlier placeholder theme values. Canonical names live
 in `Ooko/Design/OokoTheme.swift` (`pool`, `foam`, `reefInk`, `ookoPurple`,
 `coral`, `aqua`, `sun`, `kelp`, `danger`, … plus `*Deep` lips, home sky, layout,
 and motion). Shared chrome: `Ooko/Design/SoftReefChrome.swift`
-(`SoftReefHomeBackground`, `SoftReefToyTile`, `SoftReefPressStyle`).
+(`SoftReefHomeBackground`, `SoftReefToyTile`, `SoftReefToyCircle`,
+`SoftReefShutter`, `SoftReefPressStyle`).
 
 Legacy aliases (`ink`, `ocean`, `sand`, …) remain temporarily for unmigrated
 call sites. Do not invent one-off hexes in views. Keep the Soft Reef HTML
@@ -118,11 +119,13 @@ Photos / Draw icons can change without rewriting the home layout.
 - Private sandbox only — no Photos library, no network in MVP
 - Camera: Soft Reef coral shutter + foam toy chrome (not glass); focus, macro,
   hardware shutter, fly-to-thumbnail
-- Photos: image-first grid; soft-delete Trash (⋯); 30-day purge
-- Draw: infinite notepad — stacked sheets under the pad; swipe left from the
-  right edge to flip to a fresh page (saves ink into Photos). PencilKit tray on
-  the short edge; chrome top / left rail; undo; trash throws away. Leaving Draw
-  keeps the current page as a draft.
+- Photos: image-first grid; Soft Reef foam toy chrome on detail / ⋯ (not glass);
+  soft-delete Trash; 30-day purge
+- Draw: infinite notepad — stacked sheets under the pad; small corner fold +
+  swipe from the right edge for a new page (saves ink into Photos; blank flips
+  without saving). PencilKit tray on the short edge; Soft Reef foam toy chrome
+  (close / undo / trash); trash throws away. Leaving Draw keeps the current
+  page as a draft.
 
 ## Future: Talk (intelligence)
 

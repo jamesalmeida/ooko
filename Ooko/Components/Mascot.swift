@@ -17,17 +17,6 @@ enum Mascot {
 struct OokoIdleMascot: View {
     var size: CGFloat = 160
 
-    /// Rive under the Xcode debugger is extremely heavy; use a static stand-in
-    /// in DEBUG so device runs stay usable. Release / TestFlight keep Rive.
-    #if DEBUG
-    var body: some View {
-        Image(systemName: "seal.fill")
-            .font(.system(size: size * 0.55))
-            .foregroundStyle(OokoTheme.ookoPurple)
-            .frame(width: size, height: size)
-            .accessibilityLabel("Ooko the octopus")
-    }
-    #else
     @StateObject private var octopus = RiveViewModel(fileName: Mascot.fileName)
 
     var body: some View {
@@ -35,7 +24,6 @@ struct OokoIdleMascot: View {
             .frame(width: size, height: size)
             .accessibilityLabel("Ooko the octopus")
     }
-    #endif
 }
 
 /// Cold-launch mascot splash.

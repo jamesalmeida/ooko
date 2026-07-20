@@ -32,39 +32,31 @@ struct PhotoDetailView: View {
             }
         }
         .safeAreaInset(edge: .top) {
-            HStack {
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.title2.bold())
-                        .frame(width: 54, height: 54)
-                        .background(.ultraThinMaterial, in: Circle())
-                }
-                .accessibilityLabel("Close photo")
+            HStack(spacing: 12) {
+                SoftReefChromeIconButton(
+                    systemImage: "xmark",
+                    accessibilityLabel: "Close photo",
+                    action: onClose
+                )
 
-                Spacer()
+                Spacer(minLength: 0)
 
                 if mode == .trash {
-                    Button(action: restoreFromTrash) {
-                        Image(systemName: "arrow.uturn.backward")
-                            .font(.title2.bold())
-                            .frame(width: 54, height: 54)
-                            .background(.ultraThinMaterial, in: Circle())
-                    }
-                    .accessibilityLabel("Put back in My Photos")
+                    SoftReefChromeIconButton(
+                        systemImage: "arrow.uturn.backward",
+                        accessibilityLabel: "Put back in My Photos",
+                        action: restoreFromTrash
+                    )
                 }
 
-                Button(action: primaryTrashAction) {
-                    Image(systemName: mode == .trash ? "trash.fill" : "trash")
-                        .font(.title2.bold())
-                        .frame(width: 54, height: 54)
-                        .background(.ultraThinMaterial, in: Circle())
-                }
-                .accessibilityLabel(
-                    mode == .trash ? "Delete forever" : "Move to Trash"
+                SoftReefChromeIconButton(
+                    systemImage: mode == .trash ? "trash.fill" : "trash",
+                    iconColor: OokoTheme.danger,
+                    accessibilityLabel: mode == .trash ? "Delete forever" : "Move to Trash",
+                    action: primaryTrashAction
                 )
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, OokoTheme.screenMargin)
             .padding(.vertical, 8)
         }
         .alert(
