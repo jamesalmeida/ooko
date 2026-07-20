@@ -3,6 +3,10 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.19.6 — 2026-07-19
+
+- New app icon — purple Ooko on splash cream
+
 ## 2026.07.19.5 — 2026-07-19
 
 - Draw: draft persists when you leave; peel the corner to save + new page (no green check)
