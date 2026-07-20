@@ -26,7 +26,8 @@
 
 - [x] Parent setup and Guided Access instructions
 - [x] KidOS home grid (Camera + Photos + Draw + Settings)
-- [x] Soft Reef tokens + kid home toy tiles (Camera chrome Soft Reef next)
+- [x] Soft Reef tokens + kid home toy tiles
+- [x] Soft Reef Camera chrome (coral shutter / foam controls)
 - [x] Draw app (PencilKit + PKToolPicker tools; undo/redo/trash/save; tear-away; undoable clear)
 - [x] Camera-only permission declaration
 - [x] Custom AVFoundation camera and Ooko chrome

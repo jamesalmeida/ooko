@@ -21,6 +21,7 @@ struct OokoCameraView: View {
     @State private var flyTask: Task<Void, Never>?
 
     private let thumbnailSize: CGFloat = 70
+    private let thumbCorner: CGFloat = 18
 
     var body: some View {
         GeometryReader { geometry in
@@ -51,7 +52,7 @@ struct OokoCameraView: View {
                         .clipShape(RoundedRectangle(cornerRadius: flyCornerRadius))
                         .overlay {
                             RoundedRectangle(cornerRadius: flyCornerRadius)
-                                .stroke(.white, lineWidth: flyBorderWidth)
+                                .stroke(OokoTheme.foam, lineWidth: flyBorderWidth)
                         }
                         .shadow(
                             color: .black.opacity(flyBorderWidth > 0 ? 0.35 : 0),
@@ -103,7 +104,7 @@ struct OokoCameraView: View {
                         }
                     }
             }
-            .tint(OokoTheme.deepOcean)
+            .tint(OokoTheme.coral)
         }
         .alert(
             "Camera problem",
@@ -133,11 +134,11 @@ struct OokoCameraView: View {
                 if camera.isMacroSupported {
                     macroButton
                 } else {
-                    Color.clear.frame(width: 54, height: 54)
+                    Color.clear.frame(width: 54, height: 54 + OokoTheme.toyDepth)
                         .allowsHitTesting(false)
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, OokoTheme.screenMargin)
             .padding(.top, 8)
 
             Spacer().allowsHitTesting(false)
@@ -154,12 +155,14 @@ struct OokoCameraView: View {
                 Color.clear.frame(width: thumbnailSize, height: thumbnailSize)
                     .allowsHitTesting(false)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, OokoTheme.screenMargin)
             .padding(.bottom, 18)
             .padding(.top, 36)
             .background {
+                // Keep a dark fade so the viewfinder stays readable; Soft Reef
+                // lives on the controls, not a colored scrubber over the lens.
                 LinearGradient(
-                    colors: [.clear, .black.opacity(0.64)],
+                    colors: [.clear, .black.opacity(0.55)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -174,8 +177,11 @@ struct OokoCameraView: View {
             showingGallery = true
         } label: {
             ZStack {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(.ultraThinMaterial)
+                SoftReefToyTile(
+                    fill: OokoTheme.foam,
+                    depth: OokoTheme.foamDeep,
+                    cornerRadius: thumbCorner
+                )
 
                 if !isCaptureAnimating {
                     if
@@ -185,19 +191,18 @@ struct OokoCameraView: View {
                         Image(uiImage: thumbnail)
                             .resizable()
                             .scaledToFill()
+                            .padding(5)
+                            .clipShape(RoundedRectangle(cornerRadius: thumbCorner - 4, style: .continuous))
+                            .offset(y: -OokoTheme.toyDepth * 0.35)
                     } else {
                         Image(systemName: "photo.on.rectangle")
                             .font(.title2.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(OokoTheme.aqua)
+                            .offset(y: -OokoTheme.toyDepth * 0.35)
                     }
                 }
             }
-            .frame(width: thumbnailSize, height: thumbnailSize)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(.white.opacity(0.9), lineWidth: 3)
-            }
+            .frame(width: thumbnailSize, height: thumbnailSize + OokoTheme.toyDepth)
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(
@@ -207,32 +212,16 @@ struct OokoCameraView: View {
                 }
             }
         }
-        .buttonStyle(CameraPressStyle())
+        .buttonStyle(SoftReefPressStyle())
         .accessibilityLabel("Open My Photos")
         .accessibilityHint("Shows photos saved privately in Ooko")
     }
 
     private var captureButton: some View {
         Button(action: capture) {
-            ZStack {
-                Circle()
-                    .stroke(.white, lineWidth: 7)
-                    .frame(width: 88, height: 88)
-                Circle()
-                    .fill(OokoTheme.coral)
-                    .frame(width: 68, height: 68)
-
-                if camera.isCapturing {
-                    ProgressView()
-                        .tint(.white)
-                } else {
-                    Image(systemName: "camera.fill")
-                        .font(.system(size: 27, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-            }
+            SoftReefShutter(isBusy: camera.isCapturing)
         }
-        .buttonStyle(CameraPressStyle())
+        .buttonStyle(SoftReefPressStyle())
         .disabled(camera.state != .ready || camera.isCapturing || isCaptureAnimating)
         .opacity(camera.state == .ready && !isCaptureAnimating ? 1 : 0.55)
         .accessibilityLabel("Take photo")
@@ -243,17 +232,19 @@ struct OokoCameraView: View {
         Button {
             camera.toggleMacro()
         } label: {
-            Image(systemName: "magnifyingglass")
-                .font(.title3.bold())
-                .foregroundStyle(camera.isMacroEnabled ? OokoTheme.ink : .white)
-                .frame(width: 54, height: 54)
-                .background(
-                    camera.isMacroEnabled ? OokoTheme.coral : Color.clear,
-                    in: Circle()
+            ZStack {
+                SoftReefToyCircle(
+                    fill: camera.isMacroEnabled ? OokoTheme.coral : OokoTheme.foam,
+                    depth: camera.isMacroEnabled ? OokoTheme.coralDeep : OokoTheme.foamDeep
                 )
-                .background(.ultraThinMaterial, in: Circle())
+
+                Image(systemName: "magnifyingglass")
+                    .font(.title3.bold())
+                    .foregroundStyle(OokoTheme.reefInk)
+                    .offset(y: -1)
+            }
         }
-        .buttonStyle(CameraPressStyle())
+        .buttonStyle(SoftReefPressStyle())
         .accessibilityLabel(camera.isMacroEnabled ? "Turn off close-up" : "Close-up")
         .accessibilityHint("Uses the close-up camera for tiny things")
         .accessibilityAddTraits(camera.isMacroEnabled ? .isSelected : [])
@@ -265,13 +256,16 @@ struct OokoCameraView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.title3.bold())
-                .foregroundStyle(.white)
-                .frame(width: 54, height: 54)
-                .background(.ultraThinMaterial, in: Circle())
+            ZStack {
+                SoftReefToyCircle(fill: OokoTheme.foam, depth: OokoTheme.foamDeep)
+
+                Image(systemName: systemImage)
+                    .font(.title3.bold())
+                    .foregroundStyle(OokoTheme.reefInk)
+                    .offset(y: -1)
+            }
         }
-        .buttonStyle(CameraPressStyle())
+        .buttonStyle(SoftReefPressStyle())
         .accessibilityLabel(accessibilityLabel)
     }
 
@@ -332,8 +326,8 @@ struct OokoCameraView: View {
                 flyWidth = thumb.width
                 flyHeight = thumb.height
                 flyCenter = CGPoint(x: thumb.midX, y: thumb.midY)
-                flyCornerRadius = 16
-                flyBorderWidth = 3
+                flyCornerRadius = thumbCorner
+                flyBorderWidth = 4
             }
 
             try? await Task.sleep(nanoseconds: 540_000_000)
@@ -351,7 +345,7 @@ struct OokoCameraView: View {
         }
 
         return CGRect(
-            x: 20,
+            x: OokoTheme.screenMargin,
             y: canvas.height - 18 - thumbnailSize,
             width: thumbnailSize,
             height: thumbnailSize
@@ -367,13 +361,5 @@ private struct GalleryThumbnailFrameKey: PreferenceKey {
         if next.width > 0, next.height > 0 {
             value = next
         }
-    }
-}
-
-private struct CameraPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.91 : 1)
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }
 }

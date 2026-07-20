@@ -3,6 +3,11 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.19.3 — 2026-07-19
+
+- Soft Reef Camera chrome: coral shutter, foam close/macro, toy photo thumbnail
+- No liquid glass on kid camera controls
+
 ## 2026.07.19.2 — 2026-07-19
 
 - Soft Reef kid home: toy-depth activity tiles, press feel, peach→water sky

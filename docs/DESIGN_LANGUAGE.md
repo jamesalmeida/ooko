@@ -114,7 +114,8 @@ Photos / Draw / Settings icons can change without rewriting the home layout.
 ## Camera, Photos, Draw (shipped behavior)
 
 - Private sandbox only — no Photos library, no network in MVP
-- Camera: Ooko chrome, focus, macro, hardware shutter, fly-to-thumbnail
+- Camera: Soft Reef coral shutter + foam toy chrome (not glass); focus, macro,
+  hardware shutter, fly-to-thumbnail
 - Photos: image-first grid; soft-delete Trash (⋯); 30-day purge
 - Draw: PencilKit tray; undo; undoable trash; tear-away save
 

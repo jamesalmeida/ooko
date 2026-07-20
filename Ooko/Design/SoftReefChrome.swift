@@ -55,6 +55,93 @@ struct SoftReefToyTile: View {
     }
 }
 
+// MARK: - Toy circle (camera / compact kid controls)
+
+/// Round Soft Reef control — plastic lip, not liquid glass.
+struct SoftReefToyCircle: View {
+    let fill: Color
+    let depth: Color
+    var diameter: CGFloat = 54
+    var depthOffset: CGFloat = OokoTheme.toyDepth * 0.7
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(depth)
+                .offset(y: depthOffset)
+
+            Circle()
+                .fill(fill)
+                .overlay {
+                    Circle()
+                        .stroke(Color.white.opacity(0.4), lineWidth: 1.25)
+                        .mask {
+                            LinearGradient(
+                                colors: [.white, .clear],
+                                startPoint: .top,
+                                endPoint: .center
+                            )
+                        }
+                }
+        }
+        .frame(width: diameter, height: diameter)
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
+    }
+}
+
+/// Coral shutter with a deeper lip — Camera’s primary Soft Reef control.
+struct SoftReefShutter: View {
+    var isBusy: Bool = false
+
+    private let outer: CGFloat = 88
+    private let inner: CGFloat = 68
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(OokoTheme.coralDeep)
+                .frame(width: outer, height: outer)
+                .offset(y: 4)
+
+            Circle()
+                .fill(OokoTheme.foam)
+                .frame(width: outer, height: outer)
+                .overlay {
+                    Circle()
+                        .stroke(OokoTheme.foamDeep, lineWidth: 5)
+                }
+
+            Circle()
+                .fill(OokoTheme.coral)
+                .frame(width: inner, height: inner)
+                .overlay {
+                    Circle()
+                        .stroke(Color.white.opacity(0.35), lineWidth: 1.5)
+                        .mask {
+                            LinearGradient(
+                                colors: [.white, .clear],
+                                startPoint: .top,
+                                endPoint: .center
+                            )
+                        }
+                }
+
+            if isBusy {
+                ProgressView()
+                    .tint(OokoTheme.reefInk)
+            } else {
+                Image(systemName: "camera.fill")
+                    .font(.system(size: 27, weight: .bold, design: .rounded))
+                    .foregroundStyle(OokoTheme.reefInk)
+            }
+        }
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.28), radius: 10, y: 5)
+        .accessibilityElement(children: .ignore)
+    }
+}
+
 // MARK: - Press
 
 /// Soft Reef kid press: ~96% scale, slight drop, ~80–100ms.
