@@ -10,7 +10,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
     /// Fixed short-edge insets (no live PKToolPicker frame polling — that thrashed SwiftUI on device).
     @Published private(set) var toolPickerInsets = EdgeInsets(top: 0, leading: 0, bottom: 86, trailing: 0)
 
-    /// Corner-aware canvas so the page-peel control can receive taps/drags.
+    /// Edge-aware canvas so the notepad page-turn strip can receive swipes.
     let canvasView = OokoPKCanvasView()
     private var toolPicker: PKToolPicker?
     private var wantsToolPickerVisible = true
@@ -20,8 +20,8 @@ final class PencilCanvasController: NSObject, ObservableObject {
     private var lastLaidOutSize: CGSize = .zero
     private var historyRefreshQueued = false
 
-    /// Matches `PagePeelCorner` hit target — PKCanvasView otherwise steals those touches.
-    static let peelExclusionSize: CGFloat = 84
+    /// Trailing strip reserved for swipe-left page turns (not drawing).
+    static let pageTurnEdgeWidth: CGFloat = 40
 
     override init() {
         super.init()
@@ -29,7 +29,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
         canvasView.isOpaque = false
         canvasView.drawingPolicy = .anyInput
         canvasView.delegate = self
-        canvasView.peelExclusionSize = Self.peelExclusionSize
+        canvasView.pageTurnEdgeWidth = Self.pageTurnEdgeWidth
         applyMaximumContentVersion(to: canvasView)
     }
 
@@ -261,8 +261,8 @@ struct PencilCanvasView: UIViewRepresentable {
 
     func updateUIView(_ uiView: OokoPKCanvasView, context: Context) {
         uiView.isUserInteractionEnabled = isInteractionEnabled
-        uiView.peelExclusionSize = isInteractionEnabled
-            ? PencilCanvasController.peelExclusionSize
+        uiView.pageTurnEdgeWidth = isInteractionEnabled
+            ? PencilCanvasController.pageTurnEdgeWidth
             : 0
         if context.coordinator.lastInteractionEnabled != isInteractionEnabled {
             context.coordinator.lastInteractionEnabled = isInteractionEnabled
@@ -282,21 +282,15 @@ struct PencilCanvasView: UIViewRepresentable {
     }
 }
 
-/// Lets SwiftUI own the bottom-trailing peel target by refusing hits there.
+/// Lets SwiftUI own the trailing page-turn strip by refusing hits there.
 final class OokoPKCanvasView: PKCanvasView {
-    var peelExclusionSize: CGFloat = 0
+    var pageTurnEdgeWidth: CGFloat = 0
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        guard peelExclusionSize > 0 else {
+        guard pageTurnEdgeWidth > 0 else {
             return super.point(inside: point, with: event)
         }
-        let exclusion = CGRect(
-            x: bounds.maxX - peelExclusionSize,
-            y: bounds.maxY - peelExclusionSize,
-            width: peelExclusionSize,
-            height: peelExclusionSize
-        )
-        if exclusion.contains(point) {
+        if point.x >= bounds.maxX - pageTurnEdgeWidth {
             return false
         }
         return super.point(inside: point, with: event)

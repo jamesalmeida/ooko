@@ -14,12 +14,16 @@ struct DrawView: View {
     @State private var tearScale: CGFloat = 1
     @State private var tearOpacity: Double = 1
     @State private var showSaveFlash = false
+    /// Interactive drag while turning the top notepad sheet (0…1).
+    @State private var pageDrag: CGFloat = 0
 
     private enum TearPhase: Equatable {
         case idle
         case lifting
         case flying
     }
+
+    private let pageCorner: CGFloat = 28
 
     var body: some View {
         ZStack {
@@ -29,33 +33,16 @@ struct DrawView: View {
                 let pad = padRect(in: geo.size)
 
                 ZStack {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .fill(OokoTheme.foam)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                                .strokeBorder(Color.black.opacity(0.06), lineWidth: 1)
-                        }
-                        .shadow(color: .black.opacity(0.08), radius: 12, y: 6)
-                        .frame(width: pad.width, height: pad.height)
-                        .position(x: pad.midX, y: pad.midY)
-                        .opacity(tearPhase == .idle ? 1 : 0)
-                        .allowsHitTesting(false)
+                    notepadStack(pad: pad)
 
-                    PencilCanvasView(
-                        controller: canvas,
-                        isInteractionEnabled: tearPhase == .idle
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    .frame(width: pad.width, height: pad.height)
-                    .position(x: pad.midX, y: pad.midY)
-                    .opacity(tearPhase == .idle ? 1 : 0)
+                    topSheet(pad: pad, in: geo.size)
 
                     if let tearImage, tearPhase != .idle {
                         Image(uiImage: tearImage)
                             .resizable()
                             .interpolation(.high)
                             .frame(width: pad.width, height: pad.height)
-                            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: pageCorner, style: .continuous))
                             .shadow(color: .black.opacity(0.18), radius: 16, y: 10)
                             .scaleEffect(tearScale)
                             .rotationEffect(.degrees(tearRotation))
@@ -63,18 +50,8 @@ struct DrawView: View {
                             .opacity(tearOpacity)
                             .position(x: pad.midX, y: pad.midY)
                             .allowsHitTesting(false)
+                            .zIndex(4)
                     }
-
-                    // Dog-ear above the pad; canvas excludes this corner from hit-testing.
-                    PagePeelCorner(
-                        enabled: canvas.hasContent && tearPhase == .idle,
-                        pageCornerRadius: 28
-                    ) {
-                        beginTearAway(save: true, in: geo.size)
-                    }
-                    .frame(width: pad.width, height: pad.height)
-                    .position(x: pad.midX, y: pad.midY)
-                    .zIndex(5)
 
                     drawChrome(in: geo.size)
                         .zIndex(6)
@@ -119,6 +96,71 @@ struct DrawView: View {
         .ignoresSafeArea()
     }
 
+    /// Sheets peeking under the active page — infinite notepad read.
+    @ViewBuilder
+    private func notepadStack(pad: CGRect) -> some View {
+        let offsets: [(CGFloat, CGFloat)] = [(10, 10), (5, 5)]
+        ForEach(Array(offsets.enumerated()), id: \.offset) { _, o in
+            RoundedRectangle(cornerRadius: pageCorner, style: .continuous)
+                .fill(OokoTheme.foam)
+                .overlay {
+                    RoundedRectangle(cornerRadius: pageCorner, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.05), lineWidth: 1)
+                }
+                .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+                .frame(width: pad.width, height: pad.height)
+                .position(x: pad.midX + o.0, y: pad.midY + o.1)
+                .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder
+    private func topSheet(pad: CGRect, in size: CGSize) -> some View {
+        let dragX = -pageDrag * pad.width * 0.92
+        let dragY = -pageDrag * 36
+        let dragRot = Double(pageDrag) * -8
+
+        ZStack {
+            RoundedRectangle(cornerRadius: pageCorner, style: .continuous)
+                .fill(OokoTheme.foam)
+                .overlay {
+                    RoundedRectangle(cornerRadius: pageCorner, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.06), lineWidth: 1)
+                }
+                .shadow(color: .black.opacity(0.12), radius: 14, y: 8)
+                .allowsHitTesting(false)
+
+            PencilCanvasView(
+                controller: canvas,
+                isInteractionEnabled: tearPhase == .idle && pageDrag < 0.02
+            )
+            .clipShape(RoundedRectangle(cornerRadius: pageCorner, style: .continuous))
+
+            // Trailing edge: swipe left to flip to a fresh page (saves ink).
+            PageTurnEdge(
+                enabled: tearPhase == .idle,
+                edgeWidth: PencilCanvasController.pageTurnEdgeWidth
+            ) { progress in
+                pageDrag = progress
+            } onCommit: {
+                pageDrag = 0
+                turnPage(in: size)
+            } onCancel: {
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                    pageDrag = 0
+                }
+            }
+        }
+        .frame(width: pad.width, height: pad.height)
+        .position(x: pad.midX, y: pad.midY)
+        .offset(x: dragX, y: dragY)
+        .rotationEffect(.degrees(dragRot), anchor: .bottomLeading)
+        .opacity(tearPhase == .idle ? 1 : 0)
+        .zIndex(3)
+        .accessibilityElement(children: .contain)
+        .accessibilityHint("Swipe left from the right edge for a new page")
+    }
+
     @ViewBuilder
     private func drawChrome(in size: CGSize) -> some View {
         let landscape = size.width > size.height
@@ -149,7 +191,6 @@ struct DrawView: View {
         }
 
         if landscape {
-            // Left rail — keeps chrome off the short-edge tool picker on the right.
             HStack {
                 VStack(spacing: 12) {
                     close
@@ -183,8 +224,9 @@ struct DrawView: View {
         let picker = canvas.toolPickerInsets
         let chromeLeading: CGFloat = landscape ? 72 : 16
         let chromeTop: CGFloat = landscape ? 16 : 72
-        let trailingPad: CGFloat = 16
-        let bottomPad: CGFloat = 12
+        // Extra room on trailing/bottom so the notepad stack peeks.
+        let trailingPad: CGFloat = 22
+        let bottomPad: CGFloat = 18
 
         let x = chromeLeading + picker.leading
         let y = chromeTop + picker.top
@@ -197,6 +239,22 @@ struct DrawView: View {
             width: max(120, width),
             height: max(120, height)
         )
+    }
+
+    /// Flip to a fresh sheet — saves into Photos when there’s ink.
+    private func turnPage(in size: CGSize) {
+        if canvas.hasContent {
+            beginTearAway(save: true, in: size)
+        } else {
+            // Empty sheet still “turns” lightly so the notepad feels infinite.
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                pageDrag = 1
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+                pageDrag = 0
+            }
+        }
     }
 
     private func beginTearAway(save: Bool, in size: CGSize) {
@@ -213,30 +271,32 @@ struct DrawView: View {
         tearScale = 1
         tearOpacity = 1
         tearPhase = .lifting
+        pageDrag = 0
 
-        // Undoable clear — trash / peel can be reversed with Undo.
         canvas.clearUndoably()
 
-        let flyX = save ? size.width * 0.35 : -size.width * 0.55
-        let flyY = save ? size.height * 0.42 : size.height * 0.15
-        let spin = save ? Double.random(in: -8 ... -3) : Double.random(in: 12 ... 22)
+        // Notepad flip: sheet slides up-left off the stack.
+        let flyX = save ? -size.width * 0.75 : -size.width * 0.55
+        let flyY = save ? -size.height * 0.15 : size.height * 0.15
+        let spin = save ? Double.random(in: -14 ... -6) : Double.random(in: 12 ... 22)
 
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
-            tearScale = 1.04
-            tearOffset = CGSize(width: 0, height: -18)
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+            tearScale = 1.02
+            tearOffset = CGSize(width: -12, height: -10)
+            tearRotation = -4
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
             tearPhase = .flying
-            withAnimation(.easeIn(duration: 0.55)) {
+            withAnimation(.easeIn(duration: 0.48)) {
                 tearOffset = CGSize(width: flyX, height: flyY)
                 tearRotation = spin
-                tearScale = save ? 0.22 : 0.55
+                tearScale = save ? 0.85 : 0.55
                 tearOpacity = 0
             }
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.78) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
             if save {
                 _ = try? photoStore.save(image: snapshot)
                 withAnimation(.easeOut(duration: 0.2)) {
@@ -258,126 +318,50 @@ struct DrawView: View {
     }
 }
 
-// MARK: - Page peel (save + new sheet)
+// MARK: - Page turn edge (infinite notepad)
 
-/// Bottom-trailing dog-ear. Tap turns the page; drag **up-left** to peel.
-/// Looks like a folded paper tip pointing toward the page center.
-private struct PagePeelCorner: View {
+/// Narrow trailing strip — drag left to flip the top sheet.
+private struct PageTurnEdge: View {
     var enabled: Bool
-    var pageCornerRadius: CGFloat = 28
-    var onPeel: () -> Void
+    var edgeWidth: CGFloat
+    var onDrag: (CGFloat) -> Void
+    var onCommit: () -> Void
+    var onCancel: () -> Void
 
-    @State private var peelProgress: CGFloat = 0
-
-    private let hitSize: CGFloat = PencilCanvasController.peelExclusionSize
-    private let peelThreshold: CGFloat = 28
+    private let commitThreshold: CGFloat = 0.28
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .bottomTrailing) {
-                Color.clear
-
-                if enabled {
-                    let flap = hitSize - 6
-
-                    Button(action: onPeel) {
-                        dogEar(size: flap)
-                            .frame(width: flap, height: flap)
-                            .frame(width: hitSize, height: hitSize, alignment: .bottomTrailing)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .highPriorityGesture(
-                        DragGesture(minimumDistance: 6)
-                            .onChanged { value in
-                                // Peel by pulling the corner up + left (toward page center).
-                                peelProgress = Self.peelAmount(for: value.translation)
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            Color.clear
+                .frame(width: edgeWidth)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 8)
+                        .onChanged { value in
+                            guard enabled else { return }
+                            // Dragging left increases progress.
+                            let progress = min(1, max(0, -value.translation.width / 160))
+                            onDrag(progress)
+                        }
+                        .onEnded { value in
+                            guard enabled else { return }
+                            let progress = min(1, max(0, -value.translation.width / 160))
+                            if progress >= commitThreshold {
+                                onCommit()
+                            } else {
+                                onCancel()
                             }
-                            .onEnded { value in
-                                let amount = Self.peelAmount(for: value.translation)
-                                if amount >= peelThreshold {
-                                    peelProgress = 0
-                                    onPeel()
-                                } else {
-                                    withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
-                                        peelProgress = 0
-                                    }
-                                }
-                            }
-                    )
-                    .accessibilityLabel("New page")
-                    .accessibilityHint("Saves this drawing to Photos and starts a blank page. Drag up and left to peel.")
+                        }
+                )
+                .accessibilityLabel("New page")
+                .accessibilityHint("Swipe left for a fresh notepad page. Saves your drawing first.")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    if enabled { onCommit() }
                 }
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
         }
         .allowsHitTesting(enabled)
-    }
-
-    /// Positive when dragging toward the upper-left.
-    private static func peelAmount(for translation: CGSize) -> CGFloat {
-        min(100, max(0, -translation.width) + max(0, -translation.height))
-    }
-
-    private func dogEar(size: CGFloat) -> some View {
-        let shape = FoldedPageCorner(pageCornerRadius: min(pageCornerRadius, size * 0.38))
-
-        return ZStack {
-            // Shadow on the page under the flap (no blur — cheaper on device).
-            shape
-                .fill(Color.black.opacity(0.14))
-                .offset(x: -2, y: -2)
-
-            // Underside of the folded tip (slightly warmer than the page).
-            shape
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.97, green: 0.95, blue: 0.90),
-                            OokoTheme.foamDeep,
-                        ],
-                        startPoint: UnitPoint(x: 0.15, y: 0.15),
-                        endPoint: UnitPoint(x: 1, y: 1)
-                    )
-                )
-
-            // Crease line (hypotenuse).
-            shape
-                .stroke(OokoTheme.reefInk.opacity(0.18), lineWidth: 1)
-        }
-        // Lift the tip further up-left while peeling.
-        .rotationEffect(.degrees(Double(peelProgress) * -0.14), anchor: .bottomTrailing)
-        .offset(x: -peelProgress * 0.18, y: -peelProgress * 0.18)
-    }
-}
-
-/// Classic dog-ear: tip points up-left toward the page; outer corner follows the page round.
-private struct FoldedPageCorner: Shape {
-    var pageCornerRadius: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        let outer = min(pageCornerRadius, min(rect.width, rect.height) * 0.4)
-        // Crease ends on the bottom + trailing edges.
-        let along: CGFloat = min(rect.width, rect.height) * 0.92
-        let bottom = CGPoint(x: rect.maxX - along, y: rect.maxY)
-        let trailing = CGPoint(x: rect.maxX, y: rect.maxY - along)
-        // Fold tip points toward the page center (up-left).
-        let tip = CGPoint(
-            x: rect.maxX - along * 0.72,
-            y: rect.maxY - along * 0.72
-        )
-
-        var path = Path()
-        path.move(to: bottom)
-        path.addLine(to: CGPoint(x: rect.maxX - outer, y: rect.maxY))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.maxX, y: rect.maxY - outer),
-            control: CGPoint(x: rect.maxX, y: rect.maxY)
-        )
-        path.addLine(to: trailing)
-        path.addLine(to: tip)
-        path.closeSubpath()
-        return path
     }
 }
 

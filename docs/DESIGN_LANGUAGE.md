@@ -119,11 +119,10 @@ Photos / Draw icons can change without rewriting the home layout.
 - Camera: Soft Reef coral shutter + foam toy chrome (not glass); focus, macro,
   hardware shutter, fly-to-thumbnail
 - Photos: image-first grid; soft-delete Trash (⋯); 30-day purge
-- Draw: PencilKit tray on the short edge (bottom in portrait, right in
-  landscape); chrome top bar in portrait / left rail in landscape; undo; trash
-  throws away; rounded bottom-right dog-ear (tap or drag) saves into Photos and
-  starts a new page (no green check). Leaving Draw keeps the current page as a
-  draft.
+- Draw: infinite notepad — stacked sheets under the pad; swipe left from the
+  right edge to flip to a fresh page (saves ink into Photos). PencilKit tray on
+  the short edge; chrome top / left rail; undo; trash throws away. Leaving Draw
+  keeps the current page as a draft.
 
 ## Future: Talk (intelligence)
 
