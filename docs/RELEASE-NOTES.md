@@ -3,6 +3,12 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.19.2 — 2026-07-19
+
+- Soft Reef kid home: toy-depth activity tiles, press feel, peach→water sky
+- Shared Soft Reef theme tokens (palette, layout, motion)
+- Home apps: Camera (chunky), Photos, Draw (crayon), Settings
+
 ## 2026.07.19.1 — 2026-07-19
 
 - Ooko the octopus (Rive) on cold-launch splash and idle on the kid home

@@ -22,6 +22,7 @@
 		90DEC2FB9E4B7CC6FF9E73C5 /* PencilCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAB581DB47CB736A83A6EC7A /* PencilCanvasView.swift */; };
 		A20DE63C3A23E49BEE48486B /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 43ECD01D9DD860419330775A /* RiveRuntime */; };
 		A8084027D457DA573E302CEE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */; };
+		BE87948599126F88E6C12212 /* SoftReefChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */; };
 		CE01A41D826CB3DB0E821110 /* OrientationLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57850B655C9BD1D5BEC72116 /* OrientationLock.swift */; };
 		D38EC3327BA714A63AF8467F /* OokoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D9D23D685634C6A47BA775 /* OokoApp.swift */; };
 		D46CF00A3A8E57CD5822E769 /* GSVAbout in Frameworks */ = {isa = PBXBuildFile; productRef = 9AB8E8C2CD66B40C36CE260A /* GSVAbout */; };
@@ -59,6 +60,7 @@
 		686E0BC5225340905C13466D /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
 		79B8E2683B434CEA8ED63DF6 /* Ooko.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Ooko.entitlements; sourceTree = "<group>"; };
 		80635BB5E5D8478C46D1438A /* GalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryView.swift; sourceTree = "<group>"; };
+		89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftReefChrome.swift; sourceTree = "<group>"; };
 		91469BFBA2323A0FE22C0B72 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		92B1B546022D0F05CD8E201F /* Ooko.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Ooko.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A05FCAAC5AF9ED54972E83B2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -182,6 +184,7 @@
 			isa = PBXGroup;
 			children = (
 				11618AB8BD1FD934915F14A4 /* OokoTheme.swift */,
+				89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */,
 			);
 			path = Design;
 			sourceTree = "<group>";
@@ -368,6 +371,7 @@
 				8705E88CE58727E1E8BA2982 /* PhotoStore.swift in Sources */,
 				7CA9AD9E7D00CA2F7D368808 /* RootView.swift in Sources */,
 				A8084027D457DA573E302CEE /* SettingsView.swift in Sources */,
+				BE87948599126F88E6C12212 /* SoftReefChrome.swift in Sources */,
 				2A0C461E4148985252BFEE8C /* TrashView.swift in Sources */,
 				688A60B5DF4F44E54DF7218C /* TrashedPhoto.swift in Sources */,
 			);
@@ -534,7 +538,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.19.1;
+				CURRENT_PROJECT_VERSION = 2026.07.19.2;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -591,7 +595,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.19.1;
+				CURRENT_PROJECT_VERSION = 2026.07.19.2;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

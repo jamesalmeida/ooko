@@ -5,35 +5,33 @@ struct HomeView: View {
     @EnvironmentObject private var photoStore: PhotoStore
     @State private var showingCamera = false
     @State private var alertMessage: String?
-    @State private var comingSoonTitle: String?
 
     private let columns = [
-        GridItem(.flexible(), spacing: 20),
-        GridItem(.flexible(), spacing: 20),
+        GridItem(.flexible(), spacing: OokoTheme.gridGap),
+        GridItem(.flexible(), spacing: OokoTheme.gridGap),
     ]
 
+    /// Only ship activities that are real. Future apps (Stories, Music, Talk)
+    /// join the grid when their icons, motion, and flow are ready.
     private let apps: [KidHomeApp] = [
         .camera,
         .photos,
         .draw,
-        .stories,
         .settings,
-        .music,
     ]
 
     var body: some View {
         NavigationStack {
             ZStack {
-                kidOSBackground
+                SoftReefHomeBackground()
 
                 ScrollView {
-                    LazyVGrid(columns: columns, spacing: 26) {
+                    LazyVGrid(columns: columns, spacing: OokoTheme.gridGap + 6) {
                         ForEach(apps) { app in
                             kidAppButton(for: app)
                         }
                     }
-                    // Was 28pt; ~44pt shrinks each tile by ~10% on a 393pt-wide phone.
-                    .padding(.horizontal, 44)
+                    .padding(.horizontal, OokoTheme.screenMargin + 12)
                     .padding(.top, 36)
                     .padding(.bottom, Mascot.isBundled ? 180 : 40)
                 }
@@ -75,30 +73,6 @@ struct HomeView: View {
         } message: {
             Text(alertMessage ?? "")
         }
-        .alert(
-            "Coming soon",
-            isPresented: Binding(
-                get: { comingSoonTitle != nil },
-                set: { if !$0 { comingSoonTitle = nil } }
-            )
-        ) {
-            Button("OK") { comingSoonTitle = nil }
-        } message: {
-            Text("\(comingSoonTitle ?? "This app") isn’t ready yet.")
-        }
-    }
-
-    private var kidOSBackground: some View {
-        LinearGradient(
-            colors: [
-                Color(red: 0.98, green: 0.82, blue: 0.74),
-                Color(red: 0.78, green: 0.88, blue: 0.96),
-                Color(red: 0.62, green: 0.82, blue: 0.95),
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .ignoresSafeArea()
     }
 
     @ViewBuilder
@@ -108,38 +82,29 @@ struct HomeView: View {
             Button(action: openCamera) {
                 KidAppIconView(app: app)
             }
-            .buttonStyle(KidAppPressStyle())
+            .buttonStyle(SoftReefPressStyle())
             .accessibilityHint("Opens the camera")
 
         case .photos:
             NavigationLink(value: KidHomeDestination.photos) {
                 KidAppIconView(app: app)
             }
-            .buttonStyle(KidAppPressStyle())
+            .buttonStyle(SoftReefPressStyle())
             .accessibilityHint("Shows photos saved in Ooko")
 
         case .draw:
             NavigationLink(value: KidHomeDestination.draw) {
                 KidAppIconView(app: app)
             }
-            .buttonStyle(KidAppPressStyle())
+            .buttonStyle(SoftReefPressStyle())
             .accessibilityHint("Opens the drawing pad")
 
         case .settings:
             NavigationLink(value: KidHomeDestination.settings) {
                 KidAppIconView(app: app)
             }
-            .buttonStyle(KidAppPressStyle())
+            .buttonStyle(SoftReefPressStyle())
             .accessibilityHint("Shows build and release notes")
-
-        default:
-            Button {
-                comingSoonTitle = app.title
-            } label: {
-                KidAppIconView(app: app)
-            }
-            .buttonStyle(KidAppPressStyle())
-            .accessibilityHint("Coming soon")
         }
     }
 
@@ -183,9 +148,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
     case camera
     case photos
     case draw
-    case stories
     case settings
-    case music
 
     var id: String { rawValue }
 
@@ -194,9 +157,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .camera: "Camera"
         case .photos: "Photos"
         case .draw: "Draw"
-        case .stories: "Stories"
         case .settings: "Settings"
-        case .music: "Music"
         }
     }
 
@@ -204,38 +165,36 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         switch self {
         case .camera: "camera.fill"
         case .photos: "photo.fill.on.rectangle.fill"
-        case .draw: "pencil.tip"
-        case .stories: "book.fill"
+        case .draw: "crayon.fill"
         case .settings: "gearshape.fill"
-        case .music: "music.note"
         }
     }
 
-    var iconBackground: Color {
+    /// Soft Reef activity fills — Reef Ink / activity color on bright toys.
+    var tileFill: Color {
         switch self {
-        case .camera:
-            Color(red: 0.45, green: 0.74, blue: 0.94)
-        case .photos:
-            Color(red: 0.98, green: 0.97, blue: 0.95)
-        case .draw:
-            Color(red: 0.99, green: 0.98, blue: 0.96)
-        case .stories:
-            Color(red: 1.0, green: 0.97, blue: 0.93)
-        case .settings:
-            Color(red: 0.90, green: 0.92, blue: 0.95)
-        case .music:
-            Color(red: 0.86, green: 0.78, blue: 0.98)
+        case .camera: OokoTheme.coral
+        case .photos: OokoTheme.foam
+        case .draw: OokoTheme.foam
+        case .settings: OokoTheme.pool
+        }
+    }
+
+    var tileDepth: Color {
+        switch self {
+        case .camera: OokoTheme.coralDeep
+        case .photos: OokoTheme.foamDeep
+        case .draw: OokoTheme.foamDeep
+        case .settings: OokoTheme.poolDeep
         }
     }
 
     var symbolColor: Color {
         switch self {
-        case .camera: .white
-        case .photos: OokoTheme.ocean
-        case .draw: OokoTheme.deepOcean
-        case .stories: Color(red: 0.95, green: 0.55, blue: 0.28)
-        case .settings: OokoTheme.deepOcean
-        case .music: OokoTheme.deepOcean
+        case .camera: OokoTheme.reefInk
+        case .photos: OokoTheme.aqua
+        case .draw: OokoTheme.coral
+        case .settings: OokoTheme.reefInk
         }
     }
 }
@@ -244,39 +203,27 @@ private struct KidAppIconView: View {
     let app: KidHomeApp
 
     var body: some View {
-        VStack(spacing: 11) {
+        VStack(spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .fill(app.iconBackground)
-                    .shadow(color: .black.opacity(0.12), radius: 12, y: 7)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 30, style: .continuous)
-                            .stroke(.white.opacity(0.55), lineWidth: 2)
-                    }
+                SoftReefToyTile(fill: app.tileFill, depth: app.tileDepth)
 
                 Image(systemName: app.symbolName)
-                    .font(.system(size: 42, weight: .bold))
+                    // Camera reads as the chunky toy; siblings stay lighter until custom Soft Reef art.
+                    .font(.system(size: app == .camera ? 46 : 40, weight: .bold, design: .rounded))
                     .foregroundStyle(app.symbolColor)
-                    .symbolRenderingMode(.monochrome)
-                    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+                    // Keep the lip visible under the glyph.
+                    .offset(y: -OokoTheme.toyDepth * 0.35)
             }
             .frame(maxWidth: .infinity)
             .aspectRatio(1, contentMode: .fit)
+            .frame(minHeight: OokoTheme.minTarget)
 
             Text(app.title)
-                .font(.system(size: 20, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .foregroundStyle(OokoTheme.reefInk)
+                .shadow(color: .white.opacity(0.55), radius: 0, y: 1)
         }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)
-    }
-}
-
-private struct KidAppPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .opacity(configuration.isPressed ? 0.92 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }

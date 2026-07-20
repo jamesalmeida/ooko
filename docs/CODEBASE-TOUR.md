@@ -5,6 +5,9 @@
 - `project.yml` — Xcode project source of truth
 - `Ooko/App/OokoApp.swift` — composition root (+ cold-launch splash)
 - `Ooko/Components/Mascot.swift` — Rive octopus (`ooko_idle.riv`)
+- `Ooko/Design/OokoTheme.swift` — Soft Reef tokens
+- `Ooko/Design/SoftReefChrome.swift` — kid home background, toy tiles, press
+- `docs/MASCOT-STATES.md` — Rive state machine for animators / eng
 - `Ooko/Features/Settings/SettingsView.swift` — `GSVBuildSection` (kit)
 - `Ooko/Features/RootView.swift` — setup/home gate
 - `Ooko/Services/PhotoStore.swift` — private storage boundary

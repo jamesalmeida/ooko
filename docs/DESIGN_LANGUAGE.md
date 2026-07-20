@@ -1,89 +1,141 @@
 # Ooko design language
 
-## Character
+**Soft Reef** is the MVP visual / interaction guideline until a later revision.
+The illustrated source of truth for humans is the Soft Reef HTML doc; this file
+is the agent- and eng-facing digest. When they disagree, update both.
 
-Calm, friendly, capable, and visual. Ooko should feel like a real creative tool
-made for small hands—not a noisy toy or miniature social network.
+## Modes
 
-## Palette
+| Mode | Feel | Notes |
+|------|------|--------|
+| **Kid** | Soft Reef — toy-like depth, bright activity color, calm motion | Guided Access; no share / external URLs |
+| **Parent** | Familiar iOS liquid glass / native materials | Setup, Settings, Trash, future parent alerts |
 
-- **Sand** — warm canvas
-- **Ocean** — primary actions
-- **Deep Ocean** — high-contrast details
-- **Coral** — future celebratory accent, not destructive chrome
-- **Foam** — cards and calm surfaces
-- **Ink** — primary text
+## North star
 
-Avoid pure red except the system destructive confirmation action.
+If Ooko were a soft animated toy, the interface around him should feel like it
+belongs in the same world.
 
-## Type
+## Hard rules
 
-- Rounded bold display type for one-line kid prompts
-- System text for parent setup and supporting information
-- Minimal words on kid-facing screens
-- Never rely on text alone when an icon can reinforce meaning
+1. At most **one** UI Ooko at a time (partial counts). Zero is OK.
+2. Activity icons never contain Ooko (face, tentacles, silhouette).
+3. Ooko is the only UI character — no extra critters on controls.
+4. Kid controls look pressable and give immediate feedback.
+5. Meaning never depends only on color, animation, sound, or expression.
+6. **No home placeholders** — an app joins the grid only when real.
+7. Kid mode does not expose system share, external destinations, or parent-only
+   destroy flows as playful toys.
 
-## Layout
+See `docs/MASCOT-STATES.md` for Rive state prep.
 
-- Primary controls: 62pt minimum height
-- Camera action: intentionally oversized
-- Corner radii: 18–36pt
-- At least 10pt between gallery cells
-- KidOS home, Photos, setup: portrait only
-- Camera may rotate; returning home/photos snaps back to portrait
-- Safe-area aware in supported orientations
+## Tokens (one source of truth)
 
-## KidOS home
+Soft Reef **overwrites** earlier placeholder theme values. Canonical names live
+in `Ooko/Design/OokoTheme.swift` (`pool`, `foam`, `reefInk`, `ookoPurple`,
+`coral`, `aqua`, `sun`, `kelp`, `danger`, … plus `*Deep` lips, home sky, layout,
+and motion). Shared chrome: `Ooko/Design/SoftReefChrome.swift`
+(`SoftReefHomeBackground`, `SoftReefToyTile`, `SoftReefPressStyle`).
 
-- Soft peach→blue full-bleed gradient (warm sky above, water below) so the
-  idle octopus reads as floating at the bottom
-- Large 2-column app grid with chunky rounded icons and short labels
-- Live apps today: Camera, Photos, Draw, Settings
-- Placeholder apps (Stories, Music) show a gentle “Coming soon”
+Legacy aliases (`ink`, `ocean`, `sand`, …) remain temporarily for unmigrated
+call sites. Do not invent one-off hexes in views. Keep the Soft Reef HTML
+swatch table and `OokoTheme` in lockstep.
 
-## Draw
+Home activity mapping (MVP): Camera → Coral, Photos → Foam + Aqua icon,
+Draw → Foam + Coral crayon, Settings → Pool + Reef Ink gear.
 
-- White paper canvas with finger strokes only (no text prompts)
-- PencilKit canvas + system `PKToolPicker` for inks and colors (pencil, pen,
-  eraser, marker, crayon, watercolor, fountain pen, reed)
-- On iOS 18+, the picker is limited to those kid tools (no lasso / ruler);
-  reed requires iOS 26 (PencilKit content version 4)
-- Do not autosave tool-picker state — stale custom items left a blank leading gap
-- Top bar actions: undo, trash, save (close on the left)
-- Save or trash peels the page away to a blank sheet; trash/save clear is
-  undoable so an accidental discard can be brought back
-- Save also stores the page in Photos
-- Leave room in the grid model for future kid apps
+## Palette (Soft Reef)
 
-## Ooko companion
+| Token | Hex | Use |
+|-------|-----|-----|
+| Pool | `#DDF4FF` | Kid backgrounds |
+| Foam | `#FFFDF7` | Cards / neutral surfaces |
+| Reef Ink | `#17324D` | Primary text |
+| Ooko Purple | `#9A65D6` | Brand / Ooko-owned moments |
+| Deep Purple | `#7445B0` | Purple depth / white-text purple |
+| Coral | `#FF786F` | Camera / primary creation |
+| Aqua | `#49C8D0` | Photos / collection |
+| Sun | `#FFC857` | Stories / celebration (when Stories exists) |
+| Kelp | `#55BE73` | Save / success |
+| Danger | `#B93848` | Parent-only destructive |
 
-The v0.1 mascot is deliberately lightweight: a friendly octopus face on setup
-and empty gallery. Full character animation is deferred.
+Activity colors stay stable for that activity’s card and key controls. Purple
+is not the default fill for every button.
+
+## Type & layout
+
+- Kid-facing: SF Pro Rounded; short verb-first copy.
+- Parent: standard SF Pro + liquid glass / Form patterns.
+- Kid targets ≥ 60pt; screen margin ~20pt.
+- Portrait for home / photos / setup; camera may rotate.
+
+## Kid home (MVP)
+
+- Peach→blue full-bleed gradient via `SoftReefHomeBackground` (water at the
+  bottom for floating Ooko).
+- Live apps only: **Camera, Photos, Draw, Settings** (2×2).
+- Equal activity cards — `SoftReefToyTile` + `SoftReefPressStyle` (toy lip, not
+  glass). Camera is not a permanent “hero” product.
+- Idle Ooko in a bottom companion zone; does not steal taps from apps.
+- Settings is the parent-facing entry (build / release notes today; more later).
+
+### Activity icons (starting set — not final)
+
+Object-only glyphs (never Ooko). SF Symbols are placeholders until Soft Reef
+custom art lands. Only Camera’s metaphor is locked for now:
+
+| Activity | Direction | Placeholder |
+|---|---|---|
+| **Camera** | Chunky toy camera — readable at a glance | `camera.fill` (heavier / larger than siblings) |
+| Photos | Photo stack / album — may evolve | `photo.fill.on.rectangle.fill` |
+| Draw | Crayon — may evolve | `crayon.fill` |
+| Settings | Gear — parent entry; may evolve | `gearshape.fill` |
+
+Photos / Draw / Settings icons can change without rewriting the home layout.
+
+## Anti-patterns
+
+- Purple glass / glow on every control
+- Two Ookos (including splash overlapping home)
+- Emoji or Ooko face as activity icons
+- Placeholder Stories/Music tiles “for later”
+- Nested cards, pill clusters, dashboard chrome on kid home
+- Making deletion look like a fun kid toy
+- Blocking capture/save/navigation on animation
 
 ## Motion
 
-- Press scale: 0.94–0.97
-- Save feedback: freeze → frame → fly into thumbnail, under one second
-- No endless ambient animation
-- Respect Reduce Motion as the mascot becomes animated
+- Press: ~96% scale, 3–4pt down, ~80–100ms
+- Camera save: freeze → frame → fly to thumbnail (&lt;1s)
+- One dominant motion per event; Ooko idle is the only ambient loop
+- Reduce Motion: short fades, no travel spins
+- Broken/missing Rive never blocks core flows
 
-## Camera and gallery
+## Camera, Photos, Draw (shipped behavior)
 
-- Camera uses Ooko-owned full-screen chrome over a live AVFoundation preview.
-- No title label in the camera chrome — close and macro only at the top.
-- Tap the preview to focus/expose; a brief white square marks the point.
-- Magnifier in the top-right toggles close-up / macro when the device supports it.
-- Captures freeze full-frame, shrink to a white-framed card, then fall into the
-  latest-photo square — no text.
-- The latest-photo square is always reachable with one tap.
-- Gallery is image-first with no labels over thumbnails.
-- Full-screen photo controls are large circles at the top corners.
-- Delete moves a photo to Trash immediately (no confirmation alert).
-- My Photos has a top-right ⋯ menu with Trash; trashed photos auto-clear after 30 days.
+- Private sandbox only — no Photos library, no network in MVP
+- Camera: Ooko chrome, focus, macro, hardware shutter, fly-to-thumbnail
+- Photos: image-first grid; soft-delete Trash (⋯); 30-day purge
+- Draw: PencilKit tray; undo; undoable trash; tear-away save
+
+## Future: Talk (intelligence)
+
+MVP stays offline. A future **Talk** activity should prefer a **hybrid router**:
+
+1. **Simple / default** — on-device `SystemLanguageModel` (Foundation Models /
+   Apple Intelligence): short replies, kid-safe tools, works offline / under
+   Guided Access when the model is available.
+2. **Heavier** — same `LanguageModelSession` API with a swapped model:
+   Apple `PrivateCloudComputeLanguageModel` (no API keys; entitlement + quota)
+   and/or a third-party `LanguageModel` for long context, harder reasoning, or
+   multimodal work parents explicitly allow.
+
+Parent controls, transcripts, and flagged-content alerts are PRD work, not
+chrome. Explicit PRD change required before any network / LLM client lands in
+the kid app.
 
 ## Accessibility
 
-- Every icon-only action has an accessibility label.
-- Thumbnail labels include capture date and time.
-- Color is never the only status signal.
-- Text remains legible at larger Dynamic Type sizes.
+- Icon-only controls have labels; color is never the only signal
+- WCAG AA text; Reef Ink on bright fills (spot-check Sun)
+- Support Reduce Motion and silent mode

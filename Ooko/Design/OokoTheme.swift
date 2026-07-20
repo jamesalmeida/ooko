@@ -1,14 +1,76 @@
 import SwiftUI
 
+/// Soft Reef tokens — canonical MVP palette + layout/motion.
+/// Prefer Soft Reef names in new UI. Legacy aliases (`ink`, `ocean`, …) map
+/// here so older call sites keep compiling until screens are fully migrated.
 enum OokoTheme {
-    static let ink = Color(red: 0.10, green: 0.14, blue: 0.22)
-    static let ocean = Color(red: 0.12, green: 0.50, blue: 0.72)
-    static let deepOcean = Color(red: 0.06, green: 0.31, blue: 0.52)
-    static let coral = Color(red: 0.96, green: 0.48, blue: 0.42)
-    static let sand = Color(red: 0.98, green: 0.95, blue: 0.86)
-    static let foam = Color.white.opacity(0.92)
+    // MARK: Soft Reef — color
+
+    /// Primary kid-facing background wash.
+    static let pool = Color(red: 0xDD / 255, green: 0xF4 / 255, blue: 0xFF / 255)
+    static let poolDeep = Color(red: 0xB7 / 255, green: 0xE0 / 255, blue: 0xF2 / 255)
+    /// Cards and neutral surfaces.
+    static let foam = Color(red: 0xFF / 255, green: 0xFD / 255, blue: 0xF7 / 255)
+    static let foamDeep = Color(red: 0xE8 / 255, green: 0xE2 / 255, blue: 0xD4 / 255)
+    /// Primary text and dark controls.
+    static let reefInk = Color(red: 0x17 / 255, green: 0x32 / 255, blue: 0x4D / 255)
+    /// Brand / Ooko-owned moments.
+    static let ookoPurple = Color(red: 0x9A / 255, green: 0x65 / 255, blue: 0xD6 / 255)
+    /// Purple depth edge and white-text purple surfaces.
+    static let deepPurple = Color(red: 0x74 / 255, green: 0x45 / 255, blue: 0xB0 / 255)
+    /// Camera and primary creation.
+    static let coral = Color(red: 0xFF / 255, green: 0x78 / 255, blue: 0x6F / 255)
+    static let coralDeep = Color(red: 0xD9 / 255, green: 0x5A / 255, blue: 0x55 / 255)
+    /// Photos and collection.
+    static let aqua = Color(red: 0x49 / 255, green: 0xC8 / 255, blue: 0xD0 / 255)
+    static let aquaDeep = Color(red: 0x26 / 255, green: 0x9F / 255, blue: 0xA8 / 255)
+    /// Stories / celebration (when that activity exists).
+    static let sun = Color(red: 0xFF / 255, green: 0xC8 / 255, blue: 0x57 / 255)
+    static let sunDeep = Color(red: 0xD8 / 255, green: 0x9D / 255, blue: 0x2C / 255)
+    /// Save and success.
+    static let kelp = Color(red: 0x55 / 255, green: 0xBE / 255, blue: 0x73 / 255)
+    static let kelpDeep = Color(red: 0x37 / 255, green: 0x98 / 255, blue: 0x55 / 255)
+    /// Parent-only destructive.
+    static let danger = Color(red: 0xB9 / 255, green: 0x38 / 255, blue: 0x48 / 255)
+    /// Secondary / helper text.
+    static let muted = Color(red: 0x5A / 255, green: 0x6D / 255, blue: 0x7D / 255)
+    /// Soft dividers.
+    static let line = Color(red: 0xC7 / 255, green: 0xDD / 255, blue: 0xE8 / 255)
+
+    // MARK: Soft Reef — home sky (peach → water)
+
+    static let homeHorizon = Color(red: 0xFA / 255, green: 0xD1 / 255, blue: 0xBD / 255)
+    static let homeMist = Color(red: 0xC7 / 255, green: 0xE0 / 255, blue: 0xF5 / 255)
+    static let homeWater = Color(red: 0x9E / 255, green: 0xD1 / 255, blue: 0xF2 / 255)
+
+    // MARK: Soft Reef — layout
+
+    /// Outer screen inset for kid surfaces (~20pt).
+    static let screenMargin: CGFloat = 20
+    /// Gap between home activity tiles.
+    static let gridGap: CGFloat = 20
+    /// Continuous corner radius for toy tiles.
+    static let tileRadius: CGFloat = 30
+    /// Minimum interactive target for kid controls.
+    static let minTarget: CGFloat = 60
+    /// Plastic “lip” thickness under toy tiles.
+    static let toyDepth: CGFloat = 5
+
+    // MARK: Soft Reef — motion
+
+    static let pressScale: CGFloat = 0.96
+    static let pressOffsetY: CGFloat = 3.5
+    static let pressDuration: TimeInterval = 0.09
+
+    // MARK: Legacy aliases (prefer Soft Reef names above)
+
+    static let ink = reefInk
+    static let ocean = aqua
+    static let deepOcean = reefInk
+    static let sand = foam
 }
 
+/// Placeholder face for empty / setup states until those screens use Rive.
 struct OokoFace: View {
     var size: CGFloat = 96
 
@@ -18,7 +80,7 @@ struct OokoFace: View {
             .frame(width: size, height: size)
             .background(OokoTheme.foam, in: Circle())
             .overlay {
-                Circle().stroke(OokoTheme.ocean.opacity(0.18), lineWidth: 2)
+                Circle().stroke(OokoTheme.ookoPurple.opacity(0.35), lineWidth: 2)
             }
             .accessibilityLabel("Ooko the octopus")
     }
