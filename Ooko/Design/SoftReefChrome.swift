@@ -36,22 +36,14 @@ struct SoftReefToyTile: View {
 
             shape
                 .fill(fill)
-                .overlay {
-                    // Soft top sheen — reads as molded plastic, not glass blur.
+                .overlay(alignment: .top) {
+                    // Soft top sheen without blur (blur was costly under Xcode Debug).
                     shape
-                        .stroke(Color.white.opacity(0.45), lineWidth: 1.5)
-                        .blur(radius: 0.2)
-                        .mask {
-                            LinearGradient(
-                                colors: [.white, .clear],
-                                startPoint: .top,
-                                endPoint: .center
-                            )
-                        }
+                        .stroke(Color.white.opacity(0.35), lineWidth: 1.25)
+                        .opacity(0.9)
                 }
         }
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 8)
+        .shadow(color: .black.opacity(0.10), radius: 8, y: 5)
     }
 }
 
@@ -85,8 +77,7 @@ struct SoftReefToyCircle: View {
                 }
         }
         .frame(width: diameter, height: diameter)
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
+        .shadow(color: .black.opacity(0.18), radius: 5, y: 3)
     }
 }
 
@@ -136,8 +127,7 @@ struct SoftReefShutter: View {
                     .foregroundStyle(OokoTheme.reefInk)
             }
         }
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.28), radius: 10, y: 5)
+        .shadow(color: .black.opacity(0.22), radius: 6, y: 4)
         .accessibilityElement(children: .ignore)
     }
 }

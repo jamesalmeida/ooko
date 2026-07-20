@@ -4,6 +4,7 @@ import UIKit
 
 struct HomeView: View {
     @EnvironmentObject private var photoStore: PhotoStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingCamera = false
     @State private var alertMessage: String?
 
@@ -63,7 +64,8 @@ struct HomeView: View {
                     Spacer()
                 }
 
-                if Mascot.isBundled {
+                // Skip looping Rive under Reduce Motion — Debug+Rive on device is heavy.
+                if Mascot.isBundled, !reduceMotion {
                     VStack {
                         Spacer()
                         OokoIdleMascot(size: HomeGridLayout.isPad ? 120 : 148)
