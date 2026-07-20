@@ -3,6 +3,11 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.19.8 — 2026-07-19
+
+- Draw performance fix for device (no more tool-picker layout thrash / SIGKILL)
+- Fail-safe splash so launch can’t stick on a blank screen
+
 ## 2026.07.19.7 — 2026-07-19
 
 - Fix Draw freezing on device (tool picker / layout loop)

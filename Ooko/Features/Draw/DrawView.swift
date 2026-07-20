@@ -76,16 +76,12 @@ struct DrawView: View {
 
                     drawChrome(in: geo.size)
                 }
-                .onChange(of: geo.size) { _, newSize in
-                    canvas.updateLayoutForCanvasSize(newSize)
-                }
                 .onAppear {
                     OrientationLock.setLandscapeAllowed(true)
                     canvas.restoreDraftIfNeeded()
                     // Wait until the representable is in a window before installing PKToolPicker.
                     DispatchQueue.main.async {
                         canvas.installToolPickerIfNeeded()
-                        canvas.updateLayoutForCanvasSize(geo.size)
                     }
                 }
                 .onDisappear {
