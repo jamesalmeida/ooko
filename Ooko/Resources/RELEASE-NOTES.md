@@ -2,6 +2,10 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.19.7 — 2026-07-19
+
+- Fix Draw freezing on device (tool picker / layout loop)
+
 ## 2026.07.19.6 — 2026-07-19
 
 - New app icon — purple Ooko on splash cream
