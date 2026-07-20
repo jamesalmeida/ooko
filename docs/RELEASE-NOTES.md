@@ -3,6 +3,12 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.19.5 — 2026-07-19
+
+- Draw: draft persists when you leave; peel the corner to save + new page (no green check)
+- iPad: smaller home tiles that fit without scrolling in landscape
+- Draw: tool space on the short edge; left chrome in landscape
+
 ## 2026.07.19.4 — 2026-07-19
 
 - Settings moves to a subtle top-right gear (not a giant home app)
