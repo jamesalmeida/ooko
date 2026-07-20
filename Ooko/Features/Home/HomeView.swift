@@ -257,7 +257,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         switch self {
         case .camera: OokoTheme.coral
         case .photos: OokoTheme.foam
-        case .draw: OokoTheme.foam
+        case .draw: OokoTheme.paletteWood
         }
     }
 
@@ -265,7 +265,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         switch self {
         case .camera: OokoTheme.coralDeep
         case .photos: OokoTheme.foamDeep
-        case .draw: OokoTheme.foamDeep
+        case .draw: OokoTheme.paletteWoodDeep
         }
     }
 
@@ -273,7 +273,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         switch self {
         case .camera: OokoTheme.reefInk
         case .photos: OokoTheme.aqua
-        case .draw: OokoTheme.coral
+        case .draw: OokoTheme.paletteInk
         }
     }
 }

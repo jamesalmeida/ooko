@@ -24,6 +24,11 @@ enum OokoTheme {
     /// Photos and collection.
     static let aqua = Color(red: 0x49 / 255, green: 0xC8 / 255, blue: 0xD0 / 255)
     static let aquaDeep = Color(red: 0x26 / 255, green: 0x9F / 255, blue: 0xA8 / 255)
+    /// Draw home tile — warm wood paint-palette tan.
+    static let paletteWood = Color(red: 0xE4 / 255, green: 0xC4 / 255, blue: 0x96 / 255)
+    static let paletteWoodDeep = Color(red: 0xC4 / 255, green: 0x9A / 255, blue: 0x68 / 255)
+    /// Dark brown for the Draw brush on wood.
+    static let paletteInk = Color(red: 0x4A / 255, green: 0x2E / 255, blue: 0x1A / 255)
     /// Stories / celebration (when that activity exists).
     static let sun = Color(red: 0xFF / 255, green: 0xC8 / 255, blue: 0x57 / 255)
     static let sunDeep = Color(red: 0xD8 / 255, green: 0x9D / 255, blue: 0x2C / 255)

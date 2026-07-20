@@ -43,8 +43,9 @@ call sites. Do not invent one-off hexes in views. Keep the Soft Reef HTML
 swatch table and `OokoTheme` in lockstep.
 
 Home activity mapping (MVP): Camera → Coral, Photos → Foam + Aqua icon,
-Draw → Foam + Coral brush (temp `paintbrush.pointed.fill`). Settings is a subtle
-top-right gear (not a grid app).
+Draw → wood-palette tan (`paletteWood`) + dark brown brush (`paletteInk`;
+temp `paintbrush.pointed.fill`). Settings is a subtle top-right gear (not a
+grid app).
 
 ## Palette (Soft Reef)
 
@@ -57,6 +58,9 @@ top-right gear (not a grid app).
 | Deep Purple | `#7445B0` | Purple depth / white-text purple |
 | Coral | `#FF786F` | Camera / primary creation |
 | Aqua | `#49C8D0` | Photos / collection |
+| Palette Wood | `#E4C496` | Draw home tile (paint-palette tan) |
+| Palette Wood Deep | `#C49A68` | Draw tile lip |
+| Palette Ink | `#4A2E1A` | Draw brush on wood |
 | Sun | `#FFC857` | Stories / celebration (when Stories exists) |
 | Kelp | `#55BE73` | Save / success |
 | Danger | `#B93848` | Parent-only destructive |
@@ -91,7 +95,7 @@ custom art lands. Only Camera’s metaphor is locked for now:
 |---|---|---|
 | **Camera** | Chunky toy camera — readable at a glance | `camera.fill` (heavier / larger than siblings) |
 | Photos | Photo stack / album — may evolve | `photo.fill.on.rectangle.fill` |
-| Draw | Brush for now — may evolve (crayon later) | `paintbrush.pointed.fill` |
+| Draw | Brush on wood palette — may evolve (crayon later) | `paintbrush.pointed.fill` |
 | Settings | Subtle gear, top-right — not a grid icon | `gearshape.fill` @ ~38% Reef Ink |
 
 Photos / Draw icons can change without rewriting the home layout.
