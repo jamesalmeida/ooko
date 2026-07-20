@@ -69,8 +69,15 @@ else
   echo "! No ASC API key — archive will use local signing only."
 fi
 
-BUILD_NUM="$(grep -o 'CURRENT_PROJECT_VERSION = [^;]*' "$PROJECT/project.pbxproj" | head -1 | cut -d' ' -f3)"
-MARKETING="$(grep -o 'MARKETING_VERSION = [^;]*' "$PROJECT/project.pbxproj" | head -1 | cut -d' ' -f3)"
+# Prefer the app target version from project.yml (pbxproj has project-level first).
+BUILD_NUM="$(awk '/PRODUCT_BUNDLE_IDENTIFIER: com.gsv.ooko$/{in_app=1} in_app && /CURRENT_PROJECT_VERSION:/{gsub(/"/,"",$2); print $2; exit}' project.yml)"
+MARKETING="$(awk '/PRODUCT_BUNDLE_IDENTIFIER: com.gsv.ooko$/{in_app=1} in_app && /MARKETING_VERSION:/{gsub(/"/,"",$2); print $2; exit}' project.yml)"
+if [[ -z "$BUILD_NUM" ]]; then
+  BUILD_NUM="$(grep -o 'CURRENT_PROJECT_VERSION = [^;]*' "$PROJECT/project.pbxproj" | tail -1 | cut -d' ' -f3)"
+fi
+if [[ -z "$MARKETING" ]]; then
+  MARKETING="$(grep -o 'MARKETING_VERSION = [^;]*' "$PROJECT/project.pbxproj" | tail -1 | cut -d' ' -f3)"
+fi
 SHA="$(git rev-parse --short HEAD)"
 echo "→ Ooko ${MARKETING} (${BUILD_NUM}) @ ${SHA} — mode: ${MODE#--}"
 
