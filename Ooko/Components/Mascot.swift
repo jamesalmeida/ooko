@@ -29,15 +29,17 @@ struct OokoIdleMascot: View {
 /// Cold-launch mascot splash.
 ///
 /// iOS launch screens are static, so the animated moment is a full-screen
-/// overlay matched to `LaunchBackground`. Fixed-duration dismissal so a
-/// broken asset can never trap launch. Reduce Motion or a missing .riv
-/// skips entirely via `shouldPresent`.
+/// overlay matched to `LaunchBackground`. Dismissal is fail-safe: cream
+/// paints immediately, Rive loads after first frame, and a hard timeout
+/// always clears the overlay so a hung Rive init can never blank launch.
 struct SplashOverlay: View {
     @Binding var isPresented: Bool
 
-    @StateObject private var octopus = RiveViewModel(fileName: Mascot.fileName)
+    @State private var octopus: RiveViewModel?
 
     static let holdDuration: Duration = .milliseconds(1100)
+    /// Absolute ceiling — always dismiss even if Rive never becomes ready.
+    static let failsafeDuration: Duration = .milliseconds(2200)
 
     static var shouldPresent: Bool {
         guard !UIAccessibility.isReduceMotionEnabled else { return false }
@@ -47,15 +49,34 @@ struct SplashOverlay: View {
     var body: some View {
         ZStack {
             Color("LaunchBackground").ignoresSafeArea()
-            octopus.view()
-                .frame(width: 220, height: 220)
-                .accessibilityHidden(true)
+
+            if let octopus {
+                octopus.view()
+                    .frame(width: 220, height: 220)
+                    .accessibilityHidden(true)
+            }
         }
         .task {
-            try? await Task.sleep(for: Self.holdDuration)
-            withAnimation(.easeOut(duration: 0.35)) {
-                isPresented = false
+            // Yield so the cream background paints before Rive work.
+            await Task.yield()
+            if octopus == nil, Mascot.isBundled {
+                octopus = RiveViewModel(fileName: Mascot.fileName)
             }
+
+            try? await Task.sleep(for: Self.holdDuration)
+            dismiss()
+        }
+        .task {
+            // Hard failsafe — never leave the user on a blank splash.
+            try? await Task.sleep(for: Self.failsafeDuration)
+            dismiss()
+        }
+    }
+
+    private func dismiss() {
+        guard isPresented else { return }
+        withAnimation(.easeOut(duration: 0.35)) {
+            isPresented = false
         }
     }
 }

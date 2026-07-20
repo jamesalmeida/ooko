@@ -20,6 +20,14 @@ struct OokoApp: App {
                         .zIndex(1)
                 }
             }
+            // App-level failsafe: never leave a blank splash covering home.
+            .task {
+                guard showSplash else { return }
+                try? await Task.sleep(for: .seconds(3))
+                if showSplash {
+                    showSplash = false
+                }
+            }
         }
     }
 }

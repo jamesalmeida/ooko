@@ -291,7 +291,16 @@ struct OokoCameraView: View {
     private func playCaptureAnimation(_ image: UIImage) {
         flyTask?.cancel()
 
-        let size = canvasSize == .zero ? UIScreen.main.bounds.size : canvasSize
+        let size: CGSize = {
+            if canvasSize != .zero { return canvasSize }
+            if let scene = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .first
+            {
+                return scene.screen.bounds.size
+            }
+            return CGSize(width: 393, height: 852)
+        }()
         let thumb = resolvedThumbnailFrame(in: size)
 
         isCaptureAnimating = true
