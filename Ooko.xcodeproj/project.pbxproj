@@ -11,6 +11,7 @@
 		2A0C461E4148985252BFEE8C /* TrashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F9321C50E779C03ABE8426 /* TrashView.swift */; };
 		2D1F004F039BB7E45841B3EA /* PhotoDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */; };
 		53A597C60E186C0B4DCB4E5E /* ParentSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */; };
+		605A9EAAAD27BD0FEECDB422 /* DrawingDraftStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A810A9836842E838691F9567 /* DrawingDraftStore.swift */; };
 		688A60B5DF4F44E54DF7218C /* TrashedPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA98AF4538DFBA43D39EE65F /* TrashedPhoto.swift */; };
 		6FEAA8DF0334A6539B3E8C84 /* CameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 686E0BC5225340905C13466D /* CameraController.swift */; };
 		7CA9AD9E7D00CA2F7D368808 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB5F66B4AABF9077635C70C1 /* RootView.swift */; };
@@ -64,6 +65,7 @@
 		91469BFBA2323A0FE22C0B72 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		92B1B546022D0F05CD8E201F /* Ooko.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Ooko.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A05FCAAC5AF9ED54972E83B2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A810A9836842E838691F9567 /* DrawingDraftStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingDraftStore.swift; sourceTree = "<group>"; };
 		A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "RELEASE-NOTES.md"; sourceTree = "<group>"; };
 		B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDetailView.swift; sourceTree = "<group>"; };
 		BB3027044290F229D98680D9 /* Mascot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mascot.swift; sourceTree = "<group>"; };
@@ -143,6 +145,7 @@
 		43062720BC237E1C23F412B1 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				A810A9836842E838691F9567 /* DrawingDraftStore.swift */,
 				0425F5F32C059BBEC84FE1B4 /* PhotoStore.swift */,
 			);
 			path = Services;
@@ -357,6 +360,7 @@
 				6FEAA8DF0334A6539B3E8C84 /* CameraController.swift in Sources */,
 				FBDD60267FA9B375435DC308 /* CameraPreview.swift in Sources */,
 				F17A5BC6916990927629C024 /* DrawView.swift in Sources */,
+				605A9EAAAD27BD0FEECDB422 /* DrawingDraftStore.swift in Sources */,
 				D5E7976A6F17B9A90F04B267 /* GalleryView.swift in Sources */,
 				142435ADD919F631CD05443A /* HomeView.swift in Sources */,
 				8DAB07F23F588F12ABE60109 /* Mascot.swift in Sources */,
@@ -432,7 +436,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.19.4;
+				CURRENT_PROJECT_VERSION = 2026.07.19.5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -456,7 +460,7 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -496,7 +500,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.19.4;
+				CURRENT_PROJECT_VERSION = 2026.07.19.5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -527,7 +531,7 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -538,7 +542,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.19.4;
+				CURRENT_PROJECT_VERSION = 2026.07.19.5;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -595,7 +599,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.19.4;
+				CURRENT_PROJECT_VERSION = 2026.07.19.5;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

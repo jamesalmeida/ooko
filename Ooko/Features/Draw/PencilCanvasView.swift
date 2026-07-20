@@ -7,12 +7,15 @@ final class PencilCanvasController: NSObject, ObservableObject {
     @Published private(set) var canUndo = false
     @Published private(set) var canRedo = false
     @Published private(set) var hasContent = false
-    /// Space the system tool picker occupies at the bottom of the draw screen.
-    @Published private(set) var toolPickerBottomInset: CGFloat = 78
+    /// Content insets so the paper stays clear of PKToolPicker (short-edge docking).
+    @Published private(set) var toolPickerInsets = EdgeInsets(top: 0, leading: 0, bottom: 78, trailing: 0)
 
     let canvasView = PKCanvasView()
     private var toolPicker: PKToolPicker?
     private var wantsToolPickerVisible = true
+    private var didRestoreDraft = false
+    private var draftSaveWorkItem: DispatchWorkItem?
+    private var insetRefreshWorkItems: [DispatchWorkItem] = []
 
     override init() {
         super.init()
@@ -23,6 +26,36 @@ final class PencilCanvasController: NSObject, ObservableObject {
         // Finger drawing under Guided Access; system tool picker for tool chrome.
         applyMaximumContentVersion(to: canvasView)
         Self.clearStaleToolPickerDefaults()
+    }
+
+    /// Restores the last in-progress page (once per controller lifetime).
+    func restoreDraftIfNeeded() {
+        guard !didRestoreDraft else { return }
+        didRestoreDraft = true
+        guard let draft = DrawingDraftStore.load() else {
+            refreshHistoryState()
+            return
+        }
+        canvasView.drawing = draft
+        canvasView.undoManager?.removeAllActions()
+        refreshHistoryState()
+    }
+
+    /// Flush draft immediately (call on leave).
+    func flushDraft() {
+        draftSaveWorkItem?.cancel()
+        draftSaveWorkItem = nil
+        DrawingDraftStore.save(canvasView.drawing)
+    }
+
+    private func persistDraftDebounced() {
+        draftSaveWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            DrawingDraftStore.save(self.canvasView.drawing)
+        }
+        draftSaveWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
     }
 
     func setToolPickerVisible(_ visible: Bool) {
@@ -58,7 +91,16 @@ final class PencilCanvasController: NSObject, ObservableObject {
         if wantsToolPickerVisible {
             _ = canvasView.becomeFirstResponder()
         }
+        applyShortEdgeFallbackInsets()
         refreshToolPickerInset()
+        scheduleInsetRefreshPasses()
+    }
+
+    /// Recompute short-edge fallback after rotation (PKToolPicker often lags).
+    func updateLayoutForCanvasSize(_ size: CGSize) {
+        applyShortEdgeFallbackInsets(for: size)
+        refreshToolPickerInset()
+        scheduleInsetRefreshPasses()
     }
 
     func undo() {
@@ -71,9 +113,10 @@ final class PencilCanvasController: NSObject, ObservableObject {
         refreshHistoryState()
     }
 
-    /// Clears the page and registers undo so trash (or save) can be reversed.
+    /// Clears the page and registers undo so trash / peel can be reversed.
     func clearUndoably() {
         setDrawing(PKDrawing(), actionName: "Clear")
+        DrawingDraftStore.clear()
     }
 
     private func setDrawing(_ newDrawing: PKDrawing, actionName: String) {
@@ -127,14 +170,96 @@ final class PencilCanvasController: NSObject, ObservableObject {
         hasContent = !canvasView.drawing.strokes.isEmpty
     }
 
+    /// Prefer the short edge: bottom in portrait, trailing (right) in landscape.
+    private func applyShortEdgeFallbackInsets(for size: CGSize? = nil) {
+        let bounds = size ?? canvasView.window?.bounds.size ?? canvasView.bounds.size
+        guard bounds.width > 1, bounds.height > 1 else { return }
+        let landscape = bounds.width > bounds.height
+        let next: EdgeInsets
+        if landscape {
+            // Vertical palette along the short edge (right).
+            next = EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 108)
+        } else {
+            next = EdgeInsets(top: 0, leading: 0, bottom: 86, trailing: 0)
+        }
+        publishInsets(next)
+    }
+
     private func refreshToolPickerInset() {
         guard let toolPicker, let window = canvasView.window else { return }
         let obscured = toolPicker.frameObscured(in: window)
-        guard !obscured.isNull, obscured.height > 1 else { return }
-        let raw = window.bounds.maxY - obscured.minY
-        let inset = max(64, raw - 22)
-        if abs(inset - toolPickerBottomInset) > 0.5 {
-            toolPickerBottomInset = inset
+        guard !obscured.isNull,
+              obscured.width.isFinite, obscured.height.isFinite,
+              obscured.width > 1, obscured.height > 1
+        else { return }
+
+        let bounds = window.bounds
+        var measured = EdgeInsets()
+
+        let overlapsBottom = obscured.maxY >= bounds.maxY - 8
+        let overlapsTrailing = obscured.maxX >= bounds.maxX - 8
+        let overlapsLeading = obscured.minX <= bounds.minX + 8
+        let overlapsTop = obscured.minY <= bounds.minY + 8
+
+        if overlapsBottom {
+            measured.bottom = max(64, bounds.maxY - obscured.minY - 10)
+        }
+        if overlapsTrailing {
+            measured.trailing = max(72, bounds.maxX - obscured.minX - 10)
+        }
+        if overlapsLeading {
+            measured.leading = max(72, obscured.maxX - bounds.minX - 10)
+        }
+        if overlapsTop {
+            measured.top = max(48, obscured.maxY - bounds.minY - 10)
+        }
+
+        // If the picker floats mid-screen, still clear the nearest short edge.
+        if measured == EdgeInsets() {
+            let landscape = bounds.width > bounds.height
+            if landscape {
+                measured.trailing = max(72, min(140, obscured.width + 24))
+            } else {
+                measured.bottom = max(64, min(160, obscured.height + 16))
+            }
+        }
+
+        // Keep at least the short-edge fallback so rotation never covers the pad.
+        var merged = toolPickerInsets
+        if bounds.width > bounds.height {
+            merged.trailing = max(merged.trailing, measured.trailing, 96)
+            merged.bottom = max(16, measured.bottom)
+            merged.leading = measured.leading
+            merged.top = measured.top
+        } else {
+            merged.bottom = max(merged.bottom, measured.bottom, 72)
+            merged.trailing = measured.trailing
+            merged.leading = measured.leading
+            merged.top = measured.top
+        }
+        publishInsets(merged)
+    }
+
+    private func publishInsets(_ next: EdgeInsets) {
+        let changed =
+            abs(next.top - toolPickerInsets.top) > 0.5
+            || abs(next.leading - toolPickerInsets.leading) > 0.5
+            || abs(next.bottom - toolPickerInsets.bottom) > 0.5
+            || abs(next.trailing - toolPickerInsets.trailing) > 0.5
+        if changed {
+            toolPickerInsets = next
+        }
+    }
+
+    private func scheduleInsetRefreshPasses() {
+        insetRefreshWorkItems.forEach { $0.cancel() }
+        insetRefreshWorkItems.removeAll()
+        for delay in [0.15, 0.45, 0.9] as [TimeInterval] {
+            let work = DispatchWorkItem { [weak self] in
+                self?.refreshToolPickerInset()
+            }
+            insetRefreshWorkItems.append(work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
         }
     }
 
@@ -198,6 +323,7 @@ extension PencilCanvasController: PKCanvasViewDelegate {
     nonisolated func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         Task { @MainActor in
             self.refreshHistoryState()
+            self.persistDraftDebounced()
         }
     }
 }

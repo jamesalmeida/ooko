@@ -56,6 +56,11 @@ enum OokoTheme {
     /// Plastic “lip” thickness under toy tiles.
     static let toyDepth: CGFloat = 5
 
+    /// Cap home tiles so iPad (esp. landscape) doesn’t force scrolling.
+    static let homeTileMaxPhone: CGFloat = 168
+    static let homeTileMaxPadPortrait: CGFloat = 148
+    static let homeTileMaxPadLandscape: CGFloat = 112
+
     // MARK: Soft Reef — motion
 
     static let pressScale: CGFloat = 0.96

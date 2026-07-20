@@ -68,7 +68,8 @@ is not the default fill for every button.
 - Kid-facing: SF Pro Rounded; short verb-first copy.
 - Parent: standard SF Pro + liquid glass / Form patterns.
 - Kid targets ≥ 60pt; screen margin ~20pt.
-- Portrait for home / photos / setup; camera may rotate.
+- Phone: portrait for home / photos / setup; Camera + Draw may rotate.
+- iPad: all orientations; home tiles size-to-fit (no landscape scroll).
 
 ## Kid home (MVP)
 
@@ -118,7 +119,10 @@ Photos / Draw icons can change without rewriting the home layout.
 - Camera: Soft Reef coral shutter + foam toy chrome (not glass); focus, macro,
   hardware shutter, fly-to-thumbnail
 - Photos: image-first grid; soft-delete Trash (⋯); 30-day purge
-- Draw: PencilKit tray; undo; undoable trash; tear-away save
+- Draw: PencilKit tray on the short edge (bottom in portrait, right in
+  landscape); chrome top bar in portrait / left rail in landscape; undo; trash
+  throws away; bottom-right corner peel saves into Photos and starts a new page
+  (no green check). Leaving Draw keeps the current page as a draft.
 
 ## Future: Talk (intelligence)
 

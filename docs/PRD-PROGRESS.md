@@ -28,7 +28,8 @@
 - [x] KidOS home grid (Camera + Photos + Draw); Settings as subtle top-right gear
 - [x] Soft Reef tokens + kid home toy tiles
 - [x] Soft Reef Camera chrome (coral shutter / foam controls)
-- [x] Draw app (PencilKit + PKToolPicker tools; undo/redo/trash/save; tear-away; undoable clear)
+- [x] iPad: smaller home tiles (no landscape scroll); Draw short-edge tool insets + left chrome in landscape
+- [x] Draw app (PencilKit tray; draft persists on exit; corner peel saves + new page; trash throws away)
 - [x] Camera-only permission declaration
 - [x] Custom AVFoundation camera and Ooko chrome
 - [x] Automatic save with freeze → frame → fly-to-thumbnail

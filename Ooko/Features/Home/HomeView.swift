@@ -1,15 +1,11 @@
 import AVFoundation
 import SwiftUI
+import UIKit
 
 struct HomeView: View {
     @EnvironmentObject private var photoStore: PhotoStore
     @State private var showingCamera = false
     @State private var alertMessage: String?
-
-    private let columns = [
-        GridItem(.flexible(), spacing: OokoTheme.gridGap),
-        GridItem(.flexible(), spacing: OokoTheme.gridGap),
-    ]
 
     /// Kid activities only. Settings is a subtle parent affordance, not a grid app.
     private let apps: [KidHomeApp] = [
@@ -23,15 +19,28 @@ struct HomeView: View {
             ZStack {
                 SoftReefHomeBackground()
 
-                ScrollView {
-                    LazyVGrid(columns: columns, spacing: OokoTheme.gridGap + 6) {
-                        ForEach(apps) { app in
-                            kidAppButton(for: app)
+                GeometryReader { geo in
+                    let layout = HomeGridLayout(size: geo.size)
+
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: layout.topReserve)
+
+                        LazyVGrid(
+                            columns: [
+                                GridItem(.fixed(layout.tileSide), spacing: layout.gap),
+                                GridItem(.fixed(layout.tileSide), spacing: layout.gap),
+                            ],
+                            spacing: layout.gap
+                        ) {
+                            ForEach(apps) { app in
+                                kidAppButton(for: app, tileSide: layout.tileSide, symbolScale: layout.symbolScale)
+                            }
                         }
+                        .frame(maxWidth: .infinity)
+
+                        Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, OokoTheme.screenMargin + 12)
-                    .padding(.top, 52)
-                    .padding(.bottom, Mascot.isBundled ? 180 : 40)
+                    .padding(.horizontal, layout.horizontalPadding)
                 }
 
                 VStack {
@@ -57,7 +66,7 @@ struct HomeView: View {
                 if Mascot.isBundled {
                     VStack {
                         Spacer()
-                        OokoIdleMascot(size: 148)
+                        OokoIdleMascot(size: HomeGridLayout.isPad ? 120 : 148)
                             .padding(.bottom, 8)
                             .allowsHitTesting(false)
                     }
@@ -94,25 +103,29 @@ struct HomeView: View {
     }
 
     @ViewBuilder
-    private func kidAppButton(for app: KidHomeApp) -> some View {
+    private func kidAppButton(
+        for app: KidHomeApp,
+        tileSide: CGFloat,
+        symbolScale: CGFloat
+    ) -> some View {
         switch app {
         case .camera:
             Button(action: openCamera) {
-                KidAppIconView(app: app)
+                KidAppIconView(app: app, tileSide: tileSide, symbolScale: symbolScale)
             }
             .buttonStyle(SoftReefPressStyle())
             .accessibilityHint("Opens the camera")
 
         case .photos:
             NavigationLink(value: KidHomeDestination.photos) {
-                KidAppIconView(app: app)
+                KidAppIconView(app: app, tileSide: tileSide, symbolScale: symbolScale)
             }
             .buttonStyle(SoftReefPressStyle())
             .accessibilityHint("Shows photos saved in Ooko")
 
         case .draw:
             NavigationLink(value: KidHomeDestination.draw) {
-                KidAppIconView(app: app)
+                KidAppIconView(app: app, tileSide: tileSide, symbolScale: symbolScale)
             }
             .buttonStyle(SoftReefPressStyle())
             .accessibilityHint("Opens the drawing pad")
@@ -146,6 +159,63 @@ struct HomeView: View {
         @unknown default:
             alertMessage = "The camera is not available right now."
         }
+    }
+}
+
+/// Fits Camera / Photos / Draw in two rows without scrolling (critical on iPad landscape).
+private struct HomeGridLayout {
+    let size: CGSize
+
+    static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    var isLandscape: Bool { size.width > size.height }
+
+    var horizontalPadding: CGFloat {
+        Self.isPad ? (isLandscape ? 48 : 36) : OokoTheme.screenMargin + 12
+    }
+
+    var topReserve: CGFloat { Self.isPad && isLandscape ? 40 : 52 }
+
+    var gap: CGFloat {
+        Self.isPad ? (isLandscape ? 14 : 18) : OokoTheme.gridGap + 6
+    }
+
+    var mascotReserve: CGFloat {
+        guard Mascot.isBundled else { return 24 }
+        if Self.isPad {
+            return isLandscape ? 110 : 140
+        }
+        return 180
+    }
+
+    var tileSide: CGFloat {
+        let labelBlock: CGFloat = Self.isPad && isLandscape ? 26 : 32
+        let rows: CGFloat = 2
+        let cols: CGFloat = 2
+
+        let usableWidth = size.width - horizontalPadding * 2
+        let usableHeight = size.height - topReserve - mascotReserve
+
+        let byWidth = (usableWidth - gap) / cols
+        let byHeight = (usableHeight - gap - rows * labelBlock) / rows
+
+        let fitted = min(byWidth, byHeight)
+        let capped: CGFloat
+        if Self.isPad {
+            capped = isLandscape
+                ? OokoTheme.homeTileMaxPadLandscape
+                : OokoTheme.homeTileMaxPadPortrait
+        } else {
+            capped = isLandscape
+                ? 120
+                : OokoTheme.homeTileMaxPhone
+        }
+
+        return max(OokoTheme.minTarget, min(fitted, capped))
+    }
+
+    var symbolScale: CGFloat {
+        tileSide / 140
     }
 }
 
@@ -206,28 +276,30 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
 
 private struct KidAppIconView: View {
     let app: KidHomeApp
+    var tileSide: CGFloat
+    var symbolScale: CGFloat = 1
 
     var body: some View {
-        VStack(spacing: 12) {
+        let symbolSize = (app == .camera ? 46 : 40) * symbolScale
+        let labelSize: CGFloat = tileSide < 120 ? 15 : 18
+
+        VStack(spacing: tileSide < 120 ? 8 : 12) {
             ZStack {
                 SoftReefToyTile(fill: app.tileFill, depth: app.tileDepth)
 
                 Image(systemName: app.symbolName)
-                    // Camera reads as the chunky toy; siblings stay lighter until custom Soft Reef art.
-                    .font(.system(size: app == .camera ? 46 : 40, weight: .bold, design: .rounded))
+                    .font(.system(size: symbolSize, weight: .bold, design: .rounded))
                     .foregroundStyle(app.symbolColor)
-                    // Keep the lip visible under the glyph.
                     .offset(y: -OokoTheme.toyDepth * 0.35)
             }
-            .frame(maxWidth: .infinity)
-            .aspectRatio(1, contentMode: .fit)
-            .frame(minHeight: OokoTheme.minTarget)
+            .frame(width: tileSide, height: tileSide)
 
             Text(app.title)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.system(size: labelSize, weight: .bold, design: .rounded))
                 .foregroundStyle(OokoTheme.reefInk)
                 .shadow(color: .white.opacity(0.55), radius: 0, y: 1)
         }
+        .frame(width: tileSide)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)
     }

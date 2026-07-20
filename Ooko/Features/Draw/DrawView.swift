@@ -30,7 +30,7 @@ struct DrawView: View {
 
                 ZStack {
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .fill(Color(red: 1.0, green: 0.99, blue: 0.97))
+                        .fill(OokoTheme.foam)
                         .overlay {
                             RoundedRectangle(cornerRadius: 28, style: .continuous)
                                 .strokeBorder(Color.black.opacity(0.06), lineWidth: 1)
@@ -65,13 +65,31 @@ struct DrawView: View {
                             .allowsHitTesting(false)
                     }
 
-                    topChrome(in: geo.size)
+                    // Dog-ear lives on the pad; peel = save + fresh page.
+                    PagePeelCorner(
+                        enabled: canvas.hasContent && tearPhase == .idle
+                    ) {
+                        beginTearAway(save: true, in: geo.size)
+                    }
+                    .frame(width: pad.width, height: pad.height)
+                    .position(x: pad.midX, y: pad.midY)
+
+                    drawChrome(in: geo.size)
+                }
+                .onChange(of: geo.size) { _, newSize in
+                    canvas.updateLayoutForCanvasSize(newSize)
                 }
             }
             .onAppear {
+                OrientationLock.setLandscapeAllowed(true)
+                canvas.restoreDraftIfNeeded()
                 DispatchQueue.main.async {
                     canvas.installToolPickerIfNeeded()
                 }
+            }
+            .onDisappear {
+                canvas.flushDraft()
+                OrientationLock.setLandscapeAllowed(false)
             }
 
             if showSaveFlash {
@@ -88,8 +106,8 @@ struct DrawView: View {
     private var paperBackground: some View {
         LinearGradient(
             colors: [
-                Color(red: 0.93, green: 0.96, blue: 0.99),
-                Color(red: 0.98, green: 0.95, blue: 0.92)
+                OokoTheme.pool,
+                OokoTheme.foam,
             ],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
@@ -97,63 +115,83 @@ struct DrawView: View {
         .ignoresSafeArea()
     }
 
-    private func topChrome(in size: CGSize) -> some View {
-        VStack {
-            HStack(spacing: 10) {
-                DrawChromeButton(
-                    systemImage: "xmark",
-                    role: .neutral,
-                    enabled: true,
-                    accessibilityLabel: "Close"
-                ) {
-                    dismiss()
-                }
+    @ViewBuilder
+    private func drawChrome(in size: CGSize) -> some View {
+        let landscape = size.width > size.height
+        let close = DrawChromeButton(
+            systemImage: "xmark",
+            role: .neutral,
+            enabled: true,
+            accessibilityLabel: "Close"
+        ) {
+            canvas.flushDraft()
+            dismiss()
+        }
+        let undo = DrawChromeButton(
+            systemImage: "arrow.uturn.backward",
+            role: .neutral,
+            enabled: canvas.canUndo && tearPhase == .idle,
+            accessibilityLabel: "Undo"
+        ) {
+            canvas.undo()
+        }
+        let trash = DrawChromeButton(
+            systemImage: "trash.fill",
+            role: .trash,
+            enabled: canvas.hasContent && tearPhase == .idle,
+            accessibilityLabel: "Throw away drawing"
+        ) {
+            beginTearAway(save: false, in: size)
+        }
 
-                Spacer(minLength: 8)
-
-                DrawChromeButton(
-                    systemImage: "arrow.uturn.backward",
-                    role: .neutral,
-                    enabled: canvas.canUndo && tearPhase == .idle,
-                    accessibilityLabel: "Undo"
-                ) {
-                    canvas.undo()
+        if landscape {
+            // Left rail — keeps chrome off the short-edge tool picker on the right.
+            HStack {
+                VStack(spacing: 12) {
+                    close
+                    undo
+                    trash
+                    Spacer(minLength: 0)
                 }
+                .padding(.leading, 14)
+                .padding(.top, 14)
 
-                DrawChromeButton(
-                    systemImage: "trash.fill",
-                    role: .trash,
-                    enabled: canvas.hasContent && tearPhase == .idle,
-                    accessibilityLabel: "Throw away drawing"
-                ) {
-                    beginTearAway(save: false, in: size)
-                }
-
-                DrawChromeButton(
-                    systemImage: "checkmark",
-                    role: .save,
-                    enabled: canvas.hasContent && tearPhase == .idle,
-                    accessibilityLabel: "Save drawing"
-                ) {
-                    beginTearAway(save: true, in: size)
-                }
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+        } else {
+            VStack {
+                HStack(spacing: 10) {
+                    close
+                    Spacer(minLength: 8)
+                    undo
+                    trash
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
 
-            Spacer()
+                Spacer()
+            }
         }
     }
 
     private func padRect(in size: CGSize) -> CGRect {
-        let top: CGFloat = 72
-        let bottom = canvas.toolPickerBottomInset
-        let side: CGFloat = 16
+        let landscape = size.width > size.height
+        let picker = canvas.toolPickerInsets
+        let chromeLeading: CGFloat = landscape ? 72 : 16
+        let chromeTop: CGFloat = landscape ? 16 : 72
+        let trailingPad: CGFloat = 16
+        let bottomPad: CGFloat = 12
+
+        let x = chromeLeading + picker.leading
+        let y = chromeTop + picker.top
+        let width = size.width - x - trailingPad - picker.trailing
+        let height = size.height - y - bottomPad - picker.bottom
+
         return CGRect(
-            x: side,
-            y: top,
-            width: size.width - side * 2,
-            height: max(120, size.height - top - bottom)
+            x: x,
+            y: y,
+            width: max(120, width),
+            height: max(120, height)
         )
     }
 
@@ -172,7 +210,7 @@ struct DrawView: View {
         tearOpacity = 1
         tearPhase = .lifting
 
-        // Undoable clear — trash (and save) can be reversed with Undo.
+        // Undoable clear — trash / peel can be reversed with Undo.
         canvas.clearUndoably()
 
         let flyX = save ? size.width * 0.35 : -size.width * 0.55
@@ -216,13 +254,118 @@ struct DrawView: View {
     }
 }
 
+// MARK: - Page peel (save + new sheet)
+
+/// Subtle dog-ear on the bottom-right. Drag down/out to peel — saves into Photos
+/// and leaves a blank page. No separate green checkmark.
+private struct PagePeelCorner: View {
+    var enabled: Bool
+    var onPeel: () -> Void
+
+    @State private var peelProgress: CGFloat = 0
+
+    private let corner: CGFloat = 56
+    private let peelThreshold: CGFloat = 36
+
+    var body: some View {
+        GeometryReader { geo in
+            let size = min(corner + peelProgress * 0.35, 78)
+
+            ZStack(alignment: .bottomTrailing) {
+                Color.clear
+
+                if enabled {
+                    dogEar(size: size)
+                        .frame(width: size, height: size)
+                        .contentShape(PeelTriangle())
+                        .gesture(
+                            DragGesture(minimumDistance: 4)
+                                .onChanged { value in
+                                    // Peel toward bottom-trailing (away from page).
+                                    let outward = max(0, value.translation.width)
+                                        + max(0, value.translation.height)
+                                    peelProgress = min(outward, 80)
+                                }
+                                .onEnded { value in
+                                    let outward = max(0, value.translation.width)
+                                        + max(0, value.translation.height)
+                                    if outward >= peelThreshold {
+                                        peelProgress = 0
+                                        onPeel()
+                                    } else {
+                                        withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
+                                            peelProgress = 0
+                                        }
+                                    }
+                                }
+                        )
+                        .accessibilityElement()
+                        .accessibilityLabel("New page")
+                        .accessibilityHint("Peels this drawing into Photos and starts a blank page")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction {
+                            onPeel()
+                        }
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .allowsHitTesting(enabled)
+    }
+
+    private func dogEar(size: CGFloat) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            // Soft shadow under the fold.
+            PeelTriangle()
+                .fill(Color.black.opacity(0.10))
+                .frame(width: size, height: size)
+                .offset(x: 1.5, y: 1.5)
+
+            PeelTriangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            OokoTheme.foam,
+                            OokoTheme.foamDeep,
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: size, height: size)
+                .overlay {
+                    PeelTriangle()
+                        .stroke(OokoTheme.reefInk.opacity(0.12), lineWidth: 1)
+                }
+                // Slight lift as the kid peels.
+                .rotationEffect(.degrees(Double(peelProgress) * 0.12), anchor: .bottomTrailing)
+                .offset(
+                    x: peelProgress * 0.15,
+                    y: peelProgress * 0.15
+                )
+        }
+        .padding(.trailing, 2)
+        .padding(.bottom, 2)
+    }
+}
+
+private struct PeelTriangle: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
 // MARK: - Top chrome
 
 private struct DrawChromeButton: View {
     enum Role {
         case neutral
         case trash
-        case save
     }
 
     let systemImage: String
@@ -233,9 +376,8 @@ private struct DrawChromeButton: View {
 
     private let size: CGFloat = 48
 
-    private var trashFill: Color { Color(red: 0.95, green: 0.32, blue: 0.36) }
-    private var saveFill: Color { Color(red: 0.22, green: 0.72, blue: 0.38) }
-    private var ink: Color { Color(red: 0.08, green: 0.10, blue: 0.14) }
+    private var trashFill: Color { OokoTheme.danger }
+    private var ink: Color { OokoTheme.reefInk }
 
     var body: some View {
         Button(action: action) {
@@ -256,7 +398,7 @@ private struct DrawChromeButton: View {
         switch role {
         case .neutral:
             return enabled ? ink : ink.opacity(0.35)
-        case .trash, .save:
+        case .trash:
             return .white
         }
     }
@@ -266,8 +408,7 @@ private struct DrawChromeGlass: ViewModifier {
     let role: DrawChromeButton.Role
     let enabled: Bool
 
-    private var trashFill: Color { Color(red: 0.95, green: 0.32, blue: 0.36) }
-    private var saveFill: Color { Color(red: 0.22, green: 0.72, blue: 0.38) }
+    private var trashFill: Color { OokoTheme.danger }
 
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
@@ -292,8 +433,6 @@ private struct DrawChromeGlass: ViewModifier {
             return .regular.interactive()
         case .trash:
             return .regular.tint(trashFill).interactive()
-        case .save:
-            return .regular.tint(saveFill).interactive()
         }
     }
 
@@ -303,8 +442,6 @@ private struct DrawChromeGlass: ViewModifier {
             return AnyShapeStyle(.regularMaterial)
         case .trash:
             return AnyShapeStyle(enabled ? trashFill : trashFill.opacity(0.45))
-        case .save:
-            return AnyShapeStyle(enabled ? saveFill : saveFill.opacity(0.45))
         }
     }
 }
