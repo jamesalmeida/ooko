@@ -13,9 +13,11 @@ final class PencilCanvasController: NSObject, ObservableObject {
     let canvasView = PKCanvasView()
     private var toolPicker: PKToolPicker?
     private var wantsToolPickerVisible = true
+    private var didInstallToolPicker = false
     private var didRestoreDraft = false
     private var draftSaveWorkItem: DispatchWorkItem?
     private var insetRefreshWorkItems: [DispatchWorkItem] = []
+    private var lastLaidOutSize: CGSize = .zero
 
     override init() {
         super.init()
@@ -45,20 +47,22 @@ final class PencilCanvasController: NSObject, ObservableObject {
     func flushDraft() {
         draftSaveWorkItem?.cancel()
         draftSaveWorkItem = nil
-        DrawingDraftStore.save(canvasView.drawing)
+        let drawing = canvasView.drawing
+        DrawingDraftStore.saveAsync(drawing)
     }
 
     private func persistDraftDebounced() {
         draftSaveWorkItem?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            DrawingDraftStore.save(self.canvasView.drawing)
+        let drawing = canvasView.drawing
+        let work = DispatchWorkItem {
+            DrawingDraftStore.saveAsync(drawing)
         }
         draftSaveWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
     }
 
     func setToolPickerVisible(_ visible: Bool) {
+        guard wantsToolPickerVisible != visible else { return }
         wantsToolPickerVisible = visible
         guard let toolPicker else { return }
         toolPicker.setVisible(visible, forFirstResponder: canvasView)
@@ -69,6 +73,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
         }
     }
 
+    /// Install once when the canvas is in a window. Safe to call repeatedly.
     func installToolPickerIfNeeded() {
         guard canvasView.window != nil else { return }
 
@@ -87,19 +92,31 @@ final class PencilCanvasController: NSObject, ObservableObject {
         }
 
         guard let toolPicker else { return }
-        toolPicker.setVisible(wantsToolPickerVisible, forFirstResponder: canvasView)
-        if wantsToolPickerVisible {
+
+        if !didInstallToolPicker {
+            didInstallToolPicker = true
+            applyShortEdgeFallbackInsets()
+            toolPicker.setVisible(wantsToolPickerVisible, forFirstResponder: canvasView)
+            if wantsToolPickerVisible {
+                _ = canvasView.becomeFirstResponder()
+            }
+            scheduleInsetRefreshPasses()
+        } else if wantsToolPickerVisible, !toolPicker.isVisible {
+            toolPicker.setVisible(true, forFirstResponder: canvasView)
             _ = canvasView.becomeFirstResponder()
         }
-        applyShortEdgeFallbackInsets()
-        refreshToolPickerInset()
-        scheduleInsetRefreshPasses()
     }
 
-    /// Recompute short-edge fallback after rotation (PKToolPicker often lags).
+    /// Recompute short-edge insets after rotation only (not every SwiftUI update).
     func updateLayoutForCanvasSize(_ size: CGSize) {
+        guard size.width > 1, size.height > 1 else { return }
+        let sizeChanged =
+            abs(size.width - lastLaidOutSize.width) > 1
+            || abs(size.height - lastLaidOutSize.height) > 1
+        guard sizeChanged else { return }
+        lastLaidOutSize = size
+
         applyShortEdgeFallbackInsets(for: size)
-        refreshToolPickerInset()
         scheduleInsetRefreshPasses()
     }
 
@@ -165,9 +182,12 @@ final class PencilCanvasController: NSObject, ObservableObject {
     }
 
     func refreshHistoryState() {
-        canUndo = canvasView.undoManager?.canUndo ?? false
-        canRedo = canvasView.undoManager?.canRedo ?? false
-        hasContent = !canvasView.drawing.strokes.isEmpty
+        let nextUndo = canvasView.undoManager?.canUndo ?? false
+        let nextRedo = canvasView.undoManager?.canRedo ?? false
+        let nextContent = !canvasView.drawing.strokes.isEmpty
+        if canUndo != nextUndo { canUndo = nextUndo }
+        if canRedo != nextRedo { canRedo = nextRedo }
+        if hasContent != nextContent { hasContent = nextContent }
     }
 
     /// Prefer the short edge: bottom in portrait, trailing (right) in landscape.
@@ -177,7 +197,6 @@ final class PencilCanvasController: NSObject, ObservableObject {
         let landscape = bounds.width > bounds.height
         let next: EdgeInsets
         if landscape {
-            // Vertical palette along the short edge (right).
             next = EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 108)
         } else {
             next = EdgeInsets(top: 0, leading: 0, bottom: 86, trailing: 0)
@@ -214,7 +233,6 @@ final class PencilCanvasController: NSObject, ObservableObject {
             measured.top = max(48, obscured.maxY - bounds.minY - 10)
         }
 
-        // If the picker floats mid-screen, still clear the nearest short edge.
         if measured == EdgeInsets() {
             let landscape = bounds.width > bounds.height
             if landscape {
@@ -224,18 +242,18 @@ final class PencilCanvasController: NSObject, ObservableObject {
             }
         }
 
-        // Keep at least the short-edge fallback so rotation never covers the pad.
+        // Grow toward measured coverage; avoid thrashing back down to fallback.
         var merged = toolPickerInsets
         if bounds.width > bounds.height {
-            merged.trailing = max(merged.trailing, measured.trailing, 96)
-            merged.bottom = max(16, measured.bottom)
-            merged.leading = measured.leading
-            merged.top = measured.top
+            merged.trailing = max(merged.trailing, measured.trailing)
+            merged.bottom = max(merged.bottom, measured.bottom)
+            if measured.leading > 0 { merged.leading = measured.leading }
+            if measured.top > 0 { merged.top = measured.top }
         } else {
-            merged.bottom = max(merged.bottom, measured.bottom, 72)
-            merged.trailing = measured.trailing
-            merged.leading = measured.leading
-            merged.top = measured.top
+            merged.bottom = max(merged.bottom, measured.bottom)
+            if measured.trailing > 0 { merged.trailing = measured.trailing }
+            if measured.leading > 0 { merged.leading = measured.leading }
+            if measured.top > 0 { merged.top = measured.top }
         }
         publishInsets(merged)
     }
@@ -254,7 +272,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
     private func scheduleInsetRefreshPasses() {
         insetRefreshWorkItems.forEach { $0.cancel() }
         insetRefreshWorkItems.removeAll()
-        for delay in [0.15, 0.45, 0.9] as [TimeInterval] {
+        for delay in [0.2, 0.6] as [TimeInterval] {
             let work = DispatchWorkItem { [weak self] in
                 self?.refreshToolPickerInset()
             }
@@ -351,8 +369,20 @@ struct PencilCanvasView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: PKCanvasView, context: Context) {
+        // Do not reinstall PKToolPicker or becomeFirstResponder here — that
+        // caused a device-only SwiftUI ↔ inset feedback freeze.
         uiView.isUserInteractionEnabled = isInteractionEnabled
-        controller.setToolPickerVisible(isInteractionEnabled)
-        controller.installToolPickerIfNeeded()
+        if context.coordinator.lastInteractionEnabled != isInteractionEnabled {
+            context.coordinator.lastInteractionEnabled = isInteractionEnabled
+            controller.setToolPickerVisible(isInteractionEnabled)
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    final class Coordinator {
+        var lastInteractionEnabled: Bool?
     }
 }

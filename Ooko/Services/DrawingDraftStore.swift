@@ -4,6 +4,7 @@ import PencilKit
 /// Persists the in-progress Draw page so leaving the app doesn’t wipe the pad.
 enum DrawingDraftStore {
     private static let fileName = "draw-draft.pkdrawing"
+    private static let ioQueue = DispatchQueue(label: "com.gsv.ooko.draw-draft", qos: .utility)
 
     private static var fileURL: URL {
         let base = FileManager.default.urls(
@@ -25,25 +26,36 @@ enum DrawingDraftStore {
         }
     }
 
-    static func save(_ drawing: PKDrawing) {
+    /// Serialize + write off the main thread so inking stays responsive.
+    static func saveAsync(_ drawing: PKDrawing) {
+        let data: Data?
+        if drawing.strokes.isEmpty {
+            data = nil
+        } else {
+            data = drawing.dataRepresentation()
+        }
         let url = fileURL
-        do {
-            try FileManager.default.createDirectory(
-                at: url.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            if drawing.strokes.isEmpty {
-                clear()
-                return
+        ioQueue.async {
+            do {
+                if let data {
+                    try FileManager.default.createDirectory(
+                        at: url.deletingLastPathComponent(),
+                        withIntermediateDirectories: true
+                    )
+                    try data.write(to: url, options: .atomic)
+                } else {
+                    try? FileManager.default.removeItem(at: url)
+                }
+            } catch {
+                assertionFailure("Unable to save draw draft: \(error)")
             }
-            try drawing.dataRepresentation().write(to: url, options: .atomic)
-        } catch {
-            assertionFailure("Unable to save draw draft: \(error)")
         }
     }
 
     static func clear() {
         let url = fileURL
-        try? FileManager.default.removeItem(at: url)
+        ioQueue.async {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 }
