@@ -3,6 +3,10 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.19.10 — 2026-07-19
+
+- Draw home tile: wood paint-palette tan with dark brown brush
+
 ## 2026.07.19.9 — 2026-07-19
 
 - Soft Reef chrome on Photos and Draw (foam toy buttons, not glass)
