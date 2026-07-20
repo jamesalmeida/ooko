@@ -2,6 +2,12 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.19.11 — 2026-07-19
+
+- Draw: green check + red trash (no corner swipe); two-finger tap to undo
+- Draw: Soft Reef tool defaults (order, colors, sizes, opacities)
+- Blank check/trash flips to a new page without saving
+
 ## 2026.07.19.10 — 2026-07-19
 
 - Draw home tile: wood paint-palette tan with dark brown brush
