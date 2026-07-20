@@ -35,8 +35,9 @@ enum OokoTheme {
     /// Save and success.
     static let kelp = Color(red: 0x55 / 255, green: 0xBE / 255, blue: 0x73 / 255)
     static let kelpDeep = Color(red: 0x37 / 255, green: 0x98 / 255, blue: 0x55 / 255)
-    /// Parent-only destructive.
+    /// Destructive (Draw trash, parent purge).
     static let danger = Color(red: 0xB9 / 255, green: 0x38 / 255, blue: 0x48 / 255)
+    static let dangerDeep = Color(red: 0x8E / 255, green: 0x28 / 255, blue: 0x36 / 255)
     /// Secondary / helper text.
     static let muted = Color(red: 0x5A / 255, green: 0x6D / 255, blue: 0x7D / 255)
     /// Soft dividers.

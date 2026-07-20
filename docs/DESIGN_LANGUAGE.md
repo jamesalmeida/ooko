@@ -63,7 +63,9 @@ grid app).
 | Palette Ink | `#4A2E1A` | Draw brush on wood |
 | Sun | `#FFC857` | Stories / celebration (when Stories exists) |
 | Kelp | `#55BE73` | Save / success |
-| Danger | `#B93848` | Parent-only destructive |
+| Kelp Deep | `#379855` | Save button lip |
+| Danger | `#B93848` | Destructive (Draw trash, parent purge) |
+| Danger Deep | `#8E2836` | Trash button lip |
 
 Activity colors stay stable for that activity’s card and key controls. Purple
 is not the default fill for every button.
@@ -125,11 +127,10 @@ Photos / Draw icons can change without rewriting the home layout.
   hardware shutter, fly-to-thumbnail
 - Photos: image-first grid; Soft Reef foam toy chrome on detail / ⋯ (not glass);
   soft-delete Trash; 30-day purge
-- Draw: infinite notepad — stacked sheets under the pad; small corner fold +
-  swipe from the right edge for a new page (saves ink into Photos; blank flips
-  without saving). PencilKit tray on the short edge; Soft Reef foam toy chrome
-  (close / undo / trash); trash throws away. Leaving Draw keeps the current
-  page as a draft.
+- Draw: notepad stack under the pad; green check (top trailing) saves ink into
+  Photos and starts a new page; red trash to its left throws away. Back chevron
+  top leading. No undo button — two-finger tap undoes. PencilKit tray on the
+  short edge. Leaving Draw keeps the current page as a draft.
 
 ## Future: Talk (intelligence)
 

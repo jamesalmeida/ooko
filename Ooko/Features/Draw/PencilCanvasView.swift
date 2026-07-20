@@ -10,8 +10,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
     /// Fixed short-edge insets (no live PKToolPicker frame polling — that thrashed SwiftUI on device).
     @Published private(set) var toolPickerInsets = EdgeInsets(top: 0, leading: 0, bottom: 86, trailing: 0)
 
-    /// Edge-aware canvas so the notepad page-turn strip can receive swipes.
-    let canvasView = OokoPKCanvasView()
+    let canvasView = PKCanvasView()
     private var toolPicker: PKToolPicker?
     private var wantsToolPickerVisible = true
     private var didInstallToolPicker = false
@@ -19,9 +18,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
     private var draftSaveWorkItem: DispatchWorkItem?
     private var lastLaidOutSize: CGSize = .zero
     private var historyRefreshQueued = false
-
-    /// Trailing strip reserved for swipe-left page turns (not drawing).
-    static let pageTurnEdgeWidth: CGFloat = 40
+    private var didInstallTwoFingerUndo = false
 
     override init() {
         super.init()
@@ -29,8 +26,29 @@ final class PencilCanvasController: NSObject, ObservableObject {
         canvasView.isOpaque = false
         canvasView.drawingPolicy = .anyInput
         canvasView.delegate = self
-        canvasView.pageTurnEdgeWidth = Self.pageTurnEdgeWidth
         applyMaximumContentVersion(to: canvasView)
+        installTwoFingerUndoIfNeeded()
+    }
+
+    /// Older-kid gesture: two-finger tap undoes the last stroke (no undo button).
+    private func installTwoFingerUndoIfNeeded() {
+        guard !didInstallTwoFingerUndo else { return }
+        didInstallTwoFingerUndo = true
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleTwoFingerUndoTap(_:)))
+        tap.numberOfTouchesRequired = 2
+        tap.numberOfTapsRequired = 1
+        tap.cancelsTouchesInView = true
+        canvasView.addGestureRecognizer(tap)
+        canvasView.isAccessibilityElement = true
+        canvasView.accessibilityLabel = "Drawing pad"
+        canvasView.accessibilityHint = "Two-finger tap to undo"
+    }
+
+    @objc private func handleTwoFingerUndoTap(_ gesture: UITapGestureRecognizer) {
+        guard gesture.state == .ended else { return }
+        guard canvasView.undoManager?.canUndo == true else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        undo()
     }
 
     /// Restores the last in-progress page (once per controller lifetime).
@@ -217,27 +235,87 @@ final class PencilCanvasController: NSObject, ObservableObject {
     }
 
     private func makeToolPicker() -> PKToolPicker {
-        if #available(iOS 18.0, *) {
-            return PKToolPicker(toolItems: makeKidToolItems())
+        let items = KidInkDefaults.toolItems
+        let picker = PKToolPicker(toolItems: items)
+        // Avoid restoring a smaller eraser (or other tools) from a prior session.
+        picker.stateAutosaveName = nil
+        // Default selection: red crayon (first item).
+        if let crayon = items.first {
+            picker.selectedToolItem = crayon
+            if let ink = crayon as? PKToolPickerInkingItem {
+                canvasView.tool = ink.inkingTool
+            }
         }
-        return PKToolPicker()
+        return picker
+    }
+}
+
+// MARK: - Kid ink defaults (order, color, size)
+
+/// Hardcoded Soft Reef tool tray — order, color, and starting width.
+/// Kids can still change color/size in the picker afterward.
+private enum KidInkDefaults {
+    /// Discrete notches across each tool’s valid width range (1 = smallest … 5 = largest).
+    private static let widthNotches = 5
+    /// Default pencil — close to #0061FE.
+    private static let pencilBlue = UIColor(red: 0x00 / 255, green: 0x61 / 255, blue: 0xFE / 255, alpha: 1)
+    private static let crayonRed = UIColor(red: 0xE2 / 255, green: 0x2B / 255, blue: 0x2B / 255, alpha: 1)
+    private static let reedGreen = UIColor(OokoTheme.kelp).withAlphaComponent(0.6)
+    private static let markerSun = UIColor(OokoTheme.sun).withAlphaComponent(0.75)
+
+    @available(iOS 18.0, *)
+    static var toolItems: [PKToolPickerItem] {
+        var items: [PKToolPickerItem] = [
+            // 1. Red crayon — smallest
+            inkingItem(type: .crayon, color: crayonRed, notch: 1),
+            // 2. Bright blue pencil — mid (#0061FE)
+            inkingItem(type: .pencil, color: pencilBlue, notch: 3),
+            // 3. Pixel eraser — largest size (fixed-width so the picker keeps it)
+            largestPixelEraser,
+            // 4. Marker sun yellow — 2nd width, 75% opacity
+            inkingItem(type: .marker, color: markerSun, notch: 2),
+            // 5. Watercolor aqua — 4th width
+            inkingItem(type: .watercolor, color: UIColor(OokoTheme.aqua), notch: 4),
+            // 6. Fountain pen Ooko purple — mid
+            inkingItem(type: .fountainPen, color: UIColor(OokoTheme.ookoPurple), notch: 3),
+        ]
+        if #available(iOS 26.0, *) {
+            // 7. Reed green — mid
+            items.append(
+                inkingItem(type: .reed, color: reedGreen, notch: 3)
+            )
+        }
+        return items
+    }
+
+    /// Pixel eraser locked to the top of its valid width range.
+    @available(iOS 18.0, *)
+    private static var largestPixelEraser: PKToolPickerEraserItem {
+        // `fixedWidthBitmap` is the pixel eraser whose width sticks; plain
+        // `.bitmap` often reverts to the system default size in the tray.
+        let range = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
+        return PKToolPickerEraserItem(type: .fixedWidthBitmap, width: range.upperBound)
     }
 
     @available(iOS 18.0, *)
-    private func makeKidToolItems() -> [PKToolPickerItem] {
-        var items: [PKToolPickerItem] = [
-            PKToolPickerInkingItem(type: .pencil),
-            PKToolPickerInkingItem(type: .pen),
-            PKToolPickerEraserItem(type: .bitmap),
-            PKToolPickerInkingItem(type: .marker),
-            PKToolPickerInkingItem(type: .crayon),
-            PKToolPickerInkingItem(type: .watercolor),
-            PKToolPickerInkingItem(type: .fountainPen)
-        ]
-        if #available(iOS 26.0, *) {
-            items.append(PKToolPickerInkingItem(type: .reed))
-        }
-        return items
+    static func inkingItem(
+        type: PKInkingTool.InkType,
+        color: UIColor,
+        notch: Int
+    ) -> PKToolPickerInkingItem {
+        PKToolPickerInkingItem(
+            type: type,
+            color: color,
+            width: width(notch: notch, in: type.validWidthRange)
+        )
+    }
+
+    /// `notch` is 1-based across `widthNotches` equal steps in the tool’s range.
+    private static func width(notch: Int, in range: ClosedRange<CGFloat>) -> CGFloat {
+        let clamped = min(max(notch, 1), widthNotches)
+        if widthNotches <= 1 { return range.lowerBound }
+        let t = CGFloat(clamped - 1) / CGFloat(widthNotches - 1)
+        return range.lowerBound + (range.upperBound - range.lowerBound) * t
     }
 }
 
@@ -255,15 +333,12 @@ struct PencilCanvasView: UIViewRepresentable {
     let controller: PencilCanvasController
     var isInteractionEnabled: Bool = true
 
-    func makeUIView(context: Context) -> OokoPKCanvasView {
+    func makeUIView(context: Context) -> PKCanvasView {
         controller.canvasView
     }
 
-    func updateUIView(_ uiView: OokoPKCanvasView, context: Context) {
+    func updateUIView(_ uiView: PKCanvasView, context: Context) {
         uiView.isUserInteractionEnabled = isInteractionEnabled
-        uiView.pageTurnEdgeWidth = isInteractionEnabled
-            ? PencilCanvasController.pageTurnEdgeWidth
-            : 0
         if context.coordinator.lastInteractionEnabled != isInteractionEnabled {
             context.coordinator.lastInteractionEnabled = isInteractionEnabled
             let visible = isInteractionEnabled
@@ -279,20 +354,5 @@ struct PencilCanvasView: UIViewRepresentable {
 
     final class Coordinator {
         var lastInteractionEnabled: Bool?
-    }
-}
-
-/// Lets SwiftUI own the trailing page-turn strip by refusing hits there.
-final class OokoPKCanvasView: PKCanvasView {
-    var pageTurnEdgeWidth: CGFloat = 0
-
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        guard pageTurnEdgeWidth > 0 else {
-            return super.point(inside: point, with: event)
-        }
-        if point.x >= bounds.maxX - pageTurnEdgeWidth {
-            return false
-        }
-        return super.point(inside: point, with: event)
     }
 }

@@ -24,9 +24,9 @@ Mascot ownership: `Ooko/Components/Mascot.swift` + `Resources/ooko_idle.riv`
 
 `ParentSetupView` requests camera permission while the parent is present.
 `HomeView` is the KidOS app grid. `DrawView` wraps PencilKit (`PKCanvasView` +
-`PKToolPicker`); drafts persist via `DrawingDraftStore`. A small corner fold
-(or right-edge swipe) turns the page — inked sheets save into `PhotoStore`,
-blank sheets flip without saving. Camera:
+`PKToolPicker`); drafts persist via `DrawingDraftStore`. Green check saves into
+`PhotoStore` and clears the page; red trash discards; two-finger tap undoes.
+Camera:
 `OokoCameraView`; `CameraController` owns the capture session,
 photo output, and `RotationCoordinator` while `CameraPreview` renders the live
 preview and registers `AVCaptureEventInteraction` for hardware shutter.
