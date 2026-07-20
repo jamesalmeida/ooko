@@ -3,6 +3,12 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.19.9 — 2026-07-19
+
+- Soft Reef chrome on Photos and Draw (foam toy buttons, not glass)
+- Draw notepad: corner fold / swipe for a new page; blank pages don’t save
+- Tap Ooko on home — he drifts back, then floats forward
+
 ## 2026.07.19.8 — 2026-07-19
 
 - Draw performance fix for device (no more tool-picker layout thrash / SIGKILL)

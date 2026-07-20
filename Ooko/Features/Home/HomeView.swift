@@ -67,10 +67,12 @@ struct HomeView: View {
                 // Skip looping Rive under Reduce Motion.
                 if Mascot.isBundled, !reduceMotion {
                     VStack {
-                        Spacer()
-                        OokoIdleMascot(size: HomeGridLayout.isPad ? 120 : 148)
-                            .padding(.bottom, 8)
-                            .allowsHitTesting(false)
+                        Spacer().allowsHitTesting(false)
+                        OokoIdleMascot(
+                            size: HomeGridLayout.isPad ? 120 : 148,
+                            tappableBounce: true
+                        )
+                        .padding(.bottom, 8)
                     }
                     .ignoresSafeArea(edges: .bottom)
                 }

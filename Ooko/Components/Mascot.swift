@@ -16,13 +16,51 @@ enum Mascot {
 /// when the asset is present (`fileName` init traps on a missing .riv).
 struct OokoIdleMascot: View {
     var size: CGFloat = 160
+    /// Tap pushes Ooko back (smaller), then he floats forward again.
+    var tappableBounce: Bool = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var octopus = RiveViewModel(fileName: Mascot.fileName)
+    @State private var depthScale: CGFloat = 1
+    @State private var isPushing = false
 
     var body: some View {
         octopus.view()
             .frame(width: size, height: size)
+            .scaleEffect(depthScale)
             .accessibilityLabel("Ooko the octopus")
+            .accessibilityAddTraits(tappableBounce ? .isButton : [])
+            .accessibilityHint(tappableBounce ? "Pushes Ooko back in the water" : "")
+            .overlay {
+                if tappableBounce {
+                    // Rive’s UIView often eats taps — clear SwiftUI hit target on top.
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { pushBack() }
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+
+    private func pushBack() {
+        guard !isPushing else { return }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        guard !reduceMotion else { return }
+
+        isPushing = true
+        // Quick shove into the distance…
+        withAnimation(.easeOut(duration: 0.14)) {
+            depthScale = 0.82
+        }
+        // …then a slow float back toward the kid.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
+            withAnimation(.spring(response: 0.85, dampingFraction: 0.78)) {
+                depthScale = 1
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                isPushing = false
+            }
+        }
     }
 }
 
