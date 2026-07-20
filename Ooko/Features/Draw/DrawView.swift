@@ -260,8 +260,8 @@ struct DrawView: View {
 
 // MARK: - Page peel (save + new sheet)
 
-/// Bottom-trailing dog-ear. Tap turns the page; drag peels it.
-/// Outer page corner stays rounded; the fold tip faces inward and is rounded.
+/// Bottom-trailing dog-ear. Tap turns the page; drag **up-left** to peel.
+/// Looks like a folded paper tip pointing toward the page center.
 private struct PagePeelCorner: View {
     var enabled: Bool
     var pageCornerRadius: CGFloat = 28
@@ -278,7 +278,7 @@ private struct PagePeelCorner: View {
                 Color.clear
 
                 if enabled {
-                    let flap = min(hitSize - 8 + peelProgress * 0.25, hitSize + 8)
+                    let flap = hitSize - 6
 
                     Button(action: onPeel) {
                         dogEar(size: flap)
@@ -290,14 +290,12 @@ private struct PagePeelCorner: View {
                     .highPriorityGesture(
                         DragGesture(minimumDistance: 6)
                             .onChanged { value in
-                                let outward = max(0, value.translation.width)
-                                    + max(0, value.translation.height)
-                                peelProgress = min(outward, 90)
+                                // Peel by pulling the corner up + left (toward page center).
+                                peelProgress = Self.peelAmount(for: value.translation)
                             }
                             .onEnded { value in
-                                let outward = max(0, value.translation.width)
-                                    + max(0, value.translation.height)
-                                if outward >= peelThreshold {
+                                let amount = Self.peelAmount(for: value.translation)
+                                if amount >= peelThreshold {
                                     peelProgress = 0
                                     onPeel()
                                 } else {
@@ -308,7 +306,7 @@ private struct PagePeelCorner: View {
                             }
                     )
                     .accessibilityLabel("New page")
-                    .accessibilityHint("Saves this drawing to Photos and starts a blank page")
+                    .accessibilityHint("Saves this drawing to Photos and starts a blank page. Drag up and left to peel.")
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -316,68 +314,68 @@ private struct PagePeelCorner: View {
         .allowsHitTesting(enabled)
     }
 
+    /// Positive when dragging toward the upper-left.
+    private static func peelAmount(for translation: CGSize) -> CGFloat {
+        min(100, max(0, -translation.width) + max(0, -translation.height))
+    }
+
     private func dogEar(size: CGFloat) -> some View {
-        let shape = RoundedDogEar(
-            pageCornerRadius: min(pageCornerRadius, size * 0.42),
-            tipRadius: max(7, size * 0.14)
-        )
+        let shape = FoldedPageCorner(pageCornerRadius: min(pageCornerRadius, size * 0.38))
 
         return ZStack {
-            // Soft underside shadow.
+            // Shadow on the page under the flap (no blur — cheaper on device).
             shape
-                .fill(Color.black.opacity(0.12))
-                .offset(x: 1.5, y: 1.5)
+                .fill(Color.black.opacity(0.14))
+                .offset(x: -2, y: -2)
 
+            // Underside of the folded tip (slightly warmer than the page).
             shape
                 .fill(
                     LinearGradient(
                         colors: [
-                            OokoTheme.foam,
+                            Color(red: 0.97, green: 0.95, blue: 0.90),
                             OokoTheme.foamDeep,
                         ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                        startPoint: UnitPoint(x: 0.15, y: 0.15),
+                        endPoint: UnitPoint(x: 1, y: 1)
                     )
                 )
 
-            // Crease
+            // Crease line (hypotenuse).
             shape
-                .stroke(OokoTheme.reefInk.opacity(0.14), lineWidth: 1)
-
-            // Lift while dragging.
-            Color.clear
+                .stroke(OokoTheme.reefInk.opacity(0.18), lineWidth: 1)
         }
-        .rotationEffect(.degrees(Double(peelProgress) * 0.1), anchor: .bottomTrailing)
-        .offset(x: peelProgress * 0.12, y: peelProgress * 0.12)
+        // Lift the tip further up-left while peeling.
+        .rotationEffect(.degrees(Double(peelProgress) * -0.14), anchor: .bottomTrailing)
+        .offset(x: -peelProgress * 0.18, y: -peelProgress * 0.18)
     }
 }
 
-/// Folded flap: rounded page corner outside, curved crease with tip facing in.
-private struct RoundedDogEar: Shape {
+/// Classic dog-ear: tip points up-left toward the page; outer corner follows the page round.
+private struct FoldedPageCorner: Shape {
     var pageCornerRadius: CGFloat
-    var tipRadius: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        let outer = min(pageCornerRadius, min(rect.width, rect.height) * 0.45)
-        let tip = min(tipRadius, min(rect.width, rect.height) * 0.2)
+        let outer = min(pageCornerRadius, min(rect.width, rect.height) * 0.4)
+        // Crease ends on the bottom + trailing edges.
+        let along: CGFloat = min(rect.width, rect.height) * 0.92
+        let bottom = CGPoint(x: rect.maxX - along, y: rect.maxY)
+        let trailing = CGPoint(x: rect.maxX, y: rect.maxY - along)
+        // Fold tip points toward the page center (up-left).
+        let tip = CGPoint(
+            x: rect.maxX - along * 0.72,
+            y: rect.maxY - along * 0.72
+        )
 
         var path = Path()
-        // Along the bottom edge into a rounded outer page corner, up the
-        // trailing edge, then a curved crease whose tip faces inward.
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.move(to: bottom)
         path.addLine(to: CGPoint(x: rect.maxX - outer, y: rect.maxY))
         path.addQuadCurve(
             to: CGPoint(x: rect.maxX, y: rect.maxY - outer),
             control: CGPoint(x: rect.maxX, y: rect.maxY)
         )
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + tip * 0.35))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.minX + tip * 0.35, y: rect.maxY),
-            control: CGPoint(
-                x: rect.minX + tip * 1.15,
-                y: rect.minY + tip * 1.15
-            )
-        )
+        path.addLine(to: trailing)
+        path.addLine(to: tip)
         path.closeSubpath()
         return path
     }
