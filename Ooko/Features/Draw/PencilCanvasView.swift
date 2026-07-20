@@ -10,7 +10,8 @@ final class PencilCanvasController: NSObject, ObservableObject {
     /// Fixed short-edge insets (no live PKToolPicker frame polling — that thrashed SwiftUI on device).
     @Published private(set) var toolPickerInsets = EdgeInsets(top: 0, leading: 0, bottom: 86, trailing: 0)
 
-    let canvasView = PKCanvasView()
+    /// Corner-aware canvas so the page-peel control can receive taps/drags.
+    let canvasView = OokoPKCanvasView()
     private var toolPicker: PKToolPicker?
     private var wantsToolPickerVisible = true
     private var didInstallToolPicker = false
@@ -19,12 +20,16 @@ final class PencilCanvasController: NSObject, ObservableObject {
     private var lastLaidOutSize: CGSize = .zero
     private var historyRefreshQueued = false
 
+    /// Matches `PagePeelCorner` hit target — PKCanvasView otherwise steals those touches.
+    static let peelExclusionSize: CGFloat = 84
+
     override init() {
         super.init()
         canvasView.backgroundColor = .clear
         canvasView.isOpaque = false
         canvasView.drawingPolicy = .anyInput
         canvasView.delegate = self
+        canvasView.peelExclusionSize = Self.peelExclusionSize
         applyMaximumContentVersion(to: canvasView)
     }
 
@@ -250,12 +255,15 @@ struct PencilCanvasView: UIViewRepresentable {
     let controller: PencilCanvasController
     var isInteractionEnabled: Bool = true
 
-    func makeUIView(context: Context) -> PKCanvasView {
+    func makeUIView(context: Context) -> OokoPKCanvasView {
         controller.canvasView
     }
 
-    func updateUIView(_ uiView: PKCanvasView, context: Context) {
+    func updateUIView(_ uiView: OokoPKCanvasView, context: Context) {
         uiView.isUserInteractionEnabled = isInteractionEnabled
+        uiView.peelExclusionSize = isInteractionEnabled
+            ? PencilCanvasController.peelExclusionSize
+            : 0
         if context.coordinator.lastInteractionEnabled != isInteractionEnabled {
             context.coordinator.lastInteractionEnabled = isInteractionEnabled
             let visible = isInteractionEnabled
@@ -271,5 +279,26 @@ struct PencilCanvasView: UIViewRepresentable {
 
     final class Coordinator {
         var lastInteractionEnabled: Bool?
+    }
+}
+
+/// Lets SwiftUI own the bottom-trailing peel target by refusing hits there.
+final class OokoPKCanvasView: PKCanvasView {
+    var peelExclusionSize: CGFloat = 0
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        guard peelExclusionSize > 0 else {
+            return super.point(inside: point, with: event)
+        }
+        let exclusion = CGRect(
+            x: bounds.maxX - peelExclusionSize,
+            y: bounds.maxY - peelExclusionSize,
+            width: peelExclusionSize,
+            height: peelExclusionSize
+        )
+        if exclusion.contains(point) {
+            return false
+        }
+        return super.point(inside: point, with: event)
     }
 }

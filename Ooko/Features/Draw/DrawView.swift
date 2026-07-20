@@ -65,23 +65,29 @@ struct DrawView: View {
                             .allowsHitTesting(false)
                     }
 
-                    // Dog-ear lives on the pad; peel = save + fresh page.
+                    // Dog-ear above the pad; canvas excludes this corner from hit-testing.
                     PagePeelCorner(
-                        enabled: canvas.hasContent && tearPhase == .idle
+                        enabled: canvas.hasContent && tearPhase == .idle,
+                        pageCornerRadius: 28
                     ) {
                         beginTearAway(save: true, in: geo.size)
                     }
                     .frame(width: pad.width, height: pad.height)
                     .position(x: pad.midX, y: pad.midY)
+                    .zIndex(5)
 
                     drawChrome(in: geo.size)
+                        .zIndex(6)
+                }
+                .onChange(of: geo.size) { _, newSize in
+                    canvas.updateLayoutForCanvasSize(newSize)
                 }
                 .onAppear {
                     OrientationLock.setLandscapeAllowed(true)
                     canvas.restoreDraftIfNeeded()
-                    // Wait until the representable is in a window before installing PKToolPicker.
                     DispatchQueue.main.async {
                         canvas.installToolPickerIfNeeded()
+                        canvas.updateLayoutForCanvasSize(geo.size)
                     }
                 }
                 .onDisappear {
@@ -254,56 +260,55 @@ struct DrawView: View {
 
 // MARK: - Page peel (save + new sheet)
 
-/// Subtle dog-ear on the bottom-right. Drag down/out to peel — saves into Photos
-/// and leaves a blank page. No separate green checkmark.
+/// Bottom-trailing dog-ear. Tap turns the page; drag peels it.
+/// Outer page corner stays rounded; the fold tip faces inward and is rounded.
 private struct PagePeelCorner: View {
     var enabled: Bool
+    var pageCornerRadius: CGFloat = 28
     var onPeel: () -> Void
 
     @State private var peelProgress: CGFloat = 0
 
-    private let corner: CGFloat = 56
-    private let peelThreshold: CGFloat = 36
+    private let hitSize: CGFloat = PencilCanvasController.peelExclusionSize
+    private let peelThreshold: CGFloat = 28
 
     var body: some View {
         GeometryReader { geo in
-            let size = min(corner + peelProgress * 0.35, 78)
-
             ZStack(alignment: .bottomTrailing) {
                 Color.clear
 
                 if enabled {
-                    dogEar(size: size)
-                        .frame(width: size, height: size)
-                        .contentShape(PeelTriangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 4)
-                                .onChanged { value in
-                                    // Peel toward bottom-trailing (away from page).
-                                    let outward = max(0, value.translation.width)
-                                        + max(0, value.translation.height)
-                                    peelProgress = min(outward, 80)
-                                }
-                                .onEnded { value in
-                                    let outward = max(0, value.translation.width)
-                                        + max(0, value.translation.height)
-                                    if outward >= peelThreshold {
+                    let flap = min(hitSize - 8 + peelProgress * 0.25, hitSize + 8)
+
+                    Button(action: onPeel) {
+                        dogEar(size: flap)
+                            .frame(width: flap, height: flap)
+                            .frame(width: hitSize, height: hitSize, alignment: .bottomTrailing)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .highPriorityGesture(
+                        DragGesture(minimumDistance: 6)
+                            .onChanged { value in
+                                let outward = max(0, value.translation.width)
+                                    + max(0, value.translation.height)
+                                peelProgress = min(outward, 90)
+                            }
+                            .onEnded { value in
+                                let outward = max(0, value.translation.width)
+                                    + max(0, value.translation.height)
+                                if outward >= peelThreshold {
+                                    peelProgress = 0
+                                    onPeel()
+                                } else {
+                                    withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
                                         peelProgress = 0
-                                        onPeel()
-                                    } else {
-                                        withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
-                                            peelProgress = 0
-                                        }
                                     }
                                 }
-                        )
-                        .accessibilityElement()
-                        .accessibilityLabel("New page")
-                        .accessibilityHint("Peels this drawing into Photos and starts a blank page")
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityAction {
-                            onPeel()
-                        }
+                            }
+                    )
+                    .accessibilityLabel("New page")
+                    .accessibilityHint("Saves this drawing to Photos and starts a blank page")
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -312,14 +317,18 @@ private struct PagePeelCorner: View {
     }
 
     private func dogEar(size: CGFloat) -> some View {
-        ZStack(alignment: .bottomTrailing) {
-            // Soft shadow under the fold.
-            PeelTriangle()
-                .fill(Color.black.opacity(0.10))
-                .frame(width: size, height: size)
+        let shape = RoundedDogEar(
+            pageCornerRadius: min(pageCornerRadius, size * 0.42),
+            tipRadius: max(7, size * 0.14)
+        )
+
+        return ZStack {
+            // Soft underside shadow.
+            shape
+                .fill(Color.black.opacity(0.12))
                 .offset(x: 1.5, y: 1.5)
 
-            PeelTriangle()
+            shape
                 .fill(
                     LinearGradient(
                         colors: [
@@ -330,29 +339,45 @@ private struct PagePeelCorner: View {
                         endPoint: .bottomTrailing
                     )
                 )
-                .frame(width: size, height: size)
-                .overlay {
-                    PeelTriangle()
-                        .stroke(OokoTheme.reefInk.opacity(0.12), lineWidth: 1)
-                }
-                // Slight lift as the kid peels.
-                .rotationEffect(.degrees(Double(peelProgress) * 0.12), anchor: .bottomTrailing)
-                .offset(
-                    x: peelProgress * 0.15,
-                    y: peelProgress * 0.15
-                )
+
+            // Crease
+            shape
+                .stroke(OokoTheme.reefInk.opacity(0.14), lineWidth: 1)
+
+            // Lift while dragging.
+            Color.clear
         }
-        .padding(.trailing, 2)
-        .padding(.bottom, 2)
+        .rotationEffect(.degrees(Double(peelProgress) * 0.1), anchor: .bottomTrailing)
+        .offset(x: peelProgress * 0.12, y: peelProgress * 0.12)
     }
 }
 
-private struct PeelTriangle: Shape {
+/// Folded flap: rounded page corner outside, curved crease with tip facing in.
+private struct RoundedDogEar: Shape {
+    var pageCornerRadius: CGFloat
+    var tipRadius: CGFloat
+
     func path(in rect: CGRect) -> Path {
+        let outer = min(pageCornerRadius, min(rect.width, rect.height) * 0.45)
+        let tip = min(tipRadius, min(rect.width, rect.height) * 0.2)
+
         var path = Path()
-        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        // Along the bottom edge into a rounded outer page corner, up the
+        // trailing edge, then a curved crease whose tip faces inward.
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.maxX - outer, y: rect.maxY))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.maxY - outer),
+            control: CGPoint(x: rect.maxX, y: rect.maxY)
+        )
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + tip * 0.35))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.minX + tip * 0.35, y: rect.maxY),
+            control: CGPoint(
+                x: rect.minX + tip * 1.15,
+                y: rect.minY + tip * 1.15
+            )
+        )
         path.closeSubpath()
         return path
     }

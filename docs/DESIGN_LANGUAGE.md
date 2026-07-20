@@ -121,8 +121,9 @@ Photos / Draw icons can change without rewriting the home layout.
 - Photos: image-first grid; soft-delete Trash (⋯); 30-day purge
 - Draw: PencilKit tray on the short edge (bottom in portrait, right in
   landscape); chrome top bar in portrait / left rail in landscape; undo; trash
-  throws away; bottom-right corner peel saves into Photos and starts a new page
-  (no green check). Leaving Draw keeps the current page as a draft.
+  throws away; rounded bottom-right dog-ear (tap or drag) saves into Photos and
+  starts a new page (no green check). Leaving Draw keeps the current page as a
+  draft.
 
 ## Future: Talk (intelligence)
 
