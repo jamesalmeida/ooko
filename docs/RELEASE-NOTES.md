@@ -3,6 +3,11 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.19.4 — 2026-07-19
+
+- Settings moves to a subtle top-right gear (not a giant home app)
+- Draw home icon uses paintbrush for now
+
 ## 2026.07.19.3 — 2026-07-19
 
 - Soft Reef Camera chrome: coral shutter, foam close/macro, toy photo thumbnail

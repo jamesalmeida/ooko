@@ -42,7 +42,8 @@ call sites. Do not invent one-off hexes in views. Keep the Soft Reef HTML
 swatch table and `OokoTheme` in lockstep.
 
 Home activity mapping (MVP): Camera → Coral, Photos → Foam + Aqua icon,
-Draw → Foam + Coral crayon, Settings → Pool + Reef Ink gear.
+Draw → Foam + Coral brush (temp `paintbrush.pointed.fill`). Settings is a subtle
+top-right gear (not a grid app).
 
 ## Palette (Soft Reef)
 
@@ -73,11 +74,11 @@ is not the default fill for every button.
 
 - Peach→blue full-bleed gradient via `SoftReefHomeBackground` (water at the
   bottom for floating Ooko).
-- Live apps only: **Camera, Photos, Draw, Settings** (2×2).
+- Live kid apps only: **Camera, Photos, Draw** (grid).
 - Equal activity cards — `SoftReefToyTile` + `SoftReefPressStyle` (toy lip, not
   glass). Camera is not a permanent “hero” product.
 - Idle Ooko in a bottom companion zone; does not steal taps from apps.
-- Settings is the parent-facing entry (build / release notes today; more later).
+- **Settings** = small, low-contrast gear top-right (parent entry; not a toy tile).
 
 ### Activity icons (starting set — not final)
 
@@ -88,10 +89,10 @@ custom art lands. Only Camera’s metaphor is locked for now:
 |---|---|---|
 | **Camera** | Chunky toy camera — readable at a glance | `camera.fill` (heavier / larger than siblings) |
 | Photos | Photo stack / album — may evolve | `photo.fill.on.rectangle.fill` |
-| Draw | Crayon — may evolve | `crayon.fill` |
-| Settings | Gear — parent entry; may evolve | `gearshape.fill` |
+| Draw | Brush for now — may evolve (crayon later) | `paintbrush.pointed.fill` |
+| Settings | Subtle gear, top-right — not a grid icon | `gearshape.fill` @ ~38% Reef Ink |
 
-Photos / Draw / Settings icons can change without rewriting the home layout.
+Photos / Draw icons can change without rewriting the home layout.
 
 ## Anti-patterns
 

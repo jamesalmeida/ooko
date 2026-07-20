@@ -11,13 +11,11 @@ struct HomeView: View {
         GridItem(.flexible(), spacing: OokoTheme.gridGap),
     ]
 
-    /// Only ship activities that are real. Future apps (Stories, Music, Talk)
-    /// join the grid when their icons, motion, and flow are ready.
+    /// Kid activities only. Settings is a subtle parent affordance, not a grid app.
     private let apps: [KidHomeApp] = [
         .camera,
         .photos,
         .draw,
-        .settings,
     ]
 
     var body: some View {
@@ -32,8 +30,28 @@ struct HomeView: View {
                         }
                     }
                     .padding(.horizontal, OokoTheme.screenMargin + 12)
-                    .padding(.top, 36)
+                    .padding(.top, 52)
                     .padding(.bottom, Mascot.isBundled ? 180 : 40)
+                }
+
+                VStack {
+                    HStack {
+                        Spacer()
+                        NavigationLink(value: KidHomeDestination.settings) {
+                            Image(systemName: "gearshape.fill")
+                                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                                .foregroundStyle(OokoTheme.reefInk.opacity(0.38))
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Settings")
+                        .accessibilityHint("Shows build and release notes")
+                    }
+                    .padding(.horizontal, OokoTheme.screenMargin)
+                    .padding(.top, 4)
+
+                    Spacer()
                 }
 
                 if Mascot.isBundled {
@@ -98,13 +116,6 @@ struct HomeView: View {
             }
             .buttonStyle(SoftReefPressStyle())
             .accessibilityHint("Opens the drawing pad")
-
-        case .settings:
-            NavigationLink(value: KidHomeDestination.settings) {
-                KidAppIconView(app: app)
-            }
-            .buttonStyle(SoftReefPressStyle())
-            .accessibilityHint("Shows build and release notes")
         }
     }
 
@@ -148,7 +159,6 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
     case camera
     case photos
     case draw
-    case settings
 
     var id: String { rawValue }
 
@@ -157,7 +167,6 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .camera: "Camera"
         case .photos: "Photos"
         case .draw: "Draw"
-        case .settings: "Settings"
         }
     }
 
@@ -165,8 +174,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         switch self {
         case .camera: "camera.fill"
         case .photos: "photo.fill.on.rectangle.fill"
-        case .draw: "crayon.fill"
-        case .settings: "gearshape.fill"
+        case .draw: "paintbrush.pointed.fill"
         }
     }
 
@@ -176,7 +184,6 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .camera: OokoTheme.coral
         case .photos: OokoTheme.foam
         case .draw: OokoTheme.foam
-        case .settings: OokoTheme.pool
         }
     }
 
@@ -185,7 +192,6 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .camera: OokoTheme.coralDeep
         case .photos: OokoTheme.foamDeep
         case .draw: OokoTheme.foamDeep
-        case .settings: OokoTheme.poolDeep
         }
     }
 
@@ -194,7 +200,6 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .camera: OokoTheme.reefInk
         case .photos: OokoTheme.aqua
         case .draw: OokoTheme.coral
-        case .settings: OokoTheme.reefInk
         }
     }
 }
