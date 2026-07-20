@@ -18,6 +18,9 @@ final class PencilCanvasController: NSObject, ObservableObject {
     private var draftSaveWorkItem: DispatchWorkItem?
     private var insetRefreshWorkItems: [DispatchWorkItem] = []
     private var lastLaidOutSize: CGSize = .zero
+    private var pendingInsets: EdgeInsets?
+    private var historyRefreshQueued = false
+    private var insetsPublishQueued = false
 
     override init() {
         super.init()
@@ -35,20 +38,19 @@ final class PencilCanvasController: NSObject, ObservableObject {
         guard !didRestoreDraft else { return }
         didRestoreDraft = true
         guard let draft = DrawingDraftStore.load() else {
-            refreshHistoryState()
+            queueHistoryRefresh()
             return
         }
         canvasView.drawing = draft
         canvasView.undoManager?.removeAllActions()
-        refreshHistoryState()
+        queueHistoryRefresh()
     }
 
     /// Flush draft immediately (call on leave).
     func flushDraft() {
         draftSaveWorkItem?.cancel()
         draftSaveWorkItem = nil
-        let drawing = canvasView.drawing
-        DrawingDraftStore.saveAsync(drawing)
+        DrawingDraftStore.saveAsync(canvasView.drawing)
     }
 
     private func persistDraftDebounced() {
@@ -116,18 +118,22 @@ final class PencilCanvasController: NSObject, ObservableObject {
         guard sizeChanged else { return }
         lastLaidOutSize = size
 
-        applyShortEdgeFallbackInsets(for: size)
-        scheduleInsetRefreshPasses()
+        // Defer so we never publish during the GeometryReader size pass.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.applyShortEdgeFallbackInsets(for: size)
+            self.scheduleInsetRefreshPasses()
+        }
     }
 
     func undo() {
         canvasView.undoManager?.undo()
-        refreshHistoryState()
+        queueHistoryRefresh()
     }
 
     func redo() {
         canvasView.undoManager?.redo()
-        refreshHistoryState()
+        queueHistoryRefresh()
     }
 
     /// Clears the page and registers undo so trash / peel can be reversed.
@@ -139,7 +145,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
     private func setDrawing(_ newDrawing: PKDrawing, actionName: String) {
         let previous = canvasView.drawing
         guard previous.dataRepresentation() != newDrawing.dataRepresentation() else {
-            refreshHistoryState()
+            queueHistoryRefresh()
             return
         }
         canvasView.drawing = newDrawing
@@ -147,7 +153,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
             controller.setDrawing(previous, actionName: actionName)
         }
         canvasView.undoManager?.setActionName(actionName)
-        refreshHistoryState()
+        queueHistoryRefresh()
     }
 
     /// Ink on transparent background at the live canvas bounds.
@@ -181,13 +187,20 @@ final class PencilCanvasController: NSObject, ObservableObject {
         return exportImage(size: size, scale: scale)
     }
 
-    func refreshHistoryState() {
-        let nextUndo = canvasView.undoManager?.canUndo ?? false
-        let nextRedo = canvasView.undoManager?.canRedo ?? false
-        let nextContent = !canvasView.drawing.strokes.isEmpty
-        if canUndo != nextUndo { canUndo = nextUndo }
-        if canRedo != nextRedo { canRedo = nextRedo }
-        if hasContent != nextContent { hasContent = nextContent }
+    /// Never publish during a view update — that trips SwiftUI’s runtime warning and tanks FPS.
+    private func queueHistoryRefresh() {
+        guard !historyRefreshQueued else { return }
+        historyRefreshQueued = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.historyRefreshQueued = false
+            let nextUndo = self.canvasView.undoManager?.canUndo ?? false
+            let nextRedo = self.canvasView.undoManager?.canRedo ?? false
+            let nextContent = !self.canvasView.drawing.strokes.isEmpty
+            if self.canUndo != nextUndo { self.canUndo = nextUndo }
+            if self.canRedo != nextRedo { self.canRedo = nextRedo }
+            if self.hasContent != nextContent { self.hasContent = nextContent }
+        }
     }
 
     /// Prefer the short edge: bottom in portrait, trailing (right) in landscape.
@@ -201,7 +214,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
         } else {
             next = EdgeInsets(top: 0, leading: 0, bottom: 86, trailing: 0)
         }
-        publishInsets(next)
+        queuePublishInsets(next)
     }
 
     private func refreshToolPickerInset() {
@@ -244,6 +257,9 @@ final class PencilCanvasController: NSObject, ObservableObject {
 
         // Grow toward measured coverage; avoid thrashing back down to fallback.
         var merged = toolPickerInsets
+        if let pending = pendingInsets {
+            merged = pending
+        }
         if bounds.width > bounds.height {
             merged.trailing = max(merged.trailing, measured.trailing)
             merged.bottom = max(merged.bottom, measured.bottom)
@@ -255,24 +271,40 @@ final class PencilCanvasController: NSObject, ObservableObject {
             if measured.leading > 0 { merged.leading = measured.leading }
             if measured.top > 0 { merged.top = measured.top }
         }
-        publishInsets(merged)
+        queuePublishInsets(merged)
     }
 
-    private func publishInsets(_ next: EdgeInsets) {
+    private func queuePublishInsets(_ next: EdgeInsets) {
+        let baseline = pendingInsets ?? toolPickerInsets
         let changed =
-            abs(next.top - toolPickerInsets.top) > 0.5
-            || abs(next.leading - toolPickerInsets.leading) > 0.5
-            || abs(next.bottom - toolPickerInsets.bottom) > 0.5
-            || abs(next.trailing - toolPickerInsets.trailing) > 0.5
-        if changed {
-            toolPickerInsets = next
+            abs(next.top - baseline.top) > 0.5
+            || abs(next.leading - baseline.leading) > 0.5
+            || abs(next.bottom - baseline.bottom) > 0.5
+            || abs(next.trailing - baseline.trailing) > 0.5
+        guard changed else { return }
+        pendingInsets = next
+        guard !insetsPublishQueued else { return }
+        insetsPublishQueued = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.insetsPublishQueued = false
+            guard let pending = self.pendingInsets else { return }
+            self.pendingInsets = nil
+            let stillChanged =
+                abs(pending.top - self.toolPickerInsets.top) > 0.5
+                || abs(pending.leading - self.toolPickerInsets.leading) > 0.5
+                || abs(pending.bottom - self.toolPickerInsets.bottom) > 0.5
+                || abs(pending.trailing - self.toolPickerInsets.trailing) > 0.5
+            if stillChanged {
+                self.toolPickerInsets = pending
+            }
         }
     }
 
     private func scheduleInsetRefreshPasses() {
         insetRefreshWorkItems.forEach { $0.cancel() }
         insetRefreshWorkItems.removeAll()
-        for delay in [0.2, 0.6] as [TimeInterval] {
+        for delay in [0.25, 0.7] as [TimeInterval] {
             let work = DispatchWorkItem { [weak self] in
                 self?.refreshToolPickerInset()
             }
@@ -340,7 +372,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
 extension PencilCanvasController: PKCanvasViewDelegate {
     nonisolated func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         Task { @MainActor in
-            self.refreshHistoryState()
+            self.queueHistoryRefresh()
             self.persistDraftDebounced()
         }
     }
@@ -361,7 +393,9 @@ extension PencilCanvasController: PKToolPickerObserver {
 }
 
 struct PencilCanvasView: UIViewRepresentable {
-    @ObservedObject var controller: PencilCanvasController
+    /// Intentionally NOT `@ObservedObject` — observing inset/history publishes
+    /// re-entered `updateUIView` and made Draw crawl on device.
+    let controller: PencilCanvasController
     var isInteractionEnabled: Bool = true
 
     func makeUIView(context: Context) -> PKCanvasView {
@@ -369,12 +403,13 @@ struct PencilCanvasView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: PKCanvasView, context: Context) {
-        // Do not reinstall PKToolPicker or becomeFirstResponder here — that
-        // caused a device-only SwiftUI ↔ inset feedback freeze.
         uiView.isUserInteractionEnabled = isInteractionEnabled
         if context.coordinator.lastInteractionEnabled != isInteractionEnabled {
             context.coordinator.lastInteractionEnabled = isInteractionEnabled
-            controller.setToolPickerVisible(isInteractionEnabled)
+            // Defer visibility toggles out of the SwiftUI update pass.
+            DispatchQueue.main.async {
+                self.controller.setToolPickerVisible(isInteractionEnabled)
+            }
         }
     }
 

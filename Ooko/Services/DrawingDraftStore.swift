@@ -28,24 +28,22 @@ enum DrawingDraftStore {
 
     /// Serialize + write off the main thread so inking stays responsive.
     static func saveAsync(_ drawing: PKDrawing) {
-        let data: Data?
-        if drawing.strokes.isEmpty {
-            data = nil
-        } else {
-            data = drawing.dataRepresentation()
-        }
         let url = fileURL
+        let empty = drawing.strokes.isEmpty
+        // Copy drawing value, then serialize on the I/O queue (not main).
+        let drawingCopy = drawing
         ioQueue.async {
             do {
-                if let data {
-                    try FileManager.default.createDirectory(
-                        at: url.deletingLastPathComponent(),
-                        withIntermediateDirectories: true
-                    )
-                    try data.write(to: url, options: .atomic)
-                } else {
+                if empty {
                     try? FileManager.default.removeItem(at: url)
+                    return
                 }
+                let data = drawingCopy.dataRepresentation()
+                try FileManager.default.createDirectory(
+                    at: url.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                try data.write(to: url, options: .atomic)
             } catch {
                 assertionFailure("Unable to save draw draft: \(error)")
             }
