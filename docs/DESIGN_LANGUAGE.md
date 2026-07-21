@@ -123,8 +123,9 @@ Photos / Draw icons can change without rewriting the home layout.
 ## Camera, Photos, Draw (shipped behavior)
 
 - Private sandbox only — no Photos library, no network in MVP
-- Camera: Soft Reef coral shutter + foam toy chrome (not glass); focus, macro,
-  hardware shutter, fly-to-thumbnail
+- Camera: Soft Reef coral shutter + foam toy chrome (not glass); back chevron;
+  flashlight toggle; selfie flip (bottom trailing); focus; hardware shutter;
+  fly-to-thumbnail
 - Photos: image-first grid; Soft Reef foam toy chrome on detail / ⋯ (not glass);
   soft-delete Trash; 30-day purge
 - Draw: notepad stack under the pad; green check (top trailing) saves ink into

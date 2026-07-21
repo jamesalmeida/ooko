@@ -27,9 +27,9 @@ Mascot ownership: `Ooko/Components/Mascot.swift` + `Resources/ooko_idle.riv`
 `PKToolPicker`); drafts persist via `DrawingDraftStore`. Green check saves into
 `PhotoStore` and clears the page; red trash discards; two-finger tap undoes.
 Camera:
-`OokoCameraView`; `CameraController` owns the capture session,
-photo output, and `RotationCoordinator` while `CameraPreview` renders the live
-preview and registers `AVCaptureEventInteraction` for hardware shutter.
+`OokoCameraView`; `CameraController` owns the capture session, photo output,
+front/back flip, torch, and `RotationCoordinator` while `CameraPreview` renders
+the live preview and registers `AVCaptureEventInteraction` for hardware shutter.
 
 Each capture saves immediately through `PhotoStore`, freezes the full frame,
 shrinks into a white-framed card, then flies into the lower-left thumbnail.

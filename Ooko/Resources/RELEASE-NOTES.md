@@ -2,6 +2,10 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.20.1 — 2026-07-20
+
+- Camera: selfie flip, flashlight toggle, back chevron (macro removed)
+
 ## 2026.07.19.11 — 2026-07-19
 
 - Draw: green check + red trash (no corner swipe); two-finger tap to undo

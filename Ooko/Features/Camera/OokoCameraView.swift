@@ -123,16 +123,16 @@ struct OokoCameraView: View {
         VStack {
             HStack {
                 chromeButton(
-                    systemImage: "xmark",
-                    accessibilityLabel: "Close camera"
+                    systemImage: "chevron.left",
+                    accessibilityLabel: "Back"
                 ) {
                     dismiss()
                 }
 
                 Spacer().allowsHitTesting(false)
 
-                if camera.isMacroSupported {
-                    macroButton
+                if camera.isTorchAvailable {
+                    torchButton
                 } else {
                     Color.clear.frame(width: 54, height: 54 + OokoTheme.toyDepth)
                         .allowsHitTesting(false)
@@ -152,8 +152,7 @@ struct OokoCameraView: View {
 
                 Spacer().allowsHitTesting(false)
 
-                Color.clear.frame(width: thumbnailSize, height: thumbnailSize)
-                    .allowsHitTesting(false)
+                flipCameraButton
             }
             .padding(.horizontal, OokoTheme.screenMargin)
             .padding(.bottom, 18)
@@ -228,26 +227,52 @@ struct OokoCameraView: View {
         .accessibilityHint("Saves immediately, then flies into My Photos")
     }
 
-    private var macroButton: some View {
+    private var torchButton: some View {
         Button {
-            camera.toggleMacro()
+            camera.toggleTorch()
         } label: {
             ZStack {
                 SoftReefToyCircle(
-                    fill: camera.isMacroEnabled ? OokoTheme.coral : OokoTheme.foam,
-                    depth: camera.isMacroEnabled ? OokoTheme.coralDeep : OokoTheme.foamDeep
+                    fill: camera.isTorchOn ? OokoTheme.sun : OokoTheme.foam,
+                    depth: camera.isTorchOn ? OokoTheme.sunDeep : OokoTheme.foamDeep
                 )
 
-                Image(systemName: "magnifyingglass")
+                Image(systemName: camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill")
                     .font(.title3.bold())
                     .foregroundStyle(OokoTheme.reefInk)
                     .offset(y: -1)
             }
         }
         .buttonStyle(SoftReefPressStyle())
-        .accessibilityLabel(camera.isMacroEnabled ? "Turn off close-up" : "Close-up")
-        .accessibilityHint("Uses the close-up camera for tiny things")
-        .accessibilityAddTraits(camera.isMacroEnabled ? .isSelected : [])
+        .accessibilityLabel(camera.isTorchOn ? "Turn off flashlight" : "Turn on flashlight")
+        .accessibilityAddTraits(camera.isTorchOn ? .isSelected : [])
+    }
+
+    private var flipCameraButton: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            camera.flipCamera()
+        } label: {
+            ZStack {
+                SoftReefToyCircle(
+                    fill: OokoTheme.foam,
+                    depth: OokoTheme.foamDeep,
+                    diameter: thumbnailSize
+                )
+
+                Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
+                    .font(.title2.bold())
+                    .foregroundStyle(OokoTheme.reefInk)
+                    .offset(y: -1)
+            }
+            .frame(width: thumbnailSize, height: thumbnailSize + OokoTheme.toyDepth)
+        }
+        .buttonStyle(SoftReefPressStyle())
+        .disabled(camera.state != .ready || camera.isCapturing || isCaptureAnimating)
+        .opacity(camera.state == .ready && !isCaptureAnimating ? 1 : 0.55)
+        .accessibilityLabel(
+            camera.isFrontCamera ? "Switch to back camera" : "Switch to selfie camera"
+        )
     }
 
     private func chromeButton(
@@ -260,7 +285,7 @@ struct OokoCameraView: View {
                 SoftReefToyCircle(fill: OokoTheme.foam, depth: OokoTheme.foamDeep)
 
                 Image(systemName: systemImage)
-                    .font(.title3.bold())
+                    .font(systemImage == "chevron.left" ? .body.weight(.bold) : .title3.bold())
                     .foregroundStyle(OokoTheme.reefInk)
                     .offset(y: -1)
             }

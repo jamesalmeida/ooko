@@ -63,10 +63,9 @@ in-app gallery. No Photos APIs are involved.
 Preview and capture stay upright via `AVCaptureDevice.RotationCoordinator`.
 Hardware shutter (Camera Control and volume buttons) triggers capture through
 `AVCaptureEventInteraction` while the camera is open. Tap-to-focus sets focus
-and exposure at the tap point. A top-right magnifier toggles forced macro:
-locks the ultra-wide lens at ~1× framing so close subjects stay sharp (same
-idea as Camera’s macro control). Capture uses balanced quality prioritization
-so the shutter stays responsive.
+and exposure at the tap point. Top-right flashlight toggles the rear torch
+(hidden on selfie). Bottom-right flips front/back camera. Capture uses balanced
+quality prioritization so the shutter stays responsive.
 
 Simulator behavior is intentionally a clear unavailable-camera message. Real
 capture must be tested on a physical iPhone.

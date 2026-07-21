@@ -12,8 +12,9 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var state: State = .idle
     @Published private(set) var isCapturing = false
     @Published private(set) var captureRotationAngle: CGFloat = 90
-    @Published private(set) var isMacroEnabled = false
-    @Published private(set) var isMacroSupported = false
+    @Published private(set) var isFrontCamera = false
+    @Published private(set) var isTorchOn = false
+    @Published private(set) var isTorchAvailable = false
 
     let session = AVCaptureSession()
 
@@ -32,11 +33,8 @@ final class CameraController: NSObject, ObservableObject {
     private var rotationBoundDeviceID: String?
     private var subjectAreaObserver: NSObjectProtocol?
     private var currentInput: AVCaptureDeviceInput?
-    private var supportsVirtualMacro = false
-    private var macroSupported = false
-    private var macroEnabled = false
-    private var wideAngleDevice: AVCaptureDevice?
-    private var ultraWideDevice: AVCaptureDevice?
+    private var cameraPosition: AVCaptureDevice.Position = .back
+    private var torchOn = false
 
     func start() {
         updateState(.configuring)
@@ -64,6 +62,7 @@ final class CameraController: NSObject, ObservableObject {
     func stop() {
         sessionQueue.async { [weak self] in
             guard let self, self.session.isRunning else { return }
+            self.setTorchEnabledLocked(false)
             self.session.stopRunning()
         }
     }
@@ -72,38 +71,66 @@ final class CameraController: NSObject, ObservableObject {
     func attachPreviewLayer(_ previewLayer: AVCaptureVideoPreviewLayer) {
         self.previewLayer = previewLayer
         installRotationCoordinatorIfPossible()
+        applyPreviewMirroring()
     }
 
-    func setMacroEnabled(_ enabled: Bool) {
+    func toggleTorch() {
+        setTorchEnabled(!isTorchOn)
+    }
+
+    func setTorchEnabled(_ enabled: Bool) {
+        sessionQueue.async { [weak self] in
+            self?.setTorchEnabledLocked(enabled)
+        }
+    }
+
+    func flipCamera() {
         sessionQueue.async { [weak self] in
             guard let self else { return }
-            guard self.macroSupported else { return }
-            guard enabled != self.macroEnabled else { return }
-
+            let next: AVCaptureDevice.Position = self.cameraPosition == .back ? .front : .back
             do {
-                if self.supportsVirtualMacro {
-                    try self.applyVirtualMacro(enabled)
-                } else {
-                    try self.applyUltraWideMacro(enabled)
-                }
-
-                self.macroEnabled = enabled
-                DispatchQueue.main.async {
-                    self.isMacroEnabled = enabled
-                }
+                try self.switchToCamera(position: next)
             } catch {
-                // Macro toggle is best-effort.
+                // Flip is best-effort.
             }
         }
     }
 
-    func toggleMacro() {
-        setMacroEnabled(!isMacroEnabled)
+    private func setTorchEnabledLocked(_ enabled: Bool) {
+        guard let device = videoDevice else { return }
+        guard device.hasTorch, device.isTorchAvailable else {
+            torchOn = false
+            publishTorchState(on: false, available: false)
+            return
+        }
+
+        do {
+            try device.lockForConfiguration()
+            if enabled {
+                try device.setTorchModeOn(level: AVCaptureDevice.maxAvailableTorchLevel)
+            } else if device.torchMode != .off {
+                device.torchMode = .off
+            }
+            device.unlockForConfiguration()
+            torchOn = enabled
+            publishTorchState(on: enabled, available: true)
+        } catch {
+            torchOn = false
+            publishTorchState(on: false, available: device.hasTorch && device.isTorchAvailable)
+        }
+    }
+
+    private func publishTorchState(on: Bool, available: Bool) {
+        DispatchQueue.main.async { [weak self] in
+            self?.isTorchOn = on
+            self?.isTorchAvailable = available
+        }
     }
 
     private func installRotationCoordinatorOnMain() {
         DispatchQueue.main.async { [weak self] in
             self?.installRotationCoordinatorIfPossible()
+            self?.applyPreviewMirroring()
         }
     }
 
@@ -149,6 +176,15 @@ final class CameraController: NSObject, ObservableObject {
 
         rotationObservations = [previewObservation, captureObservation]
         captureRotationAngle = coordinator.videoRotationAngleForHorizonLevelCapture
+    }
+
+    private func applyPreviewMirroring() {
+        assert(Thread.isMainThread)
+        guard let connection = previewLayer?.connection else { return }
+        if connection.isVideoMirroringSupported {
+            connection.automaticallyAdjustsVideoMirroring = false
+            connection.isVideoMirrored = isFrontCamera
+        }
     }
 
     func focus(at devicePoint: CGPoint) {
@@ -206,24 +242,8 @@ final class CameraController: NSObject, ObservableObject {
 
         session.sessionPreset = .photo
 
-        let camera = try Self.preferredBackCamera()
-        wideAngleDevice = AVCaptureDevice.default(
-            .builtInWideAngleCamera,
-            for: .video,
-            position: .back
-        )
-        ultraWideDevice = AVCaptureDevice.default(
-            .builtInUltraWideCamera,
-            for: .video,
-            position: .back
-        )
-
-        supportsVirtualMacro =
-            camera.deviceType == .builtInDualWideCamera
-            || camera.deviceType == .builtInTripleCamera
-        macroSupported = supportsVirtualMacro || ultraWideDevice != nil
-        macroEnabled = false
-
+        let camera = try Self.camera(for: .back)
+        cameraPosition = .back
         try configureDeviceDefaults(camera)
 
         let input = try AVCaptureDeviceInput(device: camera)
@@ -235,10 +255,6 @@ final class CameraController: NSObject, ObservableObject {
         videoDevice = camera
         observeSubjectAreaChanges(for: camera)
 
-        if supportsVirtualMacro {
-            try applyVirtualMacro(false, on: camera)
-        }
-
         guard session.canAddOutput(photoOutput) else {
             throw CameraError.cannotAddOutput
         }
@@ -246,14 +262,66 @@ final class CameraController: NSObject, ObservableObject {
         photoOutput.maxPhotoQualityPrioritization = .balanced
         isConfigured = true
 
-        let supported = macroSupported
+        let torchAvailable = camera.hasTorch && camera.isTorchAvailable
         DispatchQueue.main.async { [weak self] in
-            self?.isMacroSupported = supported
-            self?.isMacroEnabled = false
+            self?.isFrontCamera = false
+            self?.isTorchOn = false
+            self?.isTorchAvailable = torchAvailable
         }
     }
 
-    private static func preferredBackCamera() throws -> AVCaptureDevice {
+    private func switchToCamera(position: AVCaptureDevice.Position) throws {
+        guard position != cameraPosition else { return }
+
+        setTorchEnabledLocked(false)
+
+        let camera = try Self.camera(for: position)
+
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+
+        if let currentInput {
+            session.removeInput(currentInput)
+        }
+
+        try configureDeviceDefaults(camera)
+        let input = try AVCaptureDeviceInput(device: camera)
+        guard session.canAddInput(input) else {
+            throw CameraError.cannotAddInput
+        }
+        session.addInput(input)
+        currentInput = input
+        videoDevice = camera
+        cameraPosition = position
+        observeSubjectAreaChanges(for: camera)
+
+        // Force RotationCoordinator to rebind to the new device.
+        rotationBoundDeviceID = nil
+
+        let torchAvailable = camera.hasTorch && camera.isTorchAvailable
+        let front = position == .front
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.isFrontCamera = front
+            self.isTorchOn = false
+            self.isTorchAvailable = torchAvailable
+            self.installRotationCoordinatorIfPossible()
+            self.applyPreviewMirroring()
+        }
+    }
+
+    private static func camera(for position: AVCaptureDevice.Position) throws -> AVCaptureDevice {
+        if position == .front {
+            if let front = AVCaptureDevice.default(
+                .builtInWideAngleCamera,
+                for: .video,
+                position: .front
+            ) {
+                return front
+            }
+            throw CameraError.cameraUnavailable
+        }
+
         if let triple = AVCaptureDevice.default(
             .builtInTripleCamera,
             for: .video,
@@ -288,75 +356,6 @@ final class CameraController: NSObject, ObservableObject {
         }
         camera.isSubjectAreaChangeMonitoringEnabled = true
         camera.unlockForConfiguration()
-    }
-
-    private func applyVirtualMacro(_ enabled: Bool, on device: AVCaptureDevice? = nil) throws {
-        guard let device = device ?? videoDevice else { return }
-
-        let wideZoom = Self.wideAngleZoomFactor(for: device)
-
-        try device.lockForConfiguration()
-        defer { device.unlockForConfiguration() }
-
-        if enabled {
-            // Apple's macro-control pattern: engage the ultra-wide lens, lock onto
-            // it, then restore ~1× framing so close subjects can focus without the
-            // preview jumping to a 0.5× fisheye view.
-            device.videoZoomFactor = device.minAvailableVideoZoomFactor
-            if device.activePrimaryConstituentDeviceSwitchingBehavior != .unsupported {
-                device.setPrimaryConstituentDeviceSwitchingBehavior(
-                    .locked,
-                    restrictedSwitchingBehaviorConditions: []
-                )
-            }
-            device.videoZoomFactor = wideZoom
-        } else {
-            if device.activePrimaryConstituentDeviceSwitchingBehavior != .unsupported {
-                device.setPrimaryConstituentDeviceSwitchingBehavior(
-                    .auto,
-                    restrictedSwitchingBehaviorConditions: []
-                )
-            }
-            device.videoZoomFactor = wideZoom
-        }
-    }
-
-    /// Zoom factor for the virtual device's wide-angle (≈1×) constituent.
-    private static func wideAngleZoomFactor(for device: AVCaptureDevice) -> CGFloat {
-        let wideZoom = device.virtualDeviceSwitchOverVideoZoomFactors.first
-            .map { CGFloat(truncating: $0) }
-            ?? max(1.0, device.minAvailableVideoZoomFactor)
-        return min(
-            max(wideZoom, device.minAvailableVideoZoomFactor),
-            device.maxAvailableVideoZoomFactor
-        )
-    }
-
-    private func applyUltraWideMacro(_ enabled: Bool) throws {
-        let target = enabled ? ultraWideDevice : (wideAngleDevice ?? videoDevice)
-        guard let target else { return }
-        guard target.uniqueID != videoDevice?.uniqueID else { return }
-
-        session.beginConfiguration()
-        defer { session.commitConfiguration() }
-
-        if let currentInput {
-            session.removeInput(currentInput)
-        }
-
-        try configureDeviceDefaults(target)
-        let input = try AVCaptureDeviceInput(device: target)
-        guard session.canAddInput(input) else {
-            throw CameraError.cannotAddInput
-        }
-        session.addInput(input)
-        currentInput = input
-        videoDevice = target
-        observeSubjectAreaChanges(for: target)
-
-        // Force RotationCoordinator to rebind to the new device.
-        rotationBoundDeviceID = nil
-        installRotationCoordinatorOnMain()
     }
 
     private func observeSubjectAreaChanges(for device: AVCaptureDevice) {
