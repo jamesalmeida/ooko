@@ -2,6 +2,10 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.22.1 — 2026-07-22
+
+- New Icon Composer app icon (Liquid Glass)
+
 ## 2026.07.20.1 — 2026-07-20
 
 - Camera: selfie flip, flashlight toggle, back chevron (macro removed)
