@@ -9,7 +9,12 @@ final class GeminiLivePCMPlayer {
     private var format: AVAudioFormat?
     private var isStarted = false
     private var pendingBuffers = 0
+    private var framesQueued: Int64 = 0
+    private var framesPlayed: Int64 = 0
+
     var onPlaybackIdle: (() -> Void)?
+    /// 0…1 estimate of how much queued audio has finished playing.
+    var onPlaybackProgress: ((Double) -> Void)?
 
     func prepare() throws {
         if format == nil {
@@ -57,24 +62,33 @@ final class GeminiLivePCMPlayer {
             }
         }
 
+        framesQueued += Int64(frameCount)
         pendingBuffers += 1
         if !player.isPlaying {
             player.play()
         }
+        let framesInBuffer = Int64(frameCount)
         player.scheduleBuffer(buffer) { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
+                self.framesPlayed += framesInBuffer
                 self.pendingBuffers = max(0, self.pendingBuffers - 1)
+                self.emitProgress()
                 if self.pendingBuffers == 0 {
+                    self.onPlaybackProgress?(1)
                     self.onPlaybackIdle?()
                 }
             }
         }
+        emitProgress()
     }
 
     func stop() {
         player.stop()
         pendingBuffers = 0
+        framesQueued = 0
+        framesPlayed = 0
+        onPlaybackProgress?(0)
     }
 
     func teardown() {
@@ -86,6 +100,15 @@ final class GeminiLivePCMPlayer {
     }
 
     var isBusy: Bool { pendingBuffers > 0 || player.isPlaying }
+
+    private func emitProgress() {
+        guard framesQueued > 0 else {
+            onPlaybackProgress?(0)
+            return
+        }
+        let progress = min(1, Double(framesPlayed) / Double(framesQueued))
+        onPlaybackProgress?(progress)
+    }
 
     private func configureSession() throws {
         let session = AVAudioSession.sharedInstance()

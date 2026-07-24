@@ -51,7 +51,7 @@ enum KidProfile {
     }
 }
 
-/// Talk: hold-to-talk (on-device) and toggle-mic (Gemini Live) for A/B testing.
+/// Talk hold-to-talk — routes to Apple Intelligence or Gemini Live per Settings.
 @MainActor
 @Observable
 final class TalkSessionController {
@@ -64,23 +64,18 @@ final class TalkSessionController {
     }
 
     private(set) var phase: Phase = .idle
-    private(set) var statusMessage = "Hold or tap a mic to talk"
+    private(set) var statusMessage = "Hold to talk"
     private(set) var heardText = ""
     private(set) var replyText = ""
+    /// 0…1 karaoke progress through `replyText` while Ooko is speaking.
+    private(set) var spokenProgress: Double = 0
     private(set) var modelReady = false
     private(set) var modelStatus = "Checking Apple Intelligence…"
     private(set) var speechReady = false
     private(set) var geminiReady = false
-    /// Mic stays on across turns until the kid taps again (toggle mode).
-    private(set) var micArmed = false
-    /// Which control is driving the current listen session.
-    private(set) var inputMode: InputMode = .none
-
-    enum InputMode: Equatable {
-        case none
-        case hold
-        case toggle
-    }
+    private(set) var selectedModel: TalkModelSettings.Model = TalkModelSettings.selected
+    /// True while the hold gesture is active.
+    private(set) var isHolding = false
 
     private let capture = TalkSpeechCapture()
     private let speaker = TalkReplySpeaker()
@@ -90,17 +85,22 @@ final class TalkSessionController {
     private var session: LanguageModelSession?
     private var workTask: Task<Void, Never>?
     private var prepareTask: Task<Void, Never>?
-    private var pauseTask: Task<Void, Never>?
-    private var heardSpeechInUtterance = false
     private var liveOutputBuffer = ""
 
+    var canDemo: Bool {
+        switch selectedModel {
+        case .appleIntelligence: modelReady
+        case .geminiLive: geminiReady
+        }
+    }
+
     func prepare() {
+        selectedModel = TalkModelSettings.selected
         refreshModelAvailability()
         geminiReady = Secrets.hasGeminiAPIKey
-        // Drop any warm Live socket so the next connect picks up prompt edits.
         liveSession.disconnect()
         session = nil
-        if modelReady {
+        if selectedModel == .appleIntelligence, modelReady {
             session = LanguageModelSession(instructions: KidProfile.makeTalkInstructions())
             session?.prewarm()
         }
@@ -116,21 +116,24 @@ final class TalkSessionController {
                 capture.onLiveTextChange = { [weak self] text in
                     self?.handleTranscriptChange(text)
                 }
-                capture.onSpeechDetectedChange = { [weak self] speaking in
-                    self?.handleSpeechDetected(speaking)
-                }
-                // Hold path: SpeechAnalyzer. Toggle path: Gemini Live mic (prepared lazily / here).
-                async let speechPrep: Void = capture.prepare()
-                if geminiReady {
-                    async let livePrep: Void = liveMic.prepare()
-                    try await speechPrep
-                    try await livePrep
+
+                switch selectedModel {
+                case .appleIntelligence:
+                    try await capture.prepare()
+                    speechReady = true
+                case .geminiLive:
+                    guard geminiReady else {
+                        speechReady = false
+                        phase = .idle
+                        statusMessage = "Add GEMINI_API_KEY to .env.local, then rebuild."
+                        return
+                    }
+                    try await liveMic.prepare()
                     try livePlayer.prepare()
-                } else {
-                    try await speechPrep
+                    speechReady = true
                 }
+
                 guard !Task.isCancelled else { return }
-                speechReady = true
                 phase = .idle
                 statusMessage = idleStatusMessage()
             } catch let failure as TalkSpeechCapture.Failure {
@@ -138,8 +141,7 @@ final class TalkSessionController {
                 phase = .idle
                 statusMessage = Self.message(for: failure)
             } catch let failure as GeminiLiveMicCapture.Failure {
-                // Hold can still work without Live mic.
-                speechReady = capture.isPrepared
+                speechReady = false
                 phase = .idle
                 statusMessage = Self.message(for: failure)
             } catch {
@@ -155,16 +157,13 @@ final class TalkSessionController {
         prepareTask = nil
         workTask?.cancel()
         workTask = nil
-        pauseTask?.cancel()
-        pauseTask = nil
         speaker.stop()
         livePlayer.teardown()
         liveMic.teardown()
         liveSession.disconnect()
-        micArmed = false
-        inputMode = .none
-        heardSpeechInUtterance = false
+        isHolding = false
         liveOutputBuffer = ""
+        spokenProgress = 0
         Task {
             await capture.teardown()
         }
@@ -172,25 +171,23 @@ final class TalkSessionController {
         phase = .idle
         heardText = ""
         replyText = ""
-        statusMessage = "Hold or tap a mic to talk"
+        statusMessage = "Hold to talk"
     }
 
-    // MARK: - Hold to talk (on-device)
+    // MARK: - Hold to talk
 
     func beginHold() {
-        // Don’t fight the toggle mic.
-        if micArmed { turnMicOff() }
         guard phase == .idle || phase == .speaking || phase == .preparing else { return }
 
         speaker.stop()
         livePlayer.stop()
         workTask?.cancel()
-        pauseTask?.cancel()
         replyText = ""
         heardText = ""
-        heardSpeechInUtterance = false
-        inputMode = .hold
-        micArmed = false
+        liveOutputBuffer = ""
+        spokenProgress = 0
+        isHolding = true
+        selectedModel = TalkModelSettings.selected
 
         if speechReady {
             startHoldListening()
@@ -203,19 +200,38 @@ final class TalkSessionController {
             if let prepareTask {
                 _ = await prepareTask.result
             }
-            guard !Task.isCancelled, inputMode == .hold else { return }
+            guard !Task.isCancelled, isHolding else { return }
             do {
-                if !speechReady {
-                    try await capture.prepare()
+                switch selectedModel {
+                case .appleIntelligence:
+                    if !capture.isPrepared {
+                        try await capture.prepare()
+                    }
+                    speechReady = true
+                case .geminiLive:
+                    guard geminiReady else {
+                        isHolding = false
+                        phase = .idle
+                        statusMessage = "Gemini isn’t configured."
+                        return
+                    }
+                    if !liveMic.isPrepared {
+                        try await liveMic.prepare()
+                    }
+                    try livePlayer.prepare()
                     speechReady = true
                 }
                 startHoldListening()
             } catch let failure as TalkSpeechCapture.Failure {
-                inputMode = .none
+                isHolding = false
+                phase = .idle
+                statusMessage = Self.message(for: failure)
+            } catch let failure as GeminiLiveMicCapture.Failure {
+                isHolding = false
                 phase = .idle
                 statusMessage = Self.message(for: failure)
             } catch {
-                inputMode = .none
+                isHolding = false
                 phase = .idle
                 statusMessage = "Ooko couldn’t hear just now. Try again."
             }
@@ -223,30 +239,115 @@ final class TalkSessionController {
     }
 
     func endHold() {
-        guard inputMode == .hold else { return }
+        guard isHolding else { return }
+        isHolding = false
+
         guard phase == .listening else {
             if phase == .preparing {
                 workTask?.cancel()
                 workTask = nil
-                inputMode = .none
                 phase = .idle
                 statusMessage = speechReady ? idleStatusMessage() : "Getting ready…"
             }
             return
         }
 
-        pauseTask?.cancel()
-        pauseTask = nil
         phase = .thinking
         statusMessage = "Ooko is thinking…"
-        heardText = capture.liveText
 
+        switch selectedModel {
+        case .appleIntelligence:
+            endHoldApple()
+        case .geminiLive:
+            endHoldGemini()
+        }
+    }
+
+    /// No-mic path — exercises reply path (useful on Simulator).
+    func sendDemoHello() {
+        guard phase == .idle || phase == .speaking else { return }
+        selectedModel = TalkModelSettings.selected
+        speaker.stop()
+        livePlayer.stop()
+        liveMic.stopStreaming()
+        let name = KidProfile.name
+        heardText = name.isEmpty ? "Hi Ooko!" : "Hi Ooko, it's \(name)!"
+        replyText = ""
+        liveOutputBuffer = ""
+        spokenProgress = 0
+        phase = .thinking
+        statusMessage = "Ooko is thinking…"
+        workTask?.cancel()
+        workTask = Task {
+            if capture.isListening {
+                _ = await capture.stopListening()
+            }
+            switch selectedModel {
+            case .appleIntelligence:
+                await respondOnDevice(to: heardText)
+            case .geminiLive:
+                do {
+                    try await ensureLiveConnected()
+                    liveSession.sendText(heardText)
+                } catch {
+                    phase = .idle
+                    statusMessage = Self.message(forLive: error)
+                }
+            }
+        }
+    }
+
+    // MARK: - Hold helpers
+
+    private func startHoldListening() {
+        guard isHolding else { return }
+        switch selectedModel {
+        case .appleIntelligence:
+            do {
+                try capture.startListening()
+                phase = .listening
+                statusMessage = "Listening… keep holding"
+            } catch let failure as TalkSpeechCapture.Failure {
+                isHolding = false
+                phase = .idle
+                statusMessage = Self.message(for: failure)
+            } catch {
+                isHolding = false
+                phase = .idle
+                statusMessage = "Ooko couldn’t hear just now. Try again."
+            }
+        case .geminiLive:
+            workTask = Task {
+                do {
+                    try await ensureLiveConnected()
+                    guard !Task.isCancelled, isHolding else { return }
+                    liveMic.onPCMChunk = { [weak self] data in
+                        Task { @MainActor in
+                            guard let self, self.isHolding, self.phase == .listening else { return }
+                            self.liveSession.sendAudioPCM(data)
+                        }
+                    }
+                    try liveMic.startStreaming()
+                    phase = .listening
+                    statusMessage = "Listening… keep holding"
+                } catch let failure as GeminiLiveMicCapture.Failure {
+                    isHolding = false
+                    phase = .idle
+                    statusMessage = Self.message(for: failure)
+                } catch {
+                    isHolding = false
+                    phase = .idle
+                    statusMessage = Self.message(forLive: error)
+                }
+            }
+        }
+    }
+
+    private func endHoldApple() {
+        heardText = capture.liveText
         workTask = Task {
             let transcript = await capture.stopListening()
             heardText = transcript
-            inputMode = .none
-            heardSpeechInUtterance = false
-
             guard !Task.isCancelled else { return }
 
             let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -256,148 +357,19 @@ final class TalkSessionController {
                 return
             }
 
-            await respondOnDevice(to: trimmed, resumeListeningIfArmed: false)
+            await respondOnDevice(to: trimmed)
         }
     }
 
-    // MARK: - Toggle mic (Gemini Live)
-
-    /// Tap mic: on stays on until tapped off; Gemini VAD ends each utterance.
-    func toggleMic() {
-        if micArmed || inputMode == .toggle {
-            turnMicOff()
-        } else {
-            turnMicOn()
-        }
-    }
-
-    /// No-mic path — exercises reply path (useful on Simulator).
-    func sendDemoHello() {
-        guard phase == .idle || phase == .speaking || phase == .listening else { return }
-        speaker.stop()
-        livePlayer.stop()
-        pauseTask?.cancel()
-        let wasArmed = micArmed
-        let name = KidProfile.name
-        heardText = name.isEmpty ? "Hi Ooko!" : "Hi Ooko, it's \(name)!"
-        replyText = ""
-        phase = .thinking
-        statusMessage = "Ooko is thinking…"
-        workTask?.cancel()
-        workTask = Task {
-            if capture.isListening {
-                _ = await capture.stopListening()
-            }
-            if geminiReady {
-                do {
-                    try await ensureLiveConnected()
-                    liveSession.sendText(heardText)
-                    phase = .listening
-                    statusMessage = wasArmed
-                        ? "Listening… pause when you’re done"
-                        : "Ooko is thinking…"
-                    if !wasArmed {
-                        // One-shot demo: keep connection briefly for the reply.
-                        micArmed = false
-                        inputMode = .none
-                    }
-                } catch {
-                    phase = .idle
-                    statusMessage = Self.message(forLive: error)
-                }
-            } else {
-                await respondOnDevice(to: heardText, resumeListeningIfArmed: wasArmed)
-            }
-        }
-    }
-
-    private func startHoldListening() {
-        do {
-            try capture.startListening()
-            heardSpeechInUtterance = false
-            phase = .listening
-            statusMessage = "Listening… keep holding"
-        } catch let failure as TalkSpeechCapture.Failure {
-            inputMode = .none
-            phase = .idle
-            statusMessage = Self.message(for: failure)
-        } catch {
-            inputMode = .none
-            phase = .idle
-            statusMessage = "Ooko couldn’t hear just now. Try again."
-        }
-    }
-
-    private func turnMicOn() {
-        guard phase == .idle || phase == .speaking || phase == .preparing else { return }
-
-        guard geminiReady else {
-            statusMessage = "Add GEMINI_API_KEY to .env.local, then run scripts/sync-secrets.sh."
-            return
-        }
-
-        speaker.stop()
-        livePlayer.stop()
-        workTask?.cancel()
-        pauseTask?.cancel()
-        replyText = ""
-        heardText = ""
-        liveOutputBuffer = ""
-        heardSpeechInUtterance = false
-        inputMode = .toggle
-        micArmed = true
-
-        phase = .preparing
-        statusMessage = "Connecting to Ooko…"
-        workTask = Task {
-            if let prepareTask {
-                _ = await prepareTask.result
-            }
-            guard !Task.isCancelled, micArmed else { return }
-            do {
-                if !liveMic.isPrepared {
-                    try await liveMic.prepare()
-                }
-                try livePlayer.prepare()
-                try await ensureLiveConnected()
-                try beginLiveListening()
-            } catch let failure as GeminiLiveMicCapture.Failure {
-                micArmed = false
-                inputMode = .none
-                phase = .idle
-                statusMessage = Self.message(for: failure)
-            } catch {
-                micArmed = false
-                inputMode = .none
-                phase = .idle
-                statusMessage = Self.message(forLive: error)
-            }
-        }
-    }
-
-    private func turnMicOff() {
-        micArmed = false
-        inputMode = .none
-        pauseTask?.cancel()
-        pauseTask = nil
-        workTask?.cancel()
-        workTask = nil
-        speaker.stop()
-        livePlayer.stop()
-        heardSpeechInUtterance = false
-        liveOutputBuffer = ""
-
+    private func endHoldGemini() {
+        // Mic off first so Ooko can’t hear his own reply.
         liveMic.stopStreaming()
+        liveMic.onPCMChunk = nil
         liveSession.signalAudioStreamEnd()
-        // Keep the Live socket warm for a quick re-arm; disconnect on Talk exit.
-        Task {
-            if capture.isListening {
-                _ = await capture.stopListening()
-            }
+        // If we already have a transcript, show it; otherwise wait for Live input transcription.
+        if heardText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            statusMessage = "Ooko is thinking…"
         }
-
-        phase = .idle
-        statusMessage = idleStatusMessage()
     }
 
     private func ensureLiveConnected() async throws {
@@ -405,62 +377,44 @@ final class TalkSessionController {
         try await liveSession.connect(systemInstruction: KidProfile.makeTalkInstructions())
     }
 
-    private func beginLiveListening() throws {
-        guard micArmed, inputMode == .toggle else { return }
-        liveMic.onPCMChunk = { [weak self] data in
-            // Tap thread → hop to main for WS send bookkeeping.
-            Task { @MainActor in
-                self?.liveSession.sendAudioPCM(data)
-            }
-        }
-        try liveMic.startStreaming()
-        phase = .listening
-        statusMessage = "Listening… pause when you’re done"
-    }
-
     private func wireLiveCallbacks() {
         liveSession.onInputTranscript = { [weak self] text in
-            guard let self, self.inputMode == .toggle else { return }
-            self.heardText = text
-            if self.phase == .listening || self.phase == .thinking {
-                self.phase = .thinking
-                self.statusMessage = "Ooko is thinking…"
-            }
+            guard let self, self.selectedModel == .geminiLive else { return }
+            self.appendInputTranscript(text)
         }
         liveSession.onOutputTranscript = { [weak self] text in
-            guard let self else { return }
-            if self.liveOutputBuffer.isEmpty {
-                self.liveOutputBuffer = text
-            } else if text.count >= self.liveOutputBuffer.count, text.hasPrefix(self.liveOutputBuffer) {
-                self.liveOutputBuffer = text
-            } else {
-                self.liveOutputBuffer += text
-            }
-            self.replyText = self.liveOutputBuffer
+            self?.appendOutputTranscript(text)
         }
         liveSession.onModelTurnStarted = { [weak self] in
             guard let self else { return }
-            self.liveOutputBuffer = ""
+            // Never stream mic while the model is talking.
+            self.liveMic.stopStreaming()
+            self.liveMic.onPCMChunk = nil
+            self.isHolding = false
+            // Keep accumulating reply text — do not clear mid-turn.
+            if self.phase != .speaking {
+                self.spokenProgress = 0
+            }
             self.phase = .speaking
-            self.statusMessage = self.micArmed
-                ? "Ooko is talking… mic still on"
-                : "Ooko is talking…"
+            self.statusMessage = "Ooko is talking…"
         }
         liveSession.onAudioPCM = { [weak self] data in
-            self?.livePlayer.enqueuePCM(data)
+            guard let self else { return }
+            self.liveMic.stopStreaming()
+            self.livePlayer.enqueuePCM(data)
         }
         liveSession.onInterrupted = { [weak self] in
             guard let self else { return }
             self.livePlayer.stop()
-            self.liveOutputBuffer = ""
-            if self.micArmed {
-                self.phase = .listening
-                self.statusMessage = "Listening… pause when you’re done"
+            // Keep caption text so the kid can still read what was said.
+            if self.phase == .speaking {
+                self.spokenProgress = 1
+                self.phase = .idle
+                self.statusMessage = self.idleStatusMessage()
             }
         }
         liveSession.onTurnComplete = { [weak self] in
             guard let self else { return }
-            // Prefer waiting until audio drains when still playing.
             if self.livePlayer.isBusy {
                 self.livePlayer.onPlaybackIdle = { [weak self] in
                     self?.finishLiveModelTurn()
@@ -471,16 +425,56 @@ final class TalkSessionController {
         }
         liveSession.onError = { [weak self] message in
             guard let self else { return }
-            if self.micArmed {
-                self.statusMessage = message
-                self.phase = .listening
-            } else {
-                self.phase = .idle
-                self.statusMessage = message
-            }
+            self.liveMic.stopStreaming()
+            self.isHolding = false
+            self.phase = .idle
+            self.statusMessage = message
+        }
+        livePlayer.onPlaybackProgress = { [weak self] progress in
+            self?.spokenProgress = progress
         }
         livePlayer.onPlaybackIdle = { [weak self] in
             self?.finishLiveModelTurn()
+        }
+    }
+
+    /// Merge Gemini transcript chunks (cumulative snapshots or word deltas).
+    private func appendOutputTranscript(_ text: String) {
+        let piece = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !piece.isEmpty else { return }
+
+        if liveOutputBuffer.isEmpty {
+            liveOutputBuffer = piece
+        } else if piece == liveOutputBuffer {
+            return
+        } else if piece.hasPrefix(liveOutputBuffer) {
+            // Growing cumulative transcript.
+            liveOutputBuffer = piece
+        } else if liveOutputBuffer.hasPrefix(piece) {
+            // Stale shorter snapshot.
+            return
+        } else if liveOutputBuffer.hasSuffix(piece) {
+            return
+        } else {
+            // Word / phrase delta.
+            let needsSpace = !(liveOutputBuffer.last?.isWhitespace ?? true)
+                && !(piece.first?.isWhitespace ?? true)
+            liveOutputBuffer += (needsSpace ? " " : "") + piece
+        }
+        replyText = liveOutputBuffer
+    }
+
+    private func appendInputTranscript(_ text: String) {
+        let piece = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !piece.isEmpty else { return }
+        if heardText.isEmpty || piece.hasPrefix(heardText) {
+            heardText = piece
+        } else if heardText.hasPrefix(piece) {
+            return
+        } else if !heardText.hasSuffix(piece) {
+            let needsSpace = !(heardText.last?.isWhitespace ?? true)
+                && !(piece.first?.isWhitespace ?? true)
+            heardText += (needsSpace ? " " : "") + piece
         }
     }
 
@@ -489,41 +483,21 @@ final class TalkSessionController {
             self?.finishLiveModelTurn()
         }
         guard phase == .speaking || phase == .thinking else { return }
-        if micArmed, inputMode == .toggle {
-            phase = .listening
-            statusMessage = "Listening… pause when you’re done"
-        } else {
-            phase = .idle
-            inputMode = .none
-            statusMessage = idleStatusMessage()
-        }
-    }
-
-    // MARK: - On-device pause commit (unused for Gemini toggle; kept for hold)
-
-    private func handleSpeechDetected(_ speaking: Bool) {
-        guard inputMode == .hold else { return }
-        if speaking {
-            heardSpeechInUtterance = true
-        }
+        spokenProgress = 1
+        phase = .idle
+        statusMessage = idleStatusMessage()
     }
 
     private func handleTranscriptChange(_ text: String) {
-        guard phase == .listening, inputMode == .hold else { return }
+        guard phase == .listening, selectedModel == .appleIntelligence else { return }
         heardText = text
     }
 
-    private func respondOnDevice(to transcript: String, resumeListeningIfArmed: Bool) async {
+    private func respondOnDevice(to transcript: String) async {
         refreshModelAvailability()
         guard modelReady else {
-            if resumeListeningIfArmed, micArmed {
-                statusMessage = modelStatus
-                // Toggle no longer uses on-device; leave idle messaging.
-                phase = .idle
-            } else {
-                phase = .idle
-                statusMessage = modelStatus
-            }
+            phase = .idle
+            statusMessage = modelStatus
             return
         }
 
@@ -544,31 +518,35 @@ final class TalkSessionController {
             }
 
             replyText = reply
+            spokenProgress = 0
             phase = .speaking
             statusMessage = "Ooko is talking…"
+            let replyLength = max(1, (reply as NSString).length)
+            speaker.onSpeakUpTo = { [weak self] end in
+                guard let self else { return }
+                self.spokenProgress = min(1, Double(end) / Double(replyLength))
+            }
             speaker.speak(reply) { [weak self] in
                 guard let self else { return }
                 guard self.phase == .speaking else { return }
+                self.spokenProgress = 1
                 self.phase = .idle
-                self.inputMode = .none
                 self.statusMessage = self.idleStatusMessage()
             }
         } catch {
             phase = .idle
-            inputMode = .none
             statusMessage = Self.message(forGeneration: error)
         }
     }
 
     private func idleStatusMessage() -> String {
-        if geminiReady && modelReady {
-            "Hold = on-device · Toggle = Gemini Live"
-        } else if geminiReady {
-            "Tap the purple mic to talk with Ooko"
-        } else if modelReady {
-            "Hold to talk (on-device) · Toggle needs GEMINI_API_KEY"
-        } else {
-            modelStatus
+        switch selectedModel {
+        case .appleIntelligence:
+            if modelReady { return "Hold to talk" }
+            return modelStatus
+        case .geminiLive:
+            if geminiReady { return "Hold to talk" }
+            return "Gemini isn’t configured"
         }
     }
 

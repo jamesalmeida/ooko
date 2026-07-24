@@ -9,6 +9,10 @@ import Foundation
 final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
     private var onFinished: (() -> Void)?
+    private var utteranceLength = 0
+
+    /// Character end index (UTF-16) of speech that has started — for captions.
+    var onSpeakUpTo: ((Int) -> Void)?
 
     override init() {
         super.init()
@@ -29,6 +33,7 @@ final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
         }
 
         self.onFinished = onFinished
+        utteranceLength = (trimmed as NSString).length
 
         let utterance = AVSpeechUtterance(string: trimmed)
         utterance.voice = TalkVoiceSettings.resolvedVoice()
@@ -44,6 +49,18 @@ final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
             synthesizer.stopSpeaking(at: .immediate)
         }
         onFinished = nil
+        utteranceLength = 0
+    }
+
+    nonisolated func speechSynthesizer(
+        _ synthesizer: AVSpeechSynthesizer,
+        willSpeakRangeOfSpeechString characterRange: NSRange,
+        utterance: AVSpeechUtterance
+    ) {
+        let end = characterRange.location + characterRange.length
+        Task { @MainActor in
+            self.onSpeakUpTo?(end)
+        }
     }
 
     nonisolated func speechSynthesizer(
@@ -51,6 +68,7 @@ final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
         didFinish utterance: AVSpeechUtterance
     ) {
         Task { @MainActor in
+            self.onSpeakUpTo?(self.utteranceLength)
             let finished = self.onFinished
             self.onFinished = nil
             finished?()

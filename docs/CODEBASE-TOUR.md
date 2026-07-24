@@ -18,8 +18,8 @@
 Cold launch can show `SplashOverlay` (Rive octopus) when the `.riv` is bundled
 and Reduce Motion is off. `RootView` shows `ParentSetupView` until setup
 completes, then `HomeView` (idle mascot floats at the bottom when bundled;
-tap opens Talk — icons scatter, Ooko floats up; Hold uses on-device Speech +
-Foundation Models + AVSpeech; Toggle uses Gemini Live (key via
+tap opens Talk — icons scatter, Ooko floats up; single hold-to-talk routes to
+Apple Intelligence or Gemini Live (Settings → Talk model; Gemini key via
 `scripts/sync-secrets.sh` → gitignored `Ooko/Generated/Secrets.swift`); Camera
 app stays separate).
 

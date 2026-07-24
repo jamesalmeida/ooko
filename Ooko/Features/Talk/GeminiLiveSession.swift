@@ -29,6 +29,8 @@ final class GeminiLiveSession {
     private var session: URLSession?
     private var receiveTask: Task<Void, Never>?
     private var setupWaiter: CheckedContinuation<Void, Error>?
+    /// Ensures `onModelTurnStarted` fires once per model turn (not per audio chunk).
+    private var modelTurnActive = false
 
     func connect(systemInstruction: String) async throws {
         disconnect()
@@ -103,6 +105,7 @@ final class GeminiLiveSession {
     func disconnect() {
         receiveTask?.cancel()
         receiveTask = nil
+        modelTurnActive = false
         if let setupWaiter {
             self.setupWaiter = nil
             setupWaiter.resume(throwing: CancellationError())
@@ -137,6 +140,10 @@ final class GeminiLiveSession {
                 ],
                 "inputAudioTranscription": [:] as [String: Any],
                 "outputAudioTranscription": [:] as [String: Any],
+                // Hold-to-talk: don't barge-in mid-reply if any stray audio arrives.
+                "realtimeInputConfig": [
+                    "activityHandling": "NO_INTERRUPTION",
+                ],
             ],
         ]
         try await sendJSONAsync(setup)
@@ -212,6 +219,7 @@ final class GeminiLiveSession {
 
     private func handleServerContent(_ content: [String: Any]) {
         if content["interrupted"] as? Bool == true {
+            modelTurnActive = false
             onInterrupted?()
         }
 
@@ -224,14 +232,13 @@ final class GeminiLiveSession {
 
         if let modelTurn = content["modelTurn"] as? [String: Any],
            let parts = modelTurn["parts"] as? [[String: Any]] {
-            var sawAudio = false
             for part in parts {
                 if let inline = part["inlineData"] as? [String: Any],
                    let b64 = inline["data"] as? String,
                    let pcm = Data(base64Encoded: b64),
                    !pcm.isEmpty {
-                    if !sawAudio {
-                        sawAudio = true
+                    if !modelTurnActive {
+                        modelTurnActive = true
                         onModelTurnStarted?()
                     }
                     onAudioPCM?(pcm)
@@ -240,6 +247,7 @@ final class GeminiLiveSession {
         }
 
         if content["turnComplete"] as? Bool == true {
+            modelTurnActive = false
             onTurnComplete?()
         }
     }

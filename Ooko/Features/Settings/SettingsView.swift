@@ -6,6 +6,7 @@ import UIKit
 struct SettingsView: View {
     @AppStorage(KidProfile.nameKey) private var kidName = ""
     @AppStorage(KidProfile.ageKey) private var kidAge = KidProfile.defaultAge
+    @AppStorage(TalkModelSettings.selectedModelKey) private var selectedTalkModelRaw = TalkModelSettings.Model.geminiLive.rawValue
     @AppStorage(TalkVoiceSettings.selectedVoiceIDKey) private var selectedVoiceID = ""
     @AppStorage(TalkPromptSettings.customPromptKey) private var storedTalkPrompt = ""
     @State private var voices: [AVSpeechSynthesisVoice] = []
@@ -13,6 +14,10 @@ struct SettingsView: View {
     @State private var previewSpeaker = TalkReplySpeaker()
     @State private var talkPromptText = TalkPromptSettings.editablePrompt
     @State private var confirmResetPrompt = false
+
+    private var selectedTalkModel: TalkModelSettings.Model {
+        TalkModelSettings.Model(rawValue: selectedTalkModelRaw) ?? .geminiLive
+    }
 
     var body: some View {
         Form {
@@ -40,6 +45,23 @@ struct SettingsView: View {
             }
 
             Section {
+                Picker("Model", selection: $selectedTalkModelRaw) {
+                    ForEach(TalkModelSettings.Model.allCases) { model in
+                        Text(model.title).tag(model.rawValue)
+                    }
+                }
+                .pickerStyle(.menu)
+
+                Text(selectedTalkModel.detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Talk model")
+            } footer: {
+                Text("Kids always hold to talk. Re-enter Talk after changing the model.")
+            }
+
+            Section {
                 TextEditor(text: $talkPromptText)
                     .font(.body.monospaced())
                     .frame(minHeight: 220)
@@ -57,27 +79,29 @@ struct SettingsView: View {
                 Text(talkPromptFooter)
             }
 
-            Section("Talk voice") {
-                Picker("Voice", selection: $selectedVoiceID) {
-                    Text("Automatic (best available)").tag("")
-                    ForEach(voices, id: \.identifier) { voice in
-                        Text(TalkVoiceSettings.displayName(for: voice)).tag(voice.identifier)
+            if selectedTalkModel == .appleIntelligence {
+                Section("Talk voice") {
+                    Picker("Voice", selection: $selectedVoiceID) {
+                        Text("Automatic (best available)").tag("")
+                        ForEach(voices, id: \.identifier) { voice in
+                            Text(TalkVoiceSettings.displayName(for: voice)).tag(voice.identifier)
+                        }
                     }
-                }
 
-                Button("Preview voice") {
-                    previewSelectedVoice()
-                }
+                    Button("Preview voice") {
+                        previewSelectedVoice()
+                    }
 
-                Button {
-                    openSpokenContentSettings()
-                } label: {
-                    Label("Download more voices…", systemImage: "arrow.down.circle")
-                }
+                    Button {
+                        openSpokenContentSettings()
+                    } label: {
+                        Label("Download more voices…", systemImage: "arrow.down.circle")
+                    }
 
-                Text("Pick a voice for Ooko’s Hold (on-device) replies. Gemini Live Toggle uses its own voice. Download Premium or Enhanced voices in Accessibility → Read & Speak → Voices, then return here and choose it. Exit Guided Access first if Settings won’t open.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    Text("Used for Apple Intelligence replies. Download Premium or Enhanced voices in Accessibility → Read & Speak → Voices, then return here and choose it. Exit Guided Access first if Settings won’t open.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             GSVBuildSection()

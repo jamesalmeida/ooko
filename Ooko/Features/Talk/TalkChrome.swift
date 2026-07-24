@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Kid chrome for Talk — side-by-side hold-to-talk and toggle-mic for A/B testing.
+/// Kid chrome for Talk — single hold-to-talk control.
 struct TalkChrome: View {
     @Bindable var session: TalkSessionController
     let onClose: () -> Void
@@ -22,24 +22,17 @@ struct TalkChrome: View {
                 .padding(.horizontal, OokoTheme.screenMargin + 8)
                 .padding(.bottom, 20)
 
-            HStack(spacing: 28) {
-                labeledControl(title: "Hold") {
-                    holdToTalkButton
-                }
-                labeledControl(title: "Toggle") {
-                    micToggleButton
-                }
-            }
-            .padding(.bottom, 28)
+            holdToTalkButton
+                .padding(.bottom, 28)
 
-            if session.geminiReady || session.modelReady {
+            if session.canDemo {
                 Button("Wave hello") {
                     session.sendDemoHello()
                 }
                 .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(OokoTheme.foam.opacity(0.9))
                 .padding(.bottom, 10)
-                .disabled(session.phase == .thinking || session.phase == .preparing)
+                .disabled(session.phase == .thinking || session.phase == .preparing || isHolding)
                 .accessibilityHint("Sends a hello without using the microphone")
             }
         }
@@ -47,7 +40,7 @@ struct TalkChrome: View {
     }
 
     private var captionBlock: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             Text(session.statusMessage)
                 .font(.system(size: 18, weight: .bold, design: .rounded))
                 .foregroundStyle(OokoTheme.foam)
@@ -56,62 +49,56 @@ struct TalkChrome: View {
 
             if !session.heardText.isEmpty {
                 Text(session.heardText)
-                    .font(.system(size: 20, weight: .semibold, design: .rounded))
-                    .foregroundStyle(OokoTheme.foam.opacity(0.92))
+                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .foregroundStyle(OokoTheme.foam.opacity(0.85))
                     .multilineTextAlignment(.center)
-                    .lineLimit(3)
+                    .lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if !session.replyText.isEmpty {
-                Text(session.replyText)
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .foregroundStyle(OokoTheme.foam)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(4)
-                    .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                TalkSpokenCaption(
+                    text: session.replyText,
+                    spokenProgress: session.spokenProgress,
+                    revealAll: session.phase != .speaking && session.spokenProgress >= 1
+                )
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: 360)
-        .frame(minHeight: 96)
+        .frame(minHeight: 120, alignment: .top)
         .animation(.easeOut(duration: 0.2), value: session.statusMessage)
         .animation(.easeOut(duration: 0.2), value: session.heardText)
-        .animation(.easeOut(duration: 0.2), value: session.replyText)
-    }
-
-    private func labeledControl<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(spacing: 8) {
-            content()
-            Text(title)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
-                .foregroundStyle(OokoTheme.foam.opacity(0.85))
-        }
+        .animation(.easeOut(duration: 0.15), value: session.replyText)
+        .animation(.easeOut(duration: 0.1), value: session.spokenProgress)
     }
 
     private var holdToTalkButton: some View {
-        let holding = isHolding || session.inputMode == .hold
+        let holding = isHolding || session.isHolding
         let busy = session.phase == .thinking
-        let toggleArmed = session.micArmed
+        let accent = session.selectedModel == .geminiLive ? OokoTheme.ookoPurple : OokoTheme.coral
+        let accentDeep = session.selectedModel == .geminiLive ? OokoTheme.deepPurple : OokoTheme.coralDeep
 
         return ZStack {
             SoftReefToyCircle(
-                fill: holding ? OokoTheme.coral : OokoTheme.foam,
-                depth: holding ? OokoTheme.coralDeep : OokoTheme.foamDeep,
-                diameter: 84
+                fill: holding ? accent : OokoTheme.foam,
+                depth: holding ? accentDeep : OokoTheme.foamDeep,
+                diameter: 96
             )
             .scaleEffect(holding ? 1.08 : 1)
 
             Image(systemName: busy ? "ellipsis" : "hand.raised.fill")
-                .font(.system(size: 30, weight: .bold, design: .rounded))
-                .foregroundStyle(holding ? OokoTheme.foam : OokoTheme.coral)
+                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .foregroundStyle(holding ? OokoTheme.foam : accent)
                 .offset(y: -1)
         }
-        .frame(width: 92, height: 92 + OokoTheme.toyDepth)
+        .frame(width: 104, height: 104 + OokoTheme.toyDepth)
         .contentShape(Circle())
-        .opacity((busy || toggleArmed) ? 0.45 : 1)
+        .opacity(busy ? 0.45 : 1)
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in
-                    guard !busy, !toggleArmed else { return }
+                    guard !busy else { return }
                     if !isHolding {
                         isHolding = true
                         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
@@ -128,41 +115,7 @@ struct TalkChrome: View {
         .accessibilityLabel("Hold to talk")
         .accessibilityHint("Hold down, speak, then let go")
         .accessibilityAddTraits(.isButton)
-        .disabled(busy || toggleArmed)
+        .disabled(busy)
         .animation(.spring(response: 0.35, dampingFraction: 0.78), value: holding)
-    }
-
-    private var micToggleButton: some View {
-        let armed = session.micArmed
-        let busy = session.phase == .thinking
-        let holding = session.inputMode == .hold || isHolding
-        let notReady = session.phase == .preparing && !session.speechReady
-
-        return Button {
-            guard !holding else { return }
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-            session.toggleMic()
-        } label: {
-            ZStack {
-                SoftReefToyCircle(
-                    fill: armed ? OokoTheme.ookoPurple : OokoTheme.foam,
-                    depth: armed ? OokoTheme.deepPurple : OokoTheme.foamDeep,
-                    diameter: 84
-                )
-                .scaleEffect(armed && session.phase == .listening ? 1.08 : 1)
-
-                Image(systemName: (busy || notReady) ? "ellipsis" : "mic.fill")
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
-                    .foregroundStyle(armed ? OokoTheme.foam : OokoTheme.ookoPurple)
-                    .offset(y: -1)
-            }
-            .frame(width: 92, height: 92 + OokoTheme.toyDepth)
-        }
-        .buttonStyle(.plain)
-        .opacity((busy || holding) ? 0.45 : 1)
-        .accessibilityLabel(armed ? "Turn microphone off" : "Turn microphone on")
-        .accessibilityHint("Tap once to talk. Pause when finished. Tap again to stop.")
-        .disabled(busy || holding)
-        .animation(.spring(response: 0.35, dampingFraction: 0.78), value: armed)
     }
 }

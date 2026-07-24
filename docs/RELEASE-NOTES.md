@@ -3,6 +3,12 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.23.7 — 2026-07-23
+
+- Talk: single hold-to-talk; Settings picks Apple Intelligence or Gemini Live
+- Talk: full reply captions with word highlight while Ooko speaks
+- Updated default Talk prompt (curious, not baby-talk)
+
 ## 2026.07.23.6 — 2026-07-23
 
 - Settings: edit Talk system prompt (how Ooko speaks) with reset to original
