@@ -28,6 +28,7 @@
 		931B8E6889F36D08EC698C27 /* TalkReplySpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31672646452990631CF55D24 /* TalkReplySpeaker.swift */; };
 		9CA25F7F9C90D446D39A03EE /* TalkSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBEFB92AC9D0E024B05529C8 /* TalkSessionController.swift */; };
 		A20DE63C3A23E49BEE48486B /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 43ECD01D9DD860419330775A /* RiveRuntime */; };
+		A2A82600D31EBC00C04F8AE2 /* TalkVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EEB2840B20DBAB07945471D /* TalkVoiceSettings.swift */; };
 		A8084027D457DA573E302CEE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */; };
 		BE87948599126F88E6C12212 /* SoftReefChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */; };
 		CE01A41D826CB3DB0E821110 /* OrientationLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57850B655C9BD1D5BEC72116 /* OrientationLock.swift */; };
@@ -62,6 +63,7 @@
 		1492F64CC47B60EAD359EFC1 /* OokoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = OokoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		19B0C999C602A808F63D2C28 /* OokoPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoPhoto.swift; sourceTree = "<group>"; };
 		1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreview.swift; sourceTree = "<group>"; };
+		1EEB2840B20DBAB07945471D /* TalkVoiceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkVoiceSettings.swift; sourceTree = "<group>"; };
 		31672646452990631CF55D24 /* TalkReplySpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkReplySpeaker.swift; sourceTree = "<group>"; };
 		334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentSetupView.swift; sourceTree = "<group>"; };
 		49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -261,6 +263,7 @@
 				31672646452990631CF55D24 /* TalkReplySpeaker.swift */,
 				EBEFB92AC9D0E024B05529C8 /* TalkSessionController.swift */,
 				11B5B591E07AC699284BE97F /* TalkSpeechCapture.swift */,
+				1EEB2840B20DBAB07945471D /* TalkVoiceSettings.swift */,
 			);
 			path = Talk;
 			sourceTree = "<group>";
@@ -412,6 +415,7 @@
 				931B8E6889F36D08EC698C27 /* TalkReplySpeaker.swift in Sources */,
 				9CA25F7F9C90D446D39A03EE /* TalkSessionController.swift in Sources */,
 				6C4F8091EF1148C962FC69B9 /* TalkSpeechCapture.swift in Sources */,
+				A2A82600D31EBC00C04F8AE2 /* TalkVoiceSettings.swift in Sources */,
 				2A0C461E4148985252BFEE8C /* TrashView.swift in Sources */,
 				688A60B5DF4F44E54DF7218C /* TrashedPhoto.swift in Sources */,
 			);

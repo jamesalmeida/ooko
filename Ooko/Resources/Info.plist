@@ -31,6 +31,8 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>settings-navigation</string>
+		<string>App-prefs</string>
+		<string>prefs</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

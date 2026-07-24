@@ -1,3 +1,4 @@
+import AVFoundation
 import GSVAbout
 import SwiftUI
 import UIKit
@@ -5,8 +6,10 @@ import UIKit
 struct SettingsView: View {
     @AppStorage(KidProfile.nameKey) private var kidName = ""
     @AppStorage(KidProfile.ageKey) private var kidAge = KidProfile.defaultAge
-    @Environment(\.openURL) private var openURL
+    @AppStorage(TalkVoiceSettings.selectedVoiceIDKey) private var selectedVoiceID = ""
+    @State private var voices: [AVSpeechSynthesisVoice] = []
     @State private var showingVoiceHelp = false
+    @State private var previewSpeaker = TalkReplySpeaker()
 
     var body: some View {
         Form {
@@ -34,13 +37,24 @@ struct SettingsView: View {
             }
 
             Section("Talk voice") {
+                Picker("Voice", selection: $selectedVoiceID) {
+                    Text("Automatic (best available)").tag("")
+                    ForEach(voices, id: \.identifier) { voice in
+                        Text(TalkVoiceSettings.displayName(for: voice)).tag(voice.identifier)
+                    }
+                }
+
+                Button("Preview voice") {
+                    previewSelectedVoice()
+                }
+
                 Button {
                     openSpokenContentSettings()
                 } label: {
-                    Label("Download clearer voices", systemImage: "speaker.wave.2.fill")
+                    Label("Download more voices…", systemImage: "arrow.down.circle")
                 }
 
-                Text("Opens Accessibility → Read & Speak. Download an Enhanced or Premium voice for Ooko’s replies. Exit Guided Access first if the phone is locked to Ooko.")
+                Text("Pick a voice for Ooko. Download Premium or Enhanced voices in Accessibility → Read & Speak → Voices, then return here and choose it. Exit Guided Access first if Settings won’t open.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -49,27 +63,61 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Open Settings", isPresented: $showingVoiceHelp) {
+        .onAppear { refreshVoices() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            refreshVoices()
+        }
+        .alert("Couldn’t open Settings", isPresented: $showingVoiceHelp) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("In the Settings app, go to Accessibility → Read & Speak → Voices, then download an Enhanced or Premium voice.")
+            Text("Exit Guided Access if it’s on, then open the Settings app → Accessibility → Read & Speak → Voices. Download a Premium or Enhanced voice, come back to Ooko, and choose it above.")
         }
     }
 
-    /// iOS 26 settings-navigation deep link into Accessibility → Read & Speak
-    /// (Spoken Content), where parents download Enhanced / Premium voices.
+    private func refreshVoices() {
+        voices = TalkVoiceSettings.availableVoices()
+        // If a previously selected voice was removed, fall back to automatic.
+        if !selectedVoiceID.isEmpty,
+           !voices.contains(where: { $0.identifier == selectedVoiceID }) {
+            selectedVoiceID = ""
+        }
+    }
+
+    private func previewSelectedVoice() {
+        previewSpeaker.stop()
+        let name = kidName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sample = name.isEmpty
+            ? "Hi! I’m Ooko. Nice to talk with you."
+            : "Hi \(name)! I’m Ooko. Nice to talk with you."
+        previewSpeaker.speak(sample)
+    }
+
+    /// Try iOS settings-navigation URLs directly. `canOpenURL` often lies for
+    /// this scheme even when `open` works, so we don’t gate on it.
     private func openSpokenContentSettings() {
         let candidates = [
-            URL(string: "settings-navigation://com.apple.Settings.Accessibility/SPEECH_TITLE"),
-            URL(string: "settings-navigation://com.apple.Settings.Accessibility"),
-        ].compactMap { $0 }
+            "settings-navigation://com.apple.Settings.Accessibility/SPEECH_TITLE",
+            "settings-navigation://com.apple.Settings.Accessibility/LIVE_SPEECH_TITLE",
+            "settings-navigation://com.apple.Settings.Accessibility",
+            "App-prefs:root=ACCESSIBILITY&path=SPEECH_TITLE",
+            "prefs:root=ACCESSIBILITY&path=SPEECH_TITLE",
+        ].compactMap(URL.init(string:))
 
-        for url in candidates where UIApplication.shared.canOpenURL(url) {
-            openURL(url)
+        openFirstWorkingURL(candidates, index: 0)
+    }
+
+    private func openFirstWorkingURL(_ urls: [URL], index: Int) {
+        guard index < urls.count else {
+            showingVoiceHelp = true
             return
         }
-
-        // Fallback when the scheme isn’t available (or Guided Access blocks it).
-        showingVoiceHelp = true
+        UIApplication.shared.open(urls[index], options: [:]) { success in
+            DispatchQueue.main.async {
+                if success {
+                    return
+                }
+                openFirstWorkingURL(urls, index: index + 1)
+            }
+        }
     }
 }
