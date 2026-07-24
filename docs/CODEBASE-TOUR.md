@@ -18,8 +18,8 @@
 Cold launch can show `SplashOverlay` (Rive octopus) when the `.riv` is bundled
 and Reduce Motion is off. `RootView` shows `ParentSetupView` until setup
 completes, then `HomeView` (idle mascot floats at the bottom when bundled;
-tap opens the Talk water scene — icons scatter, Ooko floats up; Camera app
-stays separate).
+tap opens Talk — icons scatter, Ooko floats up; hold-to-talk uses Speech +
+on-device Foundation Models + AVSpeech; Camera app stays separate).
 
 Mascot ownership: `Ooko/Components/Mascot.swift` + `Resources/ooko_idle.riv`
 (RiveRuntime 6.21.0). Ooko is the home for this octopus asset going forward.

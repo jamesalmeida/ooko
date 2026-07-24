@@ -8,20 +8,25 @@
 
 /* Begin PBXBuildFile section */
 		142435ADD919F631CD05443A /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91469BFBA2323A0FE22C0B72 /* HomeView.swift */; };
+		1F7F3182934596DFD4CC047D /* TalkAudioBufferConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF0CB3D3A8D1A023F26A254 /* TalkAudioBufferConverter.swift */; };
 		2A0C461E4148985252BFEE8C /* TrashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F9321C50E779C03ABE8426 /* TrashView.swift */; };
 		2A304C63734521F715940359 /* TalkExitButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D49DC8913061B0B7DE3FC1 /* TalkExitButton.swift */; };
 		2D1F004F039BB7E45841B3EA /* PhotoDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */; };
 		53A597C60E186C0B4DCB4E5E /* ParentSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */; };
 		605A9EAAAD27BD0FEECDB422 /* DrawingDraftStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A810A9836842E838691F9567 /* DrawingDraftStore.swift */; };
 		688A60B5DF4F44E54DF7218C /* TrashedPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA98AF4538DFBA43D39EE65F /* TrashedPhoto.swift */; };
+		6C4F8091EF1148C962FC69B9 /* TalkSpeechCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B5B591E07AC699284BE97F /* TalkSpeechCapture.swift */; };
 		6FEAA8DF0334A6539B3E8C84 /* CameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 686E0BC5225340905C13466D /* CameraController.swift */; };
 		7CA9AD9E7D00CA2F7D368808 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB5F66B4AABF9077635C70C1 /* RootView.swift */; };
 		83DB08B6E5EC6C7B6329521C /* OokoCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F54A119D545B6D98875E481E /* OokoCameraView.swift */; };
 		86DD2A88B7B1B3FDF3E75DFF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C1732637B4BCEE325A6C2667 /* Assets.xcassets */; };
 		8705E88CE58727E1E8BA2982 /* PhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0425F5F32C059BBEC84FE1B4 /* PhotoStore.swift */; };
+		88A89CDB6A24436A6C154A98 /* TalkChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F4FA36FE2A8050BA5F1AE5E /* TalkChrome.swift */; };
 		88C855CECA4FCF9DD948560F /* OokoTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11618AB8BD1FD934915F14A4 /* OokoTheme.swift */; };
 		8DAB07F23F588F12ABE60109 /* Mascot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3027044290F229D98680D9 /* Mascot.swift */; };
 		90DEC2FB9E4B7CC6FF9E73C5 /* PencilCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAB581DB47CB736A83A6EC7A /* PencilCanvasView.swift */; };
+		931B8E6889F36D08EC698C27 /* TalkReplySpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31672646452990631CF55D24 /* TalkReplySpeaker.swift */; };
+		9CA25F7F9C90D446D39A03EE /* TalkSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBEFB92AC9D0E024B05529C8 /* TalkSessionController.swift */; };
 		A20DE63C3A23E49BEE48486B /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 43ECD01D9DD860419330775A /* RiveRuntime */; };
 		A8084027D457DA573E302CEE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */; };
 		BE87948599126F88E6C12212 /* SoftReefChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */; };
@@ -53,9 +58,11 @@
 		0425F5F32C059BBEC84FE1B4 /* PhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStore.swift; sourceTree = "<group>"; };
 		048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStoreTests.swift; sourceTree = "<group>"; };
 		11618AB8BD1FD934915F14A4 /* OokoTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoTheme.swift; sourceTree = "<group>"; };
+		11B5B591E07AC699284BE97F /* TalkSpeechCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkSpeechCapture.swift; sourceTree = "<group>"; };
 		1492F64CC47B60EAD359EFC1 /* OokoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = OokoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		19B0C999C602A808F63D2C28 /* OokoPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoPhoto.swift; sourceTree = "<group>"; };
 		1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreview.swift; sourceTree = "<group>"; };
+		31672646452990631CF55D24 /* TalkReplySpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkReplySpeaker.swift; sourceTree = "<group>"; };
 		334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentSetupView.swift; sourceTree = "<group>"; };
 		49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		57850B655C9BD1D5BEC72116 /* OrientationLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrientationLock.swift; sourceTree = "<group>"; };
@@ -67,6 +74,7 @@
 		89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftReefChrome.swift; sourceTree = "<group>"; };
 		91469BFBA2323A0FE22C0B72 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		92B1B546022D0F05CD8E201F /* Ooko.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Ooko.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9F4FA36FE2A8050BA5F1AE5E /* TalkChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkChrome.swift; sourceTree = "<group>"; };
 		A05FCAAC5AF9ED54972E83B2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A810A9836842E838691F9567 /* DrawingDraftStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingDraftStore.swift; sourceTree = "<group>"; };
 		A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "RELEASE-NOTES.md"; sourceTree = "<group>"; };
@@ -75,8 +83,10 @@
 		C1732637B4BCEE325A6C2667 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CAB581DB47CB736A83A6EC7A /* PencilCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PencilCanvasView.swift; sourceTree = "<group>"; };
 		CE776375641241F5EEE81FC6 /* ooko_idle.riv */ = {isa = PBXFileReference; path = ooko_idle.riv; sourceTree = "<group>"; };
+		CEF0CB3D3A8D1A023F26A254 /* TalkAudioBufferConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkAudioBufferConverter.swift; sourceTree = "<group>"; };
 		D4D49DC8913061B0B7DE3FC1 /* TalkExitButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkExitButton.swift; sourceTree = "<group>"; };
 		EA98AF4538DFBA43D39EE65F /* TrashedPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashedPhoto.swift; sourceTree = "<group>"; };
+		EBEFB92AC9D0E024B05529C8 /* TalkSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkSessionController.swift; sourceTree = "<group>"; };
 		F14084D6D467F0FCAFD2D453 /* DrawView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawView.swift; sourceTree = "<group>"; };
 		F54A119D545B6D98875E481E /* OokoCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoCameraView.swift; sourceTree = "<group>"; };
 		FB5F66B4AABF9077635C70C1 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -245,7 +255,12 @@
 		95A26DEEF1B8183CE05EE584 /* Talk */ = {
 			isa = PBXGroup;
 			children = (
+				CEF0CB3D3A8D1A023F26A254 /* TalkAudioBufferConverter.swift */,
+				9F4FA36FE2A8050BA5F1AE5E /* TalkChrome.swift */,
 				D4D49DC8913061B0B7DE3FC1 /* TalkExitButton.swift */,
+				31672646452990631CF55D24 /* TalkReplySpeaker.swift */,
+				EBEFB92AC9D0E024B05529C8 /* TalkSessionController.swift */,
+				11B5B591E07AC699284BE97F /* TalkSpeechCapture.swift */,
 			);
 			path = Talk;
 			sourceTree = "<group>";
@@ -391,7 +406,12 @@
 				7CA9AD9E7D00CA2F7D368808 /* RootView.swift in Sources */,
 				A8084027D457DA573E302CEE /* SettingsView.swift in Sources */,
 				BE87948599126F88E6C12212 /* SoftReefChrome.swift in Sources */,
+				1F7F3182934596DFD4CC047D /* TalkAudioBufferConverter.swift in Sources */,
+				88A89CDB6A24436A6C154A98 /* TalkChrome.swift in Sources */,
 				2A304C63734521F715940359 /* TalkExitButton.swift in Sources */,
+				931B8E6889F36D08EC698C27 /* TalkReplySpeaker.swift in Sources */,
+				9CA25F7F9C90D446D39A03EE /* TalkSessionController.swift in Sources */,
+				6C4F8091EF1148C962FC69B9 /* TalkSpeechCapture.swift in Sources */,
 				2A0C461E4148985252BFEE8C /* TrashView.swift in Sources */,
 				688A60B5DF4F44E54DF7218C /* TrashedPhoto.swift in Sources */,
 			);
@@ -452,7 +472,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.22.1;
+				CURRENT_PROJECT_VERSION = 2026.07.23.1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -516,7 +536,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.22.1;
+				CURRENT_PROJECT_VERSION = 2026.07.23.1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -558,7 +578,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.22.1;
+				CURRENT_PROJECT_VERSION = 2026.07.23.1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -615,7 +635,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.22.1;
+				CURRENT_PROJECT_VERSION = 2026.07.23.1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

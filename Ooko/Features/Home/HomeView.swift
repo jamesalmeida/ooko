@@ -9,6 +9,7 @@ struct HomeView: View {
     @State private var alertMessage: String?
     /// Talk-with-Ooko water scene (separate from the Camera app).
     @State private var isTalkOpen = false
+    @State private var talkSession = TalkSessionController()
 
     /// Kid activities only. Settings is a subtle parent affordance, not a grid app.
     private let apps: [KidHomeApp] = [
@@ -81,20 +82,11 @@ struct HomeView: View {
                     .opacity(isTalkOpen ? 0 : 1)
                     .allowsHitTesting(!isTalkOpen)
 
-                    // Talk exit — Draw-style red toy control with an X.
+                    // Talk chrome — exit, captions, hold-to-talk.
                     if isTalkOpen {
-                        VStack {
-                            HStack {
-                                TalkExitButton(action: closeTalk)
-                                Spacer()
-                            }
-                            .padding(.horizontal, OokoTheme.screenMargin)
-                            .padding(.top, 8)
-
-                            Spacer()
-                        }
-                        .transition(.opacity)
-                        .zIndex(2)
+                        TalkChrome(session: talkSession, onClose: closeTalk)
+                            .transition(.opacity)
+                            .zIndex(2)
                     }
 
                     // One Ooko — home companion zone → Talk perch under Dynamic Island.
@@ -163,6 +155,7 @@ struct HomeView: View {
 
     private func openTalk() {
         guard !isTalkOpen else { return }
+        talkSession.prepare()
         withAnimation(talkAnimation) {
             isTalkOpen = true
         }
@@ -170,6 +163,7 @@ struct HomeView: View {
 
     private func closeTalk() {
         guard isTalkOpen else { return }
+        talkSession.teardown()
         withAnimation(talkAnimation) {
             isTalkOpen = false
         }

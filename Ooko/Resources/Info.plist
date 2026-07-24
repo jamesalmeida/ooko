@@ -24,6 +24,10 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Ooko uses the camera so your child can take photos that stay privately inside the app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ooko uses the microphone so your child can talk with Ooko.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Ooko listens on this device so your child can talk with Ooko.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

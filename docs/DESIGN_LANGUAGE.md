@@ -135,21 +135,20 @@ Photos / Draw icons can change without rewriting the home layout.
   top leading. No undo button — two-finger tap undoes. PencilKit tray on the
   short edge. Leaving Draw keeps the current page as a draft.
 
-## Future: Talk (intelligence)
+## Talk (intelligence) — prototype
 
-MVP stays offline. A future **Talk** activity should prefer a **hybrid router**:
+Tap home Ooko → blue water scene (not the Camera app). Pipeline:
 
-1. **Simple / default** — on-device `SystemLanguageModel` (Foundation Models /
-   Apple Intelligence): short replies, kid-safe tools, works offline / under
-   Guided Access when the model is available.
-2. **Heavier** — same `LanguageModelSession` API with a swapped model:
-   Apple `PrivateCloudComputeLanguageModel` (no API keys; entitlement + quota)
-   and/or a third-party `LanguageModel` for long context, harder reasoning, or
-   multimodal work parents explicitly allow.
+1. **Listen** — hold-to-talk mic → `SpeechAnalyzer` + `DictationTranscriber`
+   (`atypicalSpeech` hint for kid voices). On-device after the speech asset is
+   installed (first install may need network).
+2. **Think** — on-device `SystemLanguageModel` / `LanguageModelSession`
+   (Foundation Models / Apple Intelligence) with a short kid-safe system prompt.
+3. **Speak** — `AVSpeechSynthesizer` on-device.
 
-Parent controls, transcripts, and flagged-content alerts are PRD work, not
-chrome. Explicit PRD change required before any network / LLM client lands in
-the kid app.
+Photos stay sandbox-only. Talk may use network later for speech-asset download
+and optional **Private Cloud Compute** (same session API; not wired yet).
+Parent controls / transcript policy remain open PRD work.
 
 ## Accessibility
 

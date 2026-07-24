@@ -23,7 +23,9 @@ disagrees with reality, update the doc.
 - iOS 26+ (matches gsv-ios-kit for GSVAbout)
 - XcodeGen (`project.yml` is the project source of truth)
 - Local FileManager storage only
-- No backend, accounts, analytics, network calls, or Photos library access
+- No backend, accounts, analytics, or Photos library access
+- Photos stay sandbox-only; Talk may use on-device Apple Intelligence (and later
+  optional Private Cloud Compute) — not a general networking stack
 - Bundle ID: `com.gsv.ooko`
 - Team: `WZRRA4NFBY`
 
@@ -38,8 +40,9 @@ build / release notes. Do not add `GSVChatUI` unless product needs it.
    navigation, sharing, multitasking, or external URLs for the kid flow.
 3. The primary flow uses large targets, minimal words, and forgiving actions.
 4. `PhotoStore` owns all image files, thumbnails, metadata, and deletion.
-5. The app is offline. Adding a network dependency requires an explicit PRD
-   change.
+5. Photos and core kid apps stay offline. Talk may download speech assets once
+   and may later use Private Cloud Compute; do not add analytics or general
+   networking without an explicit PRD change.
 
 ## Project structure
 

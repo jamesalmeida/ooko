@@ -3,6 +3,11 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.23.1 — 2026-07-23
+
+- Talk: tap Ooko → water scene; hold-to-talk with on-device Apple Intelligence + voice reply
+- Camera app unchanged; red X exits Talk
+
 ## 2026.07.22.1 — 2026-07-22
 
 - New Icon Composer app icon (Liquid Glass)
