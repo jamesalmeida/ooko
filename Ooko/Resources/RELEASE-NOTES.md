@@ -2,6 +2,12 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.23.5 — 2026-07-23
+
+- Talk Toggle mic: Gemini Live native voice chat (needs network)
+- Talk Hold mic: still on-device Apple Intelligence + system voice
+- Dev: GEMINI_API_KEY from .env.local via sync-secrets (not committed)
+
 ## 2026.07.23.4 — 2026-07-23
 
 - Settings: pick Ooko’s Talk voice (and preview); fix download-voices Settings link

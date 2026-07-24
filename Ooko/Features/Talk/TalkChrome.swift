@@ -32,14 +32,14 @@ struct TalkChrome: View {
             }
             .padding(.bottom, 28)
 
-            if session.modelReady {
+            if session.geminiReady || session.modelReady {
                 Button("Wave hello") {
                     session.sendDemoHello()
                 }
                 .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(OokoTheme.foam.opacity(0.9))
                 .padding(.bottom, 10)
-                .disabled(session.phase == .thinking)
+                .disabled(session.phase == .thinking || session.phase == .preparing)
                 .accessibilityHint("Sends a hello without using the microphone")
             }
         }

@@ -27,7 +27,7 @@
 - [x] Parent setup and Guided Access instructions
 - [x] KidOS home grid (Camera + Photos + Draw); Settings as subtle top-right gear
 - [x] Tap home Ooko → Talk water scene (icon scatter + float up; red X exits; Camera app unchanged)
-- [x] Talk prototype: hold-to-talk STT → on-device Foundation Models → AVSpeech TTS (PCC later)
+- [x] Talk prototype: Hold = on-device STT → Foundation Models → AVSpeech; Toggle = Gemini Live (native audio; key via `.env.local` → `scripts/sync-secrets.sh`)
 - [x] Settings: child name + age (2–12) personalize Talk replies
 - [x] Soft Reef tokens + kid home toy tiles
 - [x] Soft Reef Camera chrome (coral shutter / foam controls)

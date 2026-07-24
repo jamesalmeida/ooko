@@ -24,6 +24,7 @@ xcuserdata/
 !.env.example
 Secrets.xcconfig
 *.secret
+Ooko/Generated/Secrets.swift
 
 # Misc
 *.log
