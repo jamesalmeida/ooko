@@ -7,9 +7,12 @@ struct SettingsView: View {
     @AppStorage(KidProfile.nameKey) private var kidName = ""
     @AppStorage(KidProfile.ageKey) private var kidAge = KidProfile.defaultAge
     @AppStorage(TalkVoiceSettings.selectedVoiceIDKey) private var selectedVoiceID = ""
+    @AppStorage(TalkPromptSettings.customPromptKey) private var storedTalkPrompt = ""
     @State private var voices: [AVSpeechSynthesisVoice] = []
     @State private var showingVoiceHelp = false
     @State private var previewSpeaker = TalkReplySpeaker()
+    @State private var talkPromptText = TalkPromptSettings.editablePrompt
+    @State private var confirmResetPrompt = false
 
     var body: some View {
         Form {
@@ -36,6 +39,24 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section {
+                TextEditor(text: $talkPromptText)
+                    .font(.body.monospaced())
+                    .frame(minHeight: 220)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+
+                if isUsingCustomTalkPrompt {
+                    Button("Reset to original prompt", role: .destructive) {
+                        confirmResetPrompt = true
+                    }
+                }
+            } header: {
+                Text("Talk prompt")
+            } footer: {
+                Text(talkPromptFooter)
+            }
+
             Section("Talk voice") {
                 Picker("Voice", selection: $selectedVoiceID) {
                     Text("Automatic (best available)").tag("")
@@ -54,7 +75,7 @@ struct SettingsView: View {
                     Label("Download more voices…", systemImage: "arrow.down.circle")
                 }
 
-                Text("Pick a voice for Ooko. Download Premium or Enhanced voices in Accessibility → Read & Speak → Voices, then return here and choose it. Exit Guided Access first if Settings won’t open.")
+                Text("Pick a voice for Ooko’s Hold (on-device) replies. Gemini Live Toggle uses its own voice. Download Premium or Enhanced voices in Accessibility → Read & Speak → Voices, then return here and choose it. Exit Guided Access first if Settings won’t open.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -63,7 +84,13 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { refreshVoices() }
+        .onAppear {
+            refreshVoices()
+            talkPromptText = TalkPromptSettings.editablePrompt
+        }
+        .onChange(of: talkPromptText) { _, newValue in
+            TalkPromptSettings.saveEditablePrompt(newValue)
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             refreshVoices()
         }
@@ -72,6 +99,32 @@ struct SettingsView: View {
         } message: {
             Text("Exit Guided Access if it’s on, then open the Settings app → Accessibility → Read & Speak → Voices. Download a Premium or Enhanced voice, come back to Ooko, and choose it above.")
         }
+        .confirmationDialog(
+            "Reset Talk prompt?",
+            isPresented: $confirmResetPrompt,
+            titleVisibility: .visible
+        ) {
+            Button("Reset to original", role: .destructive) {
+                TalkPromptSettings.resetToDefault()
+                storedTalkPrompt = ""
+                talkPromptText = TalkPromptSettings.defaultStylePrompt
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This replaces your edits with the built-in Ooko prompt. Name and age lines stay automatic.")
+        }
+    }
+
+    private var isUsingCustomTalkPrompt: Bool {
+        !storedTalkPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var talkPromptFooter: String {
+        let customized = isUsingCustomTalkPrompt
+            ? "Custom prompt saved. "
+            : "Editing this changes how Ooko talks. "
+        return customized
+            + "Child name and age are added automatically below this text. Re-enter Talk after editing so Gemini Live picks up changes."
     }
 
     private func refreshVoices() {

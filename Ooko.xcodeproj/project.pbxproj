@@ -41,6 +41,7 @@
 		D5E7976A6F17B9A90F04B267 /* GalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80635BB5E5D8478C46D1438A /* GalleryView.swift */; };
 		DBF4157782F10FF1DA8B2B89 /* RELEASE-NOTES.md in Resources */ = {isa = PBXBuildFile; fileRef = A8355026EF090AF62EAD4E59 /* RELEASE-NOTES.md */; };
 		DC1C499233F35D68AC2F8F7F /* ooko_idle.riv in Resources */ = {isa = PBXBuildFile; fileRef = CE776375641241F5EEE81FC6 /* ooko_idle.riv */; };
+		E20799A81C5485C055F0D185 /* TalkPromptSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 407B9B215F109A9F3836FF53 /* TalkPromptSettings.swift */; };
 		EA3C817F3B5A0ACDAC97FBA6 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 6B0E5DE9361439F214C8985E /* AppIcon.icon */; };
 		EE378B06EF54643C3D5A7B51 /* OokoPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B0C999C602A808F63D2C28 /* OokoPhoto.swift */; };
 		F17A5BC6916990927629C024 /* DrawView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14084D6D467F0FCAFD2D453 /* DrawView.swift */; };
@@ -72,6 +73,7 @@
 		301DB15BD3864D6378C5D0BA /* GeminiLiveSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiLiveSession.swift; sourceTree = "<group>"; };
 		31672646452990631CF55D24 /* TalkReplySpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkReplySpeaker.swift; sourceTree = "<group>"; };
 		334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentSetupView.swift; sourceTree = "<group>"; };
+		407B9B215F109A9F3836FF53 /* TalkPromptSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkPromptSettings.swift; sourceTree = "<group>"; };
 		4625D1A7840B6FE4E1286988 /* GeminiLiveMicCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiLiveMicCapture.swift; sourceTree = "<group>"; };
 		49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		57850B655C9BD1D5BEC72116 /* OrientationLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrientationLock.swift; sourceTree = "<group>"; };
@@ -273,6 +275,7 @@
 				CEF0CB3D3A8D1A023F26A254 /* TalkAudioBufferConverter.swift */,
 				9F4FA36FE2A8050BA5F1AE5E /* TalkChrome.swift */,
 				D4D49DC8913061B0B7DE3FC1 /* TalkExitButton.swift */,
+				407B9B215F109A9F3836FF53 /* TalkPromptSettings.swift */,
 				31672646452990631CF55D24 /* TalkReplySpeaker.swift */,
 				EBEFB92AC9D0E024B05529C8 /* TalkSessionController.swift */,
 				11B5B591E07AC699284BE97F /* TalkSpeechCapture.swift */,
@@ -465,6 +468,7 @@
 				1F7F3182934596DFD4CC047D /* TalkAudioBufferConverter.swift in Sources */,
 				88A89CDB6A24436A6C154A98 /* TalkChrome.swift in Sources */,
 				2A304C63734521F715940359 /* TalkExitButton.swift in Sources */,
+				E20799A81C5485C055F0D185 /* TalkPromptSettings.swift in Sources */,
 				931B8E6889F36D08EC698C27 /* TalkReplySpeaker.swift in Sources */,
 				9CA25F7F9C90D446D39A03EE /* TalkSessionController.swift in Sources */,
 				6C4F8091EF1148C962FC69B9 /* TalkSpeechCapture.swift in Sources */,
@@ -529,7 +533,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.23.5;
+				CURRENT_PROJECT_VERSION = 2026.07.23.6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -593,7 +597,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.07.23.5;
+				CURRENT_PROJECT_VERSION = 2026.07.23.6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -635,7 +639,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.23.5;
+				CURRENT_PROJECT_VERSION = 2026.07.23.6;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
@@ -693,7 +697,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.07.23.5;
+				CURRENT_PROJECT_VERSION = 2026.07.23.6;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;

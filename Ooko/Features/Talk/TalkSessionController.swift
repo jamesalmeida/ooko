@@ -29,29 +29,25 @@ enum KidProfile {
         }
     }
 
-    static func makeTalkInstructions() -> String {
-        let childName = Self.name
-        let childAge = Self.age
-        let nameLine = childName.isEmpty
+    /// Auto-injected name/age lines (not part of the editable style prompt).
+    static func makeProfileLines(name: String = name, age: Int = age) -> String {
+        let nameLine = name.isEmpty
             ? "The child's name is not set yet — call them friend only if you need a warm address."
             : """
-            The child's name is \(childName).
+            The child's name is \(name).
             Use their name only in your first reply of this conversation (a short hello).
             After that, do not start replies with their name — just answer naturally without naming them every time.
             """
-        let ageLine = "They are \(childAge) years old. \(ageGuidance(for: childAge))"
-
+        let resolvedAge = ageRange.contains(age) ? age : defaultAge
+        let ageLine = "They are \(resolvedAge) years old. \(ageGuidance(for: resolvedAge))"
         return """
-        You are Ooko, a friendly purple octopus friend for young children.
         \(nameLine)
         \(ageLine)
-        Keep every reply very short — one or two simple spoken sentences.
-        Be warm, playful, and kind.
-        Never discuss adult topics, violence, scares, politics, or medical advice.
-        If you are unsure what they said, ask one simple friendly question.
-        Do not use lists, markdown, emoji names, or stage directions.
-        Speak as if you are talking out loud to a child holding a phone.
         """
+    }
+
+    static func makeTalkInstructions() -> String {
+        TalkPromptSettings.makeTalkInstructions()
     }
 }
 
@@ -101,6 +97,8 @@ final class TalkSessionController {
     func prepare() {
         refreshModelAvailability()
         geminiReady = Secrets.hasGeminiAPIKey
+        // Drop any warm Live socket so the next connect picks up prompt edits.
+        liveSession.disconnect()
         session = nil
         if modelReady {
             session = LanguageModelSession(instructions: KidProfile.makeTalkInstructions())

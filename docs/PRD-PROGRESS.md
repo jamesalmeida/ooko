@@ -29,6 +29,7 @@
 - [x] Tap home Ooko → Talk water scene (icon scatter + float up; red X exits; Camera app unchanged)
 - [x] Talk prototype: Hold = on-device STT → Foundation Models → AVSpeech; Toggle = Gemini Live (native audio; key via `.env.local` → `scripts/sync-secrets.sh`)
 - [x] Settings: child name + age (2–12) personalize Talk replies
+- [x] Settings: editable Talk system prompt + reset to original
 - [x] Soft Reef tokens + kid home toy tiles
 - [x] Soft Reef Camera chrome (coral shutter / foam controls)
 - [x] iPad: smaller home tiles (no landscape scroll); Draw short-edge tool insets + left chrome in landscape

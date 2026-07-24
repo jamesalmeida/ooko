@@ -3,6 +3,11 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.23.6 — 2026-07-23
+
+- Settings: edit Talk system prompt (how Ooko speaks) with reset to original
+- Child name/age still added automatically under the prompt
+
 ## 2026.07.23.5 — 2026-07-23
 
 - Talk Toggle mic: Gemini Live native voice chat (needs network)
