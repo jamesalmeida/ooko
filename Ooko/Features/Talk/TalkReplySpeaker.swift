@@ -2,6 +2,8 @@ import AVFoundation
 import Foundation
 
 /// On-device spoken replies via `AVSpeechSynthesizer`.
+/// Prefers premium / enhanced / neural (super-compact) voices and avoids the
+/// accessibility audio graph that makes neural voices sound robotic on device.
 @MainActor
 final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
@@ -9,6 +11,9 @@ final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
 
     override init() {
         super.init()
+        // Critical: using the app audio session routes neural voices through an
+        // accessibility processing graph that sounds harsh/robotic on device.
+        synthesizer.usesApplicationAudioSession = false
         synthesizer.delegate = self
     }
 
@@ -25,11 +30,11 @@ final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
         self.onFinished = onFinished
 
         let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = Self.preferredVoice()
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.92
-        utterance.pitchMultiplier = 1.05
-        utterance.preUtteranceDelay = 0.05
-        utterance.postUtteranceDelay = 0.05
+        utterance.voice = Self.bestVoice()
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.94
+        utterance.pitchMultiplier = 1.02
+        utterance.preUtteranceDelay = 0.02
+        utterance.postUtteranceDelay = 0.02
         synthesizer.speak(utterance)
     }
 
@@ -60,15 +65,27 @@ final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
         }
     }
 
-    private static func preferredVoice() -> AVSpeechSynthesisVoice? {
-        let preferredIDs = [
-            "com.apple.voice.compact.en-US.Samantha",
-            "com.apple.ttsbundle.siri_female_en-US_compact",
-        ]
-        for id in preferredIDs {
-            if let voice = AVSpeechSynthesisVoice(identifier: id) {
-                return voice
-            }
+    /// Prefer premium → enhanced → neural super-compact → any matching locale voice.
+    private static func bestVoice() -> AVSpeechSynthesisVoice? {
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+        let lang = Locale.current.language.languageCode?.identifier ?? "en"
+        let matching = voices.filter {
+            $0.language.localizedCaseInsensitiveContains(lang)
+        }
+        let pool = matching.isEmpty ? voices : matching
+
+        if let premium = pool.first(where: { $0.quality == .premium }) {
+            return premium
+        }
+        if let enhanced = pool.first(where: { $0.quality == .enhanced }) {
+            return enhanced
+        }
+        // Apple's highest-quality on-device neural voices use this identifier token.
+        if let neural = pool.first(where: { $0.identifier.localizedCaseInsensitiveContains("super-compact") }) {
+            return neural
+        }
+        if let samantha = pool.first(where: { $0.identifier.localizedCaseInsensitiveContains("samantha") }) {
+            return samantha
         }
         return AVSpeechSynthesisVoice(language: Locale.current.identifier)
             ?? AVSpeechSynthesisVoice(language: "en-US")

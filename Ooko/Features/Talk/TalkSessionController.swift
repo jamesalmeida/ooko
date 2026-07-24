@@ -1,6 +1,55 @@
 import Foundation
 import FoundationModels
-import Observation
+
+/// Persisted kid profile used to personalize Talk replies.
+enum KidProfile {
+    static let nameKey = "kidName"
+    static let ageKey = "kidAge"
+    static let ageRange = 2...12
+    static let defaultAge = 5
+
+    static var name: String {
+        UserDefaults.standard.string(forKey: nameKey)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    static var age: Int {
+        let stored = UserDefaults.standard.integer(forKey: ageKey)
+        if ageRange.contains(stored) { return stored }
+        return defaultAge
+    }
+
+    static func ageGuidance(for age: Int) -> String {
+        switch age {
+        case 2...4:
+            "Use very simple words and short sentences for a preschooler. Be gentle and concrete."
+        case 5...7:
+            "Use simple clear sentences for early elementary age. Be playful and encouraging."
+        default:
+            "Use friendly age-appropriate language for an older kid. You can be a bit more curious and explanatory, still keep it short."
+        }
+    }
+
+    static func makeTalkInstructions() -> String {
+        let childName = Self.name
+        let childAge = Self.age
+        let nameLine = childName.isEmpty
+            ? "The child's name is not set yet — call them friend."
+            : "The child's name is \(childName). Use their name naturally sometimes."
+        let ageLine = "They are \(childAge) years old. \(ageGuidance(for: childAge))"
+
+        return """
+        You are Ooko, a friendly purple octopus friend for young children.
+        \(nameLine)
+        \(ageLine)
+        Keep every reply very short — one or two simple spoken sentences.
+        Be warm, playful, and kind.
+        Never discuss adult topics, violence, scares, politics, or medical advice.
+        If you are unsure what they said, ask one simple friendly question.
+        Do not use lists, markdown, emoji names, or stage directions.
+        Speak as if you are talking out loud to a child holding a phone.
+        """
+    }
+}
 
 /// Talk prototype: hold-to-talk → on-device STT → Apple Intelligence → TTS.
 @MainActor
@@ -8,6 +57,7 @@ import Observation
 final class TalkSessionController {
     enum Phase: Equatable {
         case idle
+        case preparing
         case listening
         case thinking
         case speaking
@@ -19,31 +69,61 @@ final class TalkSessionController {
     private(set) var replyText = ""
     private(set) var modelReady = false
     private(set) var modelStatus = "Checking Apple Intelligence…"
+    private(set) var speechReady = false
 
     private let capture = TalkSpeechCapture()
     private let speaker = TalkReplySpeaker()
     private var session: LanguageModelSession?
-    private var replyTask: Task<Void, Never>?
-    private var liveCaptionTask: Task<Void, Never>?
+    private var holdTask: Task<Void, Never>?
+    private var prepareTask: Task<Void, Never>?
 
     func prepare() {
         refreshModelAvailability()
+        // Rebuild so Settings name/age edits apply for this Talk visit.
+        session = nil
         if modelReady {
-            ensureSession()
+            session = LanguageModelSession(instructions: KidProfile.makeTalkInstructions())
             session?.prewarm()
-            statusMessage = "Hold the button and talk to Ooko"
+        }
+
+        statusMessage = modelReady ? "Getting ready…" : modelStatus
+
+        prepareTask?.cancel()
+        prepareTask = Task {
+            phase = .preparing
+            do {
+                capture.onLiveTextChange = { [weak self] text in
+                    self?.heardText = text
+                }
+                try await capture.prepare()
+                guard !Task.isCancelled else { return }
+                speechReady = true
+                phase = .idle
+                statusMessage = modelReady
+                    ? "Hold the button and talk to Ooko"
+                    : modelStatus
+            } catch let failure as TalkSpeechCapture.Failure {
+                speechReady = false
+                phase = .idle
+                statusMessage = Self.message(for: failure)
+            } catch {
+                speechReady = false
+                phase = .idle
+                statusMessage = "Ooko couldn’t get ready to listen. Try again."
+            }
         }
     }
 
     func teardown() {
-        replyTask?.cancel()
-        replyTask = nil
-        liveCaptionTask?.cancel()
-        liveCaptionTask = nil
+        prepareTask?.cancel()
+        prepareTask = nil
+        holdTask?.cancel()
+        holdTask = nil
         speaker.stop()
         Task {
-            await capture.abort()
+            await capture.teardown()
         }
+        speechReady = false
         phase = .idle
         heardText = ""
         replyText = ""
@@ -51,19 +131,27 @@ final class TalkSessionController {
     }
 
     func beginHold() {
-        guard phase == .idle || phase == .speaking else { return }
+        guard phase == .idle || phase == .speaking || phase == .preparing else { return }
         speaker.stop()
-        replyTask?.cancel()
-        replyTask = nil
+        holdTask?.cancel()
         replyText = ""
         heardText = ""
         phase = .listening
         statusMessage = "Listening…"
 
-        replyTask = Task {
+        holdTask = Task {
+            // Finish prewarm first so hold doesn't redo heavy setup.
+            if let prepareTask {
+                _ = await prepareTask.result
+            }
+            guard !Task.isCancelled else { return }
+
             do {
-                try await capture.start()
-                startLiveCaptionPolling()
+                if !speechReady {
+                    try await capture.prepare()
+                    speechReady = true
+                }
+                try capture.startListening()
             } catch let failure as TalkSpeechCapture.Failure {
                 phase = .idle
                 statusMessage = Self.message(for: failure)
@@ -76,14 +164,12 @@ final class TalkSessionController {
 
     func endHold() {
         guard phase == .listening else { return }
-        liveCaptionTask?.cancel()
-        liveCaptionTask = nil
         phase = .thinking
         statusMessage = "Ooko is thinking…"
         heardText = capture.liveText
 
-        replyTask = Task {
-            let transcript = await capture.stop()
+        holdTask = Task {
+            let transcript = await capture.stopListening()
             heardText = transcript
 
             guard !Task.isCancelled else { return }
@@ -98,17 +184,18 @@ final class TalkSessionController {
         }
     }
 
-    /// Simulator / no-mic path — exercises model + voice without speech capture.
+    /// No-mic path — exercises model + voice (useful on Simulator).
     func sendDemoHello() {
         guard phase == .idle || phase == .speaking else { return }
         speaker.stop()
-        heardText = "Hi Ooko!"
+        let name = KidProfile.name
+        heardText = name.isEmpty ? "Hi Ooko!" : "Hi Ooko, it's \(name)!"
         replyText = ""
         phase = .thinking
         statusMessage = "Ooko is thinking…"
-        replyTask?.cancel()
-        replyTask = Task {
-            await respond(to: "Hi Ooko!")
+        holdTask?.cancel()
+        holdTask = Task {
+            await respond(to: heardText)
         }
     }
 
@@ -120,16 +207,13 @@ final class TalkSessionController {
             return
         }
 
-        ensureSession()
-        guard let session else {
-            phase = .idle
-            statusMessage = modelStatus
-            return
+        if session == nil {
+            session = LanguageModelSession(instructions: KidProfile.makeTalkInstructions())
         }
 
         do {
             let options = GenerationOptions(maximumResponseTokens: 80)
-            let response = try await session.respond(to: transcript, options: options)
+            let response = try await session!.respond(to: transcript, options: options)
             let reply = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !Task.isCancelled else { return }
 
@@ -155,26 +239,6 @@ final class TalkSessionController {
         }
     }
 
-    private func startLiveCaptionPolling() {
-        liveCaptionTask?.cancel()
-        liveCaptionTask = Task {
-            while !Task.isCancelled, phase == .listening {
-                heardText = capture.liveText
-                try? await Task.sleep(for: .milliseconds(120))
-            }
-        }
-    }
-
-    private func ensureSession() {
-        guard modelReady else {
-            session = nil
-            return
-        }
-        if session == nil {
-            session = LanguageModelSession(instructions: Self.ookoInstructions)
-        }
-    }
-
     private func refreshModelAvailability() {
         let model = SystemLanguageModel.default
         switch model.availability {
@@ -188,16 +252,6 @@ final class TalkSessionController {
         }
     }
 
-    private static let ookoInstructions = """
-    You are Ooko, a friendly purple octopus friend for young children ages 3 to 7.
-    Keep every reply very short — one or two simple spoken sentences.
-    Be warm, playful, and kind. Use easy words a little kid understands.
-    Never discuss adult topics, violence, scares, politics, or medical advice.
-    If you are unsure what they said, ask one simple friendly question.
-    Do not use lists, markdown, emoji names, or stage directions.
-    Speak as if you are talking out loud to a child holding a phone.
-    """
-
     private static func message(for failure: TalkSpeechCapture.Failure) -> String {
         switch failure {
         case .permissionDenied:
@@ -208,6 +262,8 @@ final class TalkSessionController {
             "Ooko needs a quick download for listening. Try again with internet once."
         case .audioSetupFailed:
             "Ooko couldn’t start the microphone. Try again."
+        case .notPrepared:
+            "Ooko is still getting ready. Try again."
         }
     }
 

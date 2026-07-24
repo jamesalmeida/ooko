@@ -3,7 +3,7 @@ import Foundation
 import Speech
 
 /// Hold-to-talk capture using iOS 26 `SpeechAnalyzer` + `DictationTranscriber`.
-/// Tuned with `atypicalSpeech` for kid voices.
+/// Heavy setup runs in `prepare()` when entering Talk so each hold only starts the mic.
 @MainActor
 final class TalkSpeechCapture {
     enum Failure: Error, Equatable {
@@ -11,11 +11,16 @@ final class TalkSpeechCapture {
         case localeNotSupported
         case assetUnavailable
         case audioSetupFailed
+        case notPrepared
     }
 
     private(set) var finalizedText = ""
     private(set) var volatileText = ""
     private(set) var isListening = false
+    private(set) var isPrepared = false
+
+    /// Called whenever live transcript text changes.
+    var onLiveTextChange: ((String) -> Void)?
 
     var liveText: String { finalizedText + volatileText }
 
@@ -25,11 +30,11 @@ final class TalkSpeechCapture {
     private var inputBuilder: AsyncStream<AnalyzerInput>.Continuation?
     private var analyzerFormat: AVAudioFormat?
     private var resultsTask: Task<Void, Never>?
+    private var reservedLocale: Locale?
 
-    func start() async throws {
-        guard !isListening else { return }
-        finalizedText = ""
-        volatileText = ""
+    /// Permissions, speech assets, analyzer — call when entering Talk.
+    func prepare() async throws {
+        if isPrepared { return }
 
         guard await Self.requestSpeechPermission(), await Self.requestMicPermission() else {
             throw Failure.permissionDenied
@@ -49,14 +54,24 @@ final class TalkSpeechCapture {
         self.transcriber = transcriber
 
         try await ensureModelInstalled(for: transcriber, locale: locale)
-        _ = try await AssetInventory.reserve(locale: locale)
+        if try await AssetInventory.reserve(locale: locale) {
+            reservedLocale = locale
+        }
 
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         self.analyzer = analyzer
+
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
             throw Failure.audioSetupFailed
         }
-        self.analyzerFormat = format
+        analyzerFormat = format
+
+        try await analyzer.prepareToAnalyze(in: format)
+        try configureAudioSession()
+
+        // Keep an open input stream for the whole Talk visit so hold only starts the mic.
+        let (sequence, builder) = AsyncStream<AnalyzerInput>.makeStream()
+        inputBuilder = builder
 
         resultsTask = Task { [weak self] in
             guard let self else { return }
@@ -69,31 +84,41 @@ final class TalkSpeechCapture {
                     } else {
                         self.volatileText = piece
                     }
+                    self.onLiveTextChange?(self.liveText)
                 }
             } catch {
-                // Stream ends when capture stops / cancels.
+                // Stream ends on teardown.
             }
         }
 
-        let (sequence, builder) = AsyncStream<AnalyzerInput>.makeStream()
-        inputBuilder = builder
-
         do {
             try await analyzer.start(inputSequence: sequence)
-            try configureAudioSession()
-            try startMicrophone(builder: builder, target: format)
         } catch {
-            await abort()
+            await teardown()
             throw Failure.audioSetupFailed
         }
 
+        isPrepared = true
+    }
+
+    func startListening() throws {
+        guard isPrepared, let format = analyzerFormat, let builder = inputBuilder else {
+            throw Failure.notPrepared
+        }
+        guard !isListening else { return }
+
+        finalizedText = ""
+        volatileText = ""
+        onLiveTextChange?(liveText)
+
+        try startMicrophone(builder: builder, target: format)
         isListening = true
     }
 
-    /// Stops the mic and returns the best transcript so far.
+    /// Stops the mic, finalizes buffered audio, returns transcript.
     @discardableResult
-    func stop() async -> String {
-        guard isListening || inputBuilder != nil else {
+    func stopListening() async -> String {
+        guard isListening else {
             return liveText.trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
@@ -101,31 +126,45 @@ final class TalkSpeechCapture {
             audioEngine.stop()
         }
         audioEngine.inputNode.removeTap(onBus: 0)
+        isListening = false
+
+        try? await analyzer?.finalize(through: nil)
+
+        // Brief pause so final results can land on the open stream.
+        try? await Task.sleep(for: .milliseconds(100))
+
+        return liveText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func teardown() async {
+        if isListening {
+            if audioEngine.isRunning {
+                audioEngine.stop()
+            }
+            audioEngine.inputNode.removeTap(onBus: 0)
+            isListening = false
+        }
 
         inputBuilder?.finish()
         inputBuilder = nil
 
-        try? await analyzer?.finalizeAndFinishThroughEndOfInput()
-
-        // Brief pause so final results can land.
-        try? await Task.sleep(for: .milliseconds(180))
-
+        await analyzer?.cancelAndFinishNow()
         resultsTask?.cancel()
         resultsTask = nil
         analyzer = nil
         transcriber = nil
         analyzerFormat = nil
-        isListening = false
+
+        if let reservedLocale {
+            _ = await AssetInventory.release(reservedLocale: reservedLocale)
+            self.reservedLocale = nil
+        }
 
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-
-        return liveText.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    func abort() async {
-        _ = await stop()
+        isPrepared = false
         finalizedText = ""
         volatileText = ""
+        onLiveTextChange?("")
     }
 
     private func ensureModelInstalled(for transcriber: DictationTranscriber, locale: Locale) async throws {
@@ -156,6 +195,7 @@ final class TalkSpeechCapture {
         builder: AsyncStream<AnalyzerInput>.Continuation,
         target: AVAudioFormat
     ) throws {
+        // Capture only locals — tap runs on a real-time audio thread.
         let converter = TalkAudioBufferConverter()
         let input = audioEngine.inputNode
         let micFormat = input.outputFormat(forBus: 0)

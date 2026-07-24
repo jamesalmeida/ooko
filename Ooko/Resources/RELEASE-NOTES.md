@@ -2,6 +2,11 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.23.2 — 2026-07-23
+
+- Talk: faster hold-to-talk (speech stack prewarms on enter)
+- Talk: clearer neural voices; Settings child name + age personalize replies
+
 ## 2026.07.23.1 — 2026-07-23
 
 - Talk: tap Ooko → water scene; hold-to-talk with on-device Apple Intelligence + voice reply

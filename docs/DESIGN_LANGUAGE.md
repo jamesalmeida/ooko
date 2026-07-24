@@ -140,11 +140,15 @@ Photos / Draw icons can change without rewriting the home layout.
 Tap home Ooko → blue water scene (not the Camera app). Pipeline:
 
 1. **Listen** — hold-to-talk mic → `SpeechAnalyzer` + `DictationTranscriber`
-   (`atypicalSpeech` hint for kid voices). On-device after the speech asset is
-   installed (first install may need network).
+   (`atypicalSpeech` hint for kid voices). Speech stack prewarms on enter so
+   hold can start the mic quickly.
 2. **Think** — on-device `SystemLanguageModel` / `LanguageModelSession`
-   (Foundation Models / Apple Intelligence) with a short kid-safe system prompt.
-3. **Speak** — `AVSpeechSynthesizer` on-device.
+   (Foundation Models / Apple Intelligence). Kid name + age from Settings shape
+   the reply.
+3. **Speak** — `AVSpeechSynthesizer` with the best installed voice (premium /
+   enhanced / neural) and `usesApplicationAudioSession = false` for clearer
+   neural output. Parents can download higher-quality voices in
+   Settings → Accessibility → Spoken Content → Voices.
 
 Photos stay sandbox-only. Talk may use network later for speech-asset download
 and optional **Private Cloud Compute** (same session API; not wired yet).
