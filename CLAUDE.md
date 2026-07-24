@@ -87,11 +87,6 @@ Camera capture must be verified on a physical iPhone.
 - `bash scripts/archive-testflight.sh --confirm` requires explicit approval and
   an existing Apple Developer/App Store Connect record.
 
-## Ship gate
-
-Current gate: James can open the generated Xcode project, run the UI in
-Simulator, test camera capture on device, and create the App Store Connect app.
-
 ## Progress
 
 Update `docs/PRD-PROGRESS.md` whenever features land.
