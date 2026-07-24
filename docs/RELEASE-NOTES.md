@@ -3,6 +3,12 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.23.3 — 2026-07-23
+
+- Talk: Hold and Toggle mic side by side for testing; pause ends toggle turns
+- Talk: faster mic (engine stays warm); name only on first reply
+- Settings: child name/age; link to download clearer system voices
+
 ## 2026.07.23.2 — 2026-07-23
 
 - Talk: faster hold-to-talk (speech stack prewarms on enter)

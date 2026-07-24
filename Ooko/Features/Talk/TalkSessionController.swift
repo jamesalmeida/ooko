@@ -33,8 +33,12 @@ enum KidProfile {
         let childName = Self.name
         let childAge = Self.age
         let nameLine = childName.isEmpty
-            ? "The child's name is not set yet — call them friend."
-            : "The child's name is \(childName). Use their name naturally sometimes."
+            ? "The child's name is not set yet — call them friend only if you need a warm address."
+            : """
+            The child's name is \(childName).
+            Use their name only in your first reply of this conversation (a short hello).
+            After that, do not start replies with their name — just answer naturally without naming them every time.
+            """
         let ageLine = "They are \(childAge) years old. \(ageGuidance(for: childAge))"
 
         return """
@@ -51,7 +55,7 @@ enum KidProfile {
     }
 }
 
-/// Talk prototype: hold-to-talk → on-device STT → Apple Intelligence → TTS.
+/// Talk: hold-to-talk and toggle-mic modes for testing conversation UX.
 @MainActor
 @Observable
 final class TalkSessionController {
@@ -63,23 +67,39 @@ final class TalkSessionController {
         case speaking
     }
 
+    /// Silence after speech before treating the utterance as done.
+    private static let pauseDuration: Duration = .milliseconds(1100)
+    /// Backup if VAD is quiet but transcript stopped updating.
+    private static let transcriptIdleDuration: Duration = .milliseconds(1400)
+
     private(set) var phase: Phase = .idle
-    private(set) var statusMessage = "Hold the button and talk to Ooko"
+    private(set) var statusMessage = "Hold or tap a mic to talk"
     private(set) var heardText = ""
     private(set) var replyText = ""
     private(set) var modelReady = false
     private(set) var modelStatus = "Checking Apple Intelligence…"
     private(set) var speechReady = false
+    /// Mic stays on across turns until the kid taps again (toggle mode).
+    private(set) var micArmed = false
+    /// Which control is driving the current listen session.
+    private(set) var inputMode: InputMode = .none
+
+    enum InputMode: Equatable {
+        case none
+        case hold
+        case toggle
+    }
 
     private let capture = TalkSpeechCapture()
     private let speaker = TalkReplySpeaker()
     private var session: LanguageModelSession?
-    private var holdTask: Task<Void, Never>?
+    private var workTask: Task<Void, Never>?
     private var prepareTask: Task<Void, Never>?
+    private var pauseTask: Task<Void, Never>?
+    private var heardSpeechInUtterance = false
 
     func prepare() {
         refreshModelAvailability()
-        // Rebuild so Settings name/age edits apply for this Talk visit.
         session = nil
         if modelReady {
             session = LanguageModelSession(instructions: KidProfile.makeTalkInstructions())
@@ -93,14 +113,17 @@ final class TalkSessionController {
             phase = .preparing
             do {
                 capture.onLiveTextChange = { [weak self] text in
-                    self?.heardText = text
+                    self?.handleTranscriptChange(text)
+                }
+                capture.onSpeechDetectedChange = { [weak self] speaking in
+                    self?.handleSpeechDetected(speaking)
                 }
                 try await capture.prepare()
                 guard !Task.isCancelled else { return }
                 speechReady = true
                 phase = .idle
                 statusMessage = modelReady
-                    ? "Hold the button and talk to Ooko"
+                    ? "Hold or tap a mic to talk"
                     : modelStatus
             } catch let failure as TalkSpeechCapture.Failure {
                 speechReady = false
@@ -117,9 +140,14 @@ final class TalkSessionController {
     func teardown() {
         prepareTask?.cancel()
         prepareTask = nil
-        holdTask?.cancel()
-        holdTask = nil
+        workTask?.cancel()
+        workTask = nil
+        pauseTask?.cancel()
+        pauseTask = nil
         speaker.stop()
+        micArmed = false
+        inputMode = .none
+        heardSpeechInUtterance = false
         Task {
             await capture.teardown()
         }
@@ -127,35 +155,49 @@ final class TalkSessionController {
         phase = .idle
         heardText = ""
         replyText = ""
-        statusMessage = "Hold the button and talk to Ooko"
+        statusMessage = "Hold or tap a mic to talk"
     }
 
+    // MARK: - Hold to talk
+
     func beginHold() {
+        // Don’t fight the toggle mic.
+        if micArmed { turnMicOff() }
         guard phase == .idle || phase == .speaking || phase == .preparing else { return }
+
         speaker.stop()
-        holdTask?.cancel()
+        workTask?.cancel()
+        pauseTask?.cancel()
         replyText = ""
         heardText = ""
-        phase = .listening
-        statusMessage = "Listening…"
+        heardSpeechInUtterance = false
+        inputMode = .hold
+        micArmed = false
 
-        holdTask = Task {
-            // Finish prewarm first so hold doesn't redo heavy setup.
+        if speechReady {
+            startHoldListening()
+            return
+        }
+
+        phase = .preparing
+        statusMessage = "Getting ready…"
+        workTask = Task {
             if let prepareTask {
                 _ = await prepareTask.result
             }
-            guard !Task.isCancelled else { return }
-
+            guard !Task.isCancelled, inputMode == .hold else { return }
             do {
                 if !speechReady {
                     try await capture.prepare()
                     speechReady = true
                 }
-                try capture.startListening()
+                startHoldListening()
             } catch let failure as TalkSpeechCapture.Failure {
+                inputMode = .none
                 phase = .idle
                 statusMessage = Self.message(for: failure)
             } catch {
+                inputMode = .none
                 phase = .idle
                 statusMessage = "Ooko couldn’t hear just now. Try again."
             }
@@ -163,47 +205,243 @@ final class TalkSessionController {
     }
 
     func endHold() {
-        guard phase == .listening else { return }
+        guard inputMode == .hold else { return }
+        guard phase == .listening else {
+            if phase == .preparing {
+                workTask?.cancel()
+                workTask = nil
+                inputMode = .none
+                phase = .idle
+                statusMessage = speechReady ? "Hold or tap a mic to talk" : "Getting ready…"
+            }
+            return
+        }
+
+        pauseTask?.cancel()
+        pauseTask = nil
         phase = .thinking
         statusMessage = "Ooko is thinking…"
         heardText = capture.liveText
 
-        holdTask = Task {
+        workTask = Task {
             let transcript = await capture.stopListening()
             heardText = transcript
+            inputMode = .none
+            heardSpeechInUtterance = false
 
             guard !Task.isCancelled else { return }
 
-            guard !transcript.isEmpty else {
+            let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else {
                 phase = .idle
                 statusMessage = "Hold longer and say something to Ooko"
                 return
             }
 
-            await respond(to: transcript)
+            await respond(to: trimmed, resumeListeningIfArmed: false)
+        }
+    }
+
+    // MARK: - Toggle mic (pause to send)
+
+    /// Tap mic: on stays on until tapped off; pause ends each utterance.
+    func toggleMic() {
+        if micArmed || inputMode == .toggle {
+            turnMicOff()
+        } else {
+            turnMicOn()
         }
     }
 
     /// No-mic path — exercises model + voice (useful on Simulator).
     func sendDemoHello() {
-        guard phase == .idle || phase == .speaking else { return }
+        guard phase == .idle || phase == .speaking || phase == .listening else { return }
         speaker.stop()
+        pauseTask?.cancel()
+        // Demo shouldn’t leave toggle armed mid-flight.
+        let wasArmed = micArmed
         let name = KidProfile.name
         heardText = name.isEmpty ? "Hi Ooko!" : "Hi Ooko, it's \(name)!"
         replyText = ""
         phase = .thinking
         statusMessage = "Ooko is thinking…"
-        holdTask?.cancel()
-        holdTask = Task {
-            await respond(to: heardText)
+        workTask?.cancel()
+        workTask = Task {
+            if capture.isListening {
+                _ = await capture.stopListening()
+            }
+            await respond(to: heardText, resumeListeningIfArmed: wasArmed)
         }
     }
 
-    private func respond(to transcript: String) async {
+    private func startHoldListening() {
+        do {
+            try capture.startListening()
+            heardSpeechInUtterance = false
+            phase = .listening
+            statusMessage = "Listening… keep holding"
+        } catch let failure as TalkSpeechCapture.Failure {
+            inputMode = .none
+            phase = .idle
+            statusMessage = Self.message(for: failure)
+        } catch {
+            inputMode = .none
+            phase = .idle
+            statusMessage = "Ooko couldn’t hear just now. Try again."
+        }
+    }
+
+    private func turnMicOn() {
+        guard phase == .idle || phase == .speaking || phase == .preparing else { return }
+        speaker.stop()
+        workTask?.cancel()
+        pauseTask?.cancel()
+        replyText = ""
+        heardText = ""
+        heardSpeechInUtterance = false
+        inputMode = .toggle
+        micArmed = true
+
+        if speechReady {
+            beginListeningTurn()
+            return
+        }
+
+        phase = .preparing
+        statusMessage = "Getting ready…"
+        workTask = Task {
+            if let prepareTask {
+                _ = await prepareTask.result
+            }
+            guard !Task.isCancelled, micArmed else { return }
+            do {
+                if !speechReady {
+                    try await capture.prepare()
+                    speechReady = true
+                }
+                beginListeningTurn()
+            } catch let failure as TalkSpeechCapture.Failure {
+                micArmed = false
+                inputMode = .none
+                phase = .idle
+                statusMessage = Self.message(for: failure)
+            } catch {
+                micArmed = false
+                inputMode = .none
+                phase = .idle
+                statusMessage = "Ooko couldn’t hear just now. Try again."
+            }
+        }
+    }
+
+    private func turnMicOff() {
+        micArmed = false
+        inputMode = .none
+        pauseTask?.cancel()
+        pauseTask = nil
+        workTask?.cancel()
+        workTask = nil
+        speaker.stop()
+        heardSpeechInUtterance = false
+
+        Task {
+            if capture.isListening {
+                _ = await capture.stopListening()
+            }
+        }
+
+        phase = .idle
+        statusMessage = "Hold or tap a mic to talk"
+    }
+
+    private func beginListeningTurn() {
+        guard micArmed, inputMode == .toggle else { return }
+        do {
+            try capture.startListening()
+            heardSpeechInUtterance = false
+            phase = .listening
+            statusMessage = "Listening… pause when you’re done"
+        } catch let failure as TalkSpeechCapture.Failure {
+            micArmed = false
+            inputMode = .none
+            phase = .idle
+            statusMessage = Self.message(for: failure)
+        } catch {
+            micArmed = false
+            inputMode = .none
+            phase = .idle
+            statusMessage = "Ooko couldn’t hear just now. Try again."
+        }
+    }
+
+    private func handleSpeechDetected(_ speaking: Bool) {
+        // Pause endpointing is toggle-only; hold commits on release.
+        guard inputMode == .toggle, micArmed, phase == .listening else { return }
+        if speaking {
+            heardSpeechInUtterance = true
+            pauseTask?.cancel()
+            pauseTask = nil
+            return
+        }
+        guard heardSpeechInUtterance, !capture.liveText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return
+        }
+        schedulePauseCommit(after: Self.pauseDuration)
+    }
+
+    private func handleTranscriptChange(_ text: String) {
+        guard phase == .listening else { return }
+        heardText = text
+        guard inputMode == .toggle, micArmed else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        heardSpeechInUtterance = true
+        schedulePauseCommit(after: Self.transcriptIdleDuration)
+    }
+
+    private func schedulePauseCommit(after duration: Duration) {
+        pauseTask?.cancel()
+        pauseTask = Task {
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled, micArmed, inputMode == .toggle, phase == .listening else { return }
+            await commitUtterance()
+        }
+    }
+
+    private func commitUtterance() async {
+        guard micArmed, inputMode == .toggle, phase == .listening else { return }
+        pauseTask?.cancel()
+        pauseTask = nil
+
+        phase = .thinking
+        statusMessage = "Ooko is thinking…"
+        heardText = capture.liveText
+
+        let transcript = await capture.stopListening()
+        heardText = transcript
+        heardSpeechInUtterance = false
+
+        guard micArmed else { return }
+
+        let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            beginListeningTurn()
+            return
+        }
+
+        await respond(to: trimmed, resumeListeningIfArmed: true)
+    }
+
+    private func respond(to transcript: String, resumeListeningIfArmed: Bool) async {
         refreshModelAvailability()
         guard modelReady else {
-            phase = .idle
-            statusMessage = modelStatus
+            if resumeListeningIfArmed, micArmed {
+                statusMessage = modelStatus
+                beginListeningTurn()
+            } else {
+                phase = .idle
+                statusMessage = modelStatus
+            }
             return
         }
 
@@ -218,24 +456,41 @@ final class TalkSessionController {
             guard !Task.isCancelled else { return }
 
             guard !reply.isEmpty else {
-                phase = .idle
-                statusMessage = "Ooko is quiet. Try again."
+                if resumeListeningIfArmed, micArmed {
+                    beginListeningTurn()
+                } else {
+                    phase = .idle
+                    statusMessage = "Ooko is quiet. Try again."
+                }
                 return
             }
 
             replyText = reply
             phase = .speaking
-            statusMessage = "Ooko is talking…"
+            statusMessage = (resumeListeningIfArmed && micArmed)
+                ? "Ooko is talking… mic still on"
+                : "Ooko is talking…"
             speaker.speak(reply) { [weak self] in
                 guard let self else { return }
-                if self.phase == .speaking {
+                guard self.phase == .speaking else { return }
+                if resumeListeningIfArmed, self.micArmed {
+                    self.heardText = ""
+                    self.beginListeningTurn()
+                } else {
                     self.phase = .idle
-                    self.statusMessage = "Hold the button and talk to Ooko"
+                    self.inputMode = .none
+                    self.statusMessage = "Hold or tap a mic to talk"
                 }
             }
         } catch {
-            phase = .idle
-            statusMessage = Self.message(forGeneration: error)
+            if resumeListeningIfArmed, micArmed {
+                statusMessage = Self.message(forGeneration: error)
+                beginListeningTurn()
+            } else {
+                phase = .idle
+                inputMode = .none
+                statusMessage = Self.message(forGeneration: error)
+            }
         }
     }
 
