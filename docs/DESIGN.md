@@ -5,7 +5,7 @@
 Ooko v0.1 is one local SwiftUI app with three surfaces:
 
 1. **Parent setup** — privacy and Guided Access instructions
-2. **Kid home** — KidOS-style app grid (Camera, Photos, Draw); subtle Settings gear top-right; phone portrait-locked, iPad rotates with size-to-fit tiles
+2. **Kid home** — KidOS-style app grid (Camera, Photos, Draw); subtle Settings gear top-right; tap Ooko for Talk water scene; phone portrait-locked, iPad rotates with size-to-fit tiles
 3. **Private gallery** — thumbnails, full-screen viewing, trash, and deletion; portrait-locked
 4. **Draw** — PencilKit notepad; draft persists on exit; green check saves into Photos + new page; two-finger tap undoes
 5. **Settings** — parent-facing build info + release notes (`GSVAbout`), from the home gear
@@ -79,7 +79,9 @@ system share UI. Navigation is entirely in-app and has large close/back actions.
 
 Ooko owns the Rive octopus (`ooko_idle.riv`). Cold-launch splash and the kid
 home idle loop both read `Mascot.fileName`. Reduce Motion or a missing asset
-skips the splash; home simply omits the floating mascot.
+skips the splash; Reduce Motion home uses a static face for Talk entry instead
+of looping Rive. Tap home Ooko opens Talk — full-bleed blue water (future voice
+chat) with a red X to return. The Camera grid app stays separate.
 
 ## Deployment
 

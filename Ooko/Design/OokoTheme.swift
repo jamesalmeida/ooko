@@ -49,6 +49,12 @@ enum OokoTheme {
     static let homeMist = Color(red: 0xC7 / 255, green: 0xE0 / 255, blue: 0xF5 / 255)
     static let homeWater = Color(red: 0x9E / 255, green: 0xD1 / 255, blue: 0xF2 / 255)
 
+    // MARK: Soft Reef — talk water (full-bleed blue for Ooko chat)
+
+    static let talkShallow = Color(red: 0xB5 / 255, green: 0xE6 / 255, blue: 0xF8 / 255)
+    static let talkMid = Color(red: 0x4E / 255, green: 0xB4 / 255, blue: 0xE0 / 255)
+    static let talkDeep = Color(red: 0x2A / 255, green: 0x6F / 255, blue: 0xA8 / 255)
+
     // MARK: Soft Reef — layout
 
     /// Outer screen inset for kid surfaces (~20pt).

@@ -7,6 +7,8 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingCamera = false
     @State private var alertMessage: String?
+    /// Talk-with-Ooko water scene (separate from the Camera app).
+    @State private var isTalkOpen = false
 
     /// Kid activities only. Settings is a subtle parent affordance, not a grid app.
     private let apps: [KidHomeApp] = [
@@ -17,11 +19,21 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                SoftReefHomeBackground()
+            GeometryReader { geo in
+                let layout = HomeGridLayout(size: geo.size)
+                let homeMascotSize: CGFloat = HomeGridLayout.isPad ? 120 : 148
+                let talkScale: CGFloat = HomeGridLayout.isPad ? 0.72 : 0.68
+                let talkMascotVisual = homeMascotSize * talkScale
+                let mascotHomeY = geo.size.height - homeMascotSize * 0.42
+                let mascotTalkY = geo.safeAreaInsets.top + talkMascotVisual * 0.55 + 6
+                let mascotY = isTalkOpen ? mascotTalkY : mascotHomeY
 
-                GeometryReader { geo in
-                    let layout = HomeGridLayout(size: geo.size)
+                ZStack {
+                    SoftReefHomeBackground()
+                        .opacity(isTalkOpen ? 0 : 1)
+
+                    SoftReefTalkBackground()
+                        .opacity(isTalkOpen ? 1 : 0)
 
                     VStack(spacing: 0) {
                         Color.clear.frame(height: layout.topReserve)
@@ -35,6 +47,9 @@ struct HomeView: View {
                         ) {
                             ForEach(apps) { app in
                                 kidAppButton(for: app, tileSide: layout.tileSide, symbolScale: layout.symbolScale)
+                                    .offset(scatterOffset(for: app, in: geo.size))
+                                    .opacity(isTalkOpen ? 0 : 1)
+                                    .allowsHitTesting(!isTalkOpen)
                             }
                         }
                         .frame(maxWidth: .infinity)
@@ -42,40 +57,73 @@ struct HomeView: View {
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, layout.horizontalPadding)
-                }
 
-                VStack {
-                    HStack {
-                        Spacer()
-                        NavigationLink(value: KidHomeDestination.settings) {
-                            Image(systemName: "gearshape.fill")
-                                .font(.system(size: 18, weight: .semibold, design: .rounded))
-                                .foregroundStyle(OokoTheme.reefInk.opacity(0.38))
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Settings")
-                        .accessibilityHint("Shows build and release notes")
-                    }
-                    .padding(.horizontal, OokoTheme.screenMargin)
-                    .padding(.top, 4)
-
-                    Spacer()
-                }
-
-                // Skip looping Rive under Reduce Motion.
-                if Mascot.isBundled, !reduceMotion {
+                    // Settings gear — parent affordance; hides for Talk.
                     VStack {
-                        Spacer().allowsHitTesting(false)
-                        OokoIdleMascot(
-                            size: HomeGridLayout.isPad ? 120 : 148,
-                            tappableBounce: true
-                        )
-                        .padding(.bottom, 8)
+                        HStack {
+                            Spacer()
+                            NavigationLink(value: KidHomeDestination.settings) {
+                                Image(systemName: "gearshape.fill")
+                                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(OokoTheme.reefInk.opacity(0.38))
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Settings")
+                            .accessibilityHint("Shows build and release notes")
+                        }
+                        .padding(.horizontal, OokoTheme.screenMargin)
+                        .padding(.top, 4)
+
+                        Spacer()
                     }
-                    .ignoresSafeArea(edges: .bottom)
+                    .opacity(isTalkOpen ? 0 : 1)
+                    .allowsHitTesting(!isTalkOpen)
+
+                    // Talk exit — Draw-style red toy control with an X.
+                    if isTalkOpen {
+                        VStack {
+                            HStack {
+                                TalkExitButton(action: closeTalk)
+                                Spacer()
+                            }
+                            .padding(.horizontal, OokoTheme.screenMargin)
+                            .padding(.top, 8)
+
+                            Spacer()
+                        }
+                        .transition(.opacity)
+                        .zIndex(2)
+                    }
+
+                    // One Ooko — home companion zone → Talk perch under Dynamic Island.
+                    // Skip looping Rive when Reduce Motion is on; keep a static tap target.
+                    if Mascot.isBundled {
+                        Group {
+                            if reduceMotion {
+                                OokoFace(size: homeMascotSize * 0.85)
+                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityHint(isTalkOpen ? "" : "Opens talk with Ooko")
+                                    .onTapGesture {
+                                        if !isTalkOpen { openTalk() }
+                                    }
+                            } else {
+                                OokoIdleMascot(
+                                    size: homeMascotSize,
+                                    onTap: isTalkOpen ? nil : openTalk,
+                                    accessibilityHint: isTalkOpen
+                                        ? ""
+                                        : "Opens talk with Ooko"
+                                )
+                            }
+                        }
+                        .scaleEffect(isTalkOpen ? talkScale : 1)
+                        .position(x: geo.size.width / 2, y: mascotY)
+                        .zIndex(1)
+                    }
                 }
+                .animation(talkAnimation, value: isTalkOpen)
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: KidHomeDestination.self) { destination in
@@ -103,6 +151,42 @@ struct HomeView: View {
             Button("OK") { alertMessage = nil }
         } message: {
             Text(alertMessage ?? "")
+        }
+    }
+
+    private var talkAnimation: Animation {
+        if reduceMotion {
+            return .easeInOut(duration: 0.22)
+        }
+        return .spring(response: 0.72, dampingFraction: 0.86)
+    }
+
+    private func openTalk() {
+        guard !isTalkOpen else { return }
+        withAnimation(talkAnimation) {
+            isTalkOpen = true
+        }
+    }
+
+    private func closeTalk() {
+        guard isTalkOpen else { return }
+        withAnimation(talkAnimation) {
+            isTalkOpen = false
+        }
+    }
+
+    /// Camera / Photos fly up into the corners; Draw slides off left.
+    private func scatterOffset(for app: KidHomeApp, in size: CGSize) -> CGSize {
+        guard isTalkOpen, !reduceMotion else { return .zero }
+        let dx = size.width * 0.72
+        let dy = size.height * 0.62
+        switch app {
+        case .camera:
+            return CGSize(width: -dx, height: -dy)
+        case .photos:
+            return CGSize(width: dx, height: -dy)
+        case .draw:
+            return CGSize(width: -size.width * 1.05, height: size.height * 0.04)
         }
     }
 

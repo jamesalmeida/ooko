@@ -19,6 +19,7 @@ Use this map to export animations and wire `OokoMascotHost` later.
 | `photosEmpty` | Photos with no images | Gentle peek or sit near empty message | Loop soft or hold | Relocate home Ooko here; don’t add a second |
 | `photosPopulated` | Photos with content | Absent | — | Grid owns attention |
 | `saveReact` | After draw save / camera save (optional) | One happy react | 600–900ms | After UI already saved; never block save |
+| `talkWater` | Tap home Ooko → Talk scene | Float up + scale down; icons scatter | ~700ms enter | Full-bleed blue water; red X exits; no second Ooko |
 | `talkListen` | Future Talk app | Listening pose | Hold / loop | Networked voice chat (future) |
 | `talkSpeak` | Future Talk app | Talking pose | Loop while TTS/LLM audio | Same single instance |
 | `talkThink` | Future Talk app | Soft “thinking” | Loop | Keep calm; no frantic loops |

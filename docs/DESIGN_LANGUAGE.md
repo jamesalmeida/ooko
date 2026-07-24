@@ -85,7 +85,9 @@ is not the default fill for every button.
 - Live kid apps only: **Camera, Photos, Draw** (grid).
 - Equal activity cards — `SoftReefToyTile` + `SoftReefPressStyle` (toy lip, not
   glass). Camera is not a permanent “hero” product.
-- Idle Ooko in a bottom companion zone; does not steal taps from apps.
+- Idle Ooko in a bottom companion zone. Tap opens Talk (icons scatter away;
+  Ooko floats up on a blue water wash). Camera / Photos / Draw tiles stay the
+  activity apps — Talk is not a grid icon.
 - **Settings** = small, low-contrast gear top-right (parent entry; not a toy tile).
 
 ### Activity icons (starting set — not final)

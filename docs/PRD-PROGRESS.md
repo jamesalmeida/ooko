@@ -1,6 +1,6 @@
 # Ooko progress tracker
 
-> **Last updated:** 2026-07-18  
+> **Last updated:** 2026-07-23  
 > **Bundle ID:** `com.gsv.ooko`
 
 ## Milestones
@@ -26,6 +26,7 @@
 
 - [x] Parent setup and Guided Access instructions
 - [x] KidOS home grid (Camera + Photos + Draw); Settings as subtle top-right gear
+- [x] Tap home Ooko → Talk water scene (icon scatter + float up; red X exits; Camera app unchanged)
 - [x] Soft Reef tokens + kid home toy tiles
 - [x] Soft Reef Camera chrome (coral shutter / foam controls)
 - [x] iPad: smaller home tiles (no landscape scroll); Draw short-edge tool insets + left chrome in landscape

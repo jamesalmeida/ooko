@@ -18,6 +18,22 @@ struct SoftReefHomeBackground: View {
     }
 }
 
+/// Full-bleed water for Talk with Ooko (icons cleared; companion floats near top).
+struct SoftReefTalkBackground: View {
+    var body: some View {
+        LinearGradient(
+            colors: [
+                OokoTheme.talkShallow,
+                OokoTheme.talkMid,
+                OokoTheme.talkDeep,
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .ignoresSafeArea()
+    }
+}
+
 // MARK: - Toy tile
 
 /// Soft plastic activity tile — fill + deeper lip, not liquid glass.
