@@ -3,6 +3,10 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.23.8 — 2026-07-23
+
+- Talk: play through AirPods / headphones when connected (was stuck on speaker)
+
 ## 2026.07.23.7 — 2026-07-23
 
 - Talk: single hold-to-talk; Settings picks Apple Intelligence or Gemini Live

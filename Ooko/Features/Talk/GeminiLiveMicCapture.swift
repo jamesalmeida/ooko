@@ -75,17 +75,11 @@ final class GeminiLiveMicCapture {
         onPCMChunk = nil
         chunkSink.handler = nil
         isPrepared = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        TalkAudioSession.deactivate()
     }
 
     private func configureSession() throws {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(
-            .playAndRecord,
-            mode: .voiceChat,
-            options: [.defaultToSpeaker, .duckOthers]
-        )
-        try session.setActive(true, options: .notifyOthersOnDeactivation)
+        try TalkAudioSession.activateForTalk()
     }
 
     private func installTap(target: AVAudioFormat) throws {

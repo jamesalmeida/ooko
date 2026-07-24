@@ -3,8 +3,7 @@ import Foundation
 
 /// On-device spoken replies via `AVSpeechSynthesizer`.
 /// Uses the parent-selected voice from Settings when set; otherwise auto-picks
-/// the best installed quality. Avoids the accessibility audio graph that makes
-/// neural voices sound robotic on device.
+/// the best installed quality.
 @MainActor
 final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
@@ -16,9 +15,8 @@ final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
 
     override init() {
         super.init()
-        // Critical: using the app audio session routes neural voices through an
-        // accessibility processing graph that sounds harsh/robotic on device.
-        synthesizer.usesApplicationAudioSession = false
+        // Follow Talk’s shared session so AirPods / speaker routing stay consistent.
+        synthesizer.usesApplicationAudioSession = true
         synthesizer.delegate = self
     }
 
@@ -31,6 +29,9 @@ final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
             onFinished?()
             return
         }
+
+        // Refresh route (AirPods may have connected since Talk opened).
+        try? TalkAudioSession.activateForTalk()
 
         self.onFinished = onFinished
         utteranceLength = (trimmed as NSString).length

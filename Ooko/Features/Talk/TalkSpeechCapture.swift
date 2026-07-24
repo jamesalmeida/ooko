@@ -205,7 +205,7 @@ final class TalkSpeechCapture {
             self.reservedLocale = nil
         }
 
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        TalkAudioSession.deactivate()
         isPrepared = false
         finalizedText = ""
         volatileText = ""
@@ -227,13 +227,7 @@ final class TalkSpeechCapture {
     }
 
     private func configureAudioSession() throws {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(
-            .playAndRecord,
-            mode: .spokenAudio,
-            options: [.defaultToSpeaker, .duckOthers]
-        )
-        try session.setActive(true, options: .notifyOthersOnDeactivation)
+        try TalkAudioSession.activateForTalk()
     }
 
     private func installMicrophoneTap(

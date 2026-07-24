@@ -111,13 +111,7 @@ final class GeminiLivePCMPlayer {
     }
 
     private func configureSession() throws {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(
-            .playAndRecord,
-            mode: .voiceChat,
-            options: [.defaultToSpeaker, .duckOthers]
-        )
-        try session.setActive(true, options: .notifyOthersOnDeactivation)
+        try TalkAudioSession.activateForTalk()
     }
 
     enum Failure: Error {

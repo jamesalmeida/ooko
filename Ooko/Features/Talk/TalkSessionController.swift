@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import FoundationModels
 
@@ -86,6 +87,7 @@ final class TalkSessionController {
     private var workTask: Task<Void, Never>?
     private var prepareTask: Task<Void, Never>?
     private var liveOutputBuffer = ""
+    private var routeObserver: NSObjectProtocol?
 
     var canDemo: Bool {
         switch selectedModel {
@@ -106,6 +108,7 @@ final class TalkSessionController {
         }
 
         wireLiveCallbacks()
+        startRouteObserving()
         statusMessage = idleStatusMessage()
 
         prepareTask?.cancel()
@@ -113,6 +116,7 @@ final class TalkSessionController {
             phase = .preparing
             statusMessage = "Getting ready…"
             do {
+                try TalkAudioSession.activateForTalk()
                 capture.onLiveTextChange = { [weak self] text in
                     self?.handleTranscriptChange(text)
                 }
@@ -157,6 +161,7 @@ final class TalkSessionController {
         prepareTask = nil
         workTask?.cancel()
         workTask = nil
+        stopRouteObserving()
         speaker.stop()
         livePlayer.teardown()
         liveMic.teardown()
@@ -172,6 +177,27 @@ final class TalkSessionController {
         heardText = ""
         replyText = ""
         statusMessage = "Hold to talk"
+    }
+
+    private func startRouteObserving() {
+        stopRouteObserving()
+        routeObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                try? TalkAudioSession.preferExternalOutputOrSpeaker()
+                self?.statusMessage = self?.idleStatusMessage() ?? "Hold to talk"
+            }
+        }
+    }
+
+    private func stopRouteObserving() {
+        if let routeObserver {
+            NotificationCenter.default.removeObserver(routeObserver)
+            self.routeObserver = nil
+        }
     }
 
     // MARK: - Hold to talk
