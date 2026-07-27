@@ -25,7 +25,7 @@
 ## Camera MVP
 
 - [x] Parent setup and Guided Access instructions
-- [x] KidOS home grid (Camera + Photos + Draw); Settings as subtle top-right gear
+- [x] KidOS home grid (Camera + Photos + Draw + Letters); Settings as subtle top-right gear
 - [x] Tap home Ooko → Talk water scene (icon scatter + float up; red X exits; Camera app unchanged)
 - [x] Talk prototype: hold-to-talk; Settings chooses Apple Intelligence or Gemini Live (no always-on toggle mic)
 - [x] Settings: child name + age (2–12) personalize Talk replies
@@ -34,6 +34,7 @@
 - [x] Soft Reef Camera chrome (coral shutter / foam controls)
 - [x] iPad: smaller home tiles (no landscape scroll); Draw short-edge tool insets + left chrome in landscape
 - [x] Draw app (PencilKit tray; draft persists on exit; green check saves + new page; red trash; two-finger tap undo)
+- [x] Letters app (ABC tile; crayon pad + letter guide; check coaches with voice; A–Z)
 - [x] Camera-only permission declaration
 - [x] Custom AVFoundation camera and Ooko chrome
 - [x] Automatic save with freeze → frame → fly-to-thumbnail

@@ -1,0 +1,349 @@
+import PencilKit
+import SwiftUI
+
+/// Letters — draw A–Z with Soft Reef crayon tools; Ooko coaches with voice + guide.
+struct LettersView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    @StateObject private var canvas: PencilCanvasController = {
+        let c = PencilCanvasController()
+        c.persistsDrawDraft = false
+        return c
+    }()
+
+    @State private var letter: Character = "A"
+    @State private var guideEmphasis = false
+    @State private var coachLine = LetterCoachLines.introduce("A")
+    @State private var speaker = TalkReplySpeaker()
+    @State private var isBusy = false
+    @State private var celebrate = false
+
+    private let pageCorner: CGFloat = 28
+
+    var body: some View {
+        ZStack {
+            paperBackground
+
+            GeometryReader { geo in
+                let pad = padRect(in: geo.size)
+
+                ZStack {
+                    notepadStack(pad: pad)
+                    topSheet(pad: pad)
+                    lettersChrome(in: geo.size)
+                        .zIndex(6)
+                }
+                .onChange(of: geo.size) { _, newSize in
+                    canvas.updateLayoutForCanvasSize(newSize)
+                }
+                .onAppear {
+                    OrientationLock.setLandscapeAllowed(true)
+                    DispatchQueue.main.async {
+                        canvas.installToolPickerIfNeeded()
+                        canvas.updateLayoutForCanvasSize(geo.size)
+                        speak(LetterCoachLines.introduce(letter))
+                    }
+                }
+                .onDisappear {
+                    speaker.stop()
+                    OrientationLock.setLandscapeAllowed(false)
+                }
+            }
+
+            if celebrate {
+                Color.white.opacity(0.28)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .statusBarHidden(true)
+    }
+
+    private var paperBackground: some View {
+        LinearGradient(
+            colors: [OokoTheme.pool, OokoTheme.foam],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .ignoresSafeArea()
+    }
+
+    @ViewBuilder
+    private func notepadStack(pad: CGRect) -> some View {
+        let offsets: [(CGFloat, CGFloat)] = [(10, 10), (5, 5)]
+        ForEach(Array(offsets.enumerated()), id: \.offset) { _, o in
+            RoundedRectangle(cornerRadius: pageCorner, style: .continuous)
+                .fill(OokoTheme.foam)
+                .overlay {
+                    RoundedRectangle(cornerRadius: pageCorner, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.05), lineWidth: 1)
+                }
+                .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+                .frame(width: pad.width, height: pad.height)
+                .position(x: pad.midX + o.0, y: pad.midY + o.1)
+                .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder
+    private func topSheet(pad: CGRect) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: pageCorner, style: .continuous)
+                .fill(OokoTheme.foam)
+                .overlay {
+                    RoundedRectangle(cornerRadius: pageCorner, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.06), lineWidth: 1)
+                }
+                .shadow(color: .black.opacity(0.12), radius: 14, y: 8)
+                .allowsHitTesting(false)
+
+            Text(String(letter))
+                .font(.system(size: min(pad.width, pad.height) * 0.55, weight: .bold, design: .rounded))
+                .foregroundStyle(OokoTheme.reefInk.opacity(guideEmphasis ? 0.28 : 0.12))
+                .allowsHitTesting(false)
+                .animation(.easeInOut(duration: 0.25), value: guideEmphasis)
+                .animation(.easeInOut(duration: 0.2), value: letter)
+
+            PencilCanvasView(controller: canvas, isInteractionEnabled: !isBusy)
+                .clipShape(RoundedRectangle(cornerRadius: pageCorner, style: .continuous))
+        }
+        .frame(width: pad.width, height: pad.height)
+        .position(x: pad.midX, y: pad.midY)
+        .zIndex(3)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Letter \(letter) drawing pad")
+        .accessibilityHint("Two-finger tap to undo. Green check checks your letter.")
+    }
+
+    @ViewBuilder
+    private func lettersChrome(in size: CGSize) -> some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                chromeButton(
+                    systemImage: "chevron.left",
+                    fill: OokoTheme.foam,
+                    depth: OokoTheme.foamDeep,
+                    foreground: OokoTheme.reefInk,
+                    label: "Back"
+                ) {
+                    speaker.stop()
+                    dismiss()
+                }
+
+                Spacer(minLength: 4)
+
+                Text(coachLine)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(OokoTheme.reefInk)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .frame(maxWidth: 220)
+
+                Spacer(minLength: 4)
+
+                chromeButton(
+                    systemImage: "trash.fill",
+                    fill: OokoTheme.danger,
+                    depth: OokoTheme.dangerDeep,
+                    foreground: .white,
+                    label: "Clear drawing"
+                ) {
+                    guard !isBusy else { return }
+                    canvas.clearUndoably()
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                }
+
+                chromeButton(
+                    systemImage: "checkmark",
+                    fill: OokoTheme.kelp,
+                    depth: OokoTheme.kelpDeep,
+                    foreground: .white,
+                    label: "Check letter"
+                ) {
+                    checkLetter(in: size)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
+
+            HStack(spacing: 12) {
+                chromeButton(
+                    systemImage: "chevron.backward",
+                    fill: OokoTheme.foam,
+                    depth: OokoTheme.foamDeep,
+                    foreground: OokoTheme.reefInk,
+                    label: "Previous letter",
+                    diameter: 48
+                ) {
+                    goTo(LetterRound.letter(before: letter), announce: true)
+                }
+
+                chromeButton(
+                    systemImage: "eye.fill",
+                    fill: OokoTheme.ookoPurple,
+                    depth: OokoTheme.deepPurple,
+                    foreground: .white,
+                    label: "Show letter",
+                    diameter: 48
+                ) {
+                    showGuide()
+                }
+
+                Text(String(letter))
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .foregroundStyle(OokoTheme.reefInk)
+                    .frame(minWidth: 44)
+                    .accessibilityLabel("Current letter \(letter)")
+
+                chromeButton(
+                    systemImage: "shuffle",
+                    fill: OokoTheme.sun,
+                    depth: OokoTheme.sunDeep,
+                    foreground: OokoTheme.reefInk,
+                    label: "Surprise letter",
+                    diameter: 48
+                ) {
+                    goTo(LetterRound.randomLetter(excluding: letter), announce: true)
+                }
+
+                chromeButton(
+                    systemImage: "chevron.forward",
+                    fill: OokoTheme.foam,
+                    depth: OokoTheme.foamDeep,
+                    foreground: OokoTheme.reefInk,
+                    label: "Next letter",
+                    diameter: 48
+                ) {
+                    goTo(LetterRound.letter(after: letter), announce: true)
+                }
+            }
+            .padding(.horizontal, 16)
+
+            Spacer()
+        }
+    }
+
+    private func chromeButton(
+        systemImage: String,
+        fill: Color,
+        depth: Color,
+        foreground: Color,
+        label: String,
+        diameter: CGFloat = 54,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            ZStack {
+                SoftReefToyCircle(fill: fill, depth: depth, diameter: diameter)
+                Image(systemName: systemImage)
+                    .font(.system(size: diameter < 50 ? 15 : 18, weight: .bold))
+                    .foregroundStyle(foreground)
+                    .offset(y: -1)
+            }
+        }
+        .buttonStyle(SoftReefPressStyle())
+        .disabled(isBusy && systemImage != "chevron.left")
+        .opacity(isBusy && systemImage != "chevron.left" ? 0.5 : 1)
+        .accessibilityLabel(label)
+    }
+
+    private func padRect(in size: CGSize) -> CGRect {
+        let landscape = size.width > size.height
+        let picker = canvas.toolPickerInsets
+        let chromeLeading: CGFloat = 16
+        let chromeTop: CGFloat = landscape ? 118 : 132
+        let trailingPad: CGFloat = 22
+        let bottomPad: CGFloat = 18
+
+        let x = chromeLeading + picker.leading
+        let y = chromeTop + picker.top
+        let width = size.width - x - trailingPad - picker.trailing
+        let height = size.height - y - bottomPad - picker.bottom
+
+        return CGRect(
+            x: x,
+            y: y,
+            width: max(120, width),
+            height: max(120, height)
+        )
+    }
+
+    private func showGuide() {
+        guard !isBusy else { return }
+        guideEmphasis = true
+        speak(LetterCoachLines.showGuide(letter))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            guideEmphasis = false
+        }
+    }
+
+    private func goTo(_ next: Character, announce: Bool) {
+        guard !isBusy else { return }
+        letter = next
+        canvas.clearUndoably()
+        guideEmphasis = false
+        if announce {
+            speak(LetterCoachLines.introduce(next))
+        }
+    }
+
+    private func checkLetter(in size: CGSize) {
+        guard !isBusy else { return }
+        isBusy = true
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+
+        let pad = padRect(in: size)
+        // Ink only (no paper fill) so alpha maps cleanly for judging.
+        let ink = canvas.exportImage(scale: 2) ?? canvas.exportImage(size: pad.size, scale: 2)
+        let result = LetterJudge.evaluate(inkImage: ink, letter: letter)
+
+        switch result {
+        case .blank:
+            coachLine = LetterCoachLines.blank(letter)
+            speak(coachLine) {
+                isBusy = false
+            }
+            guideEmphasis = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                guideEmphasis = false
+            }
+
+        case .needsPractice:
+            coachLine = LetterCoachLines.needsPractice(letter)
+            speak(coachLine) {
+                isBusy = false
+            }
+            guideEmphasis = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                guideEmphasis = false
+            }
+
+        case .lookingGood:
+            coachLine = LetterCoachLines.lookingGood(letter)
+            withAnimation(.easeOut(duration: 0.15)) { celebrate = true }
+            speak(coachLine) {
+                withAnimation(.easeOut(duration: 0.2)) { celebrate = false }
+                let next = LetterRound.letter(after: letter)
+                letter = next
+                canvas.clearUndoably()
+                coachLine = LetterCoachLines.introduce(next)
+                speak(coachLine) {
+                    isBusy = false
+                }
+            }
+        }
+    }
+
+    private func speak(_ line: String, onFinished: (() -> Void)? = nil) {
+        coachLine = line
+        speaker.speak(line, onFinished: onFinished)
+    }
+}
+
+#Preview {
+    NavigationStack {
+        LettersView()
+    }
+}

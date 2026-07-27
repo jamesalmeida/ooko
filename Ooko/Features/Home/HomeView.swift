@@ -16,6 +16,7 @@ struct HomeView: View {
         .camera,
         .photos,
         .draw,
+        .letters,
     ]
 
     var body: some View {
@@ -124,6 +125,8 @@ struct HomeView: View {
                     GalleryView()
                 case .draw:
                     DrawView()
+                case .letters:
+                    LettersView()
                 case .settings:
                     SettingsView()
                 }
@@ -169,7 +172,7 @@ struct HomeView: View {
         }
     }
 
-    /// Camera / Photos fly up into the corners; Draw slides off left.
+    /// Camera / Photos fly up into the corners; Draw left; Letters right.
     private func scatterOffset(for app: KidHomeApp, in size: CGSize) -> CGSize {
         guard isTalkOpen, !reduceMotion else { return .zero }
         let dx = size.width * 0.72
@@ -181,6 +184,8 @@ struct HomeView: View {
             return CGSize(width: dx, height: -dy)
         case .draw:
             return CGSize(width: -size.width * 1.05, height: size.height * 0.04)
+        case .letters:
+            return CGSize(width: size.width * 1.05, height: size.height * 0.04)
         }
     }
 
@@ -211,6 +216,13 @@ struct HomeView: View {
             }
             .buttonStyle(SoftReefPressStyle())
             .accessibilityHint("Opens the drawing pad")
+
+        case .letters:
+            NavigationLink(value: KidHomeDestination.letters) {
+                KidAppIconView(app: app, tileSide: tileSide, symbolScale: symbolScale)
+            }
+            .buttonStyle(SoftReefPressStyle())
+            .accessibilityHint("Practice writing letters with Ooko")
         }
     }
 
@@ -304,6 +316,7 @@ private struct HomeGridLayout {
 private enum KidHomeDestination: Hashable {
     case photos
     case draw
+    case letters
     case settings
 }
 
@@ -311,6 +324,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
     case camera
     case photos
     case draw
+    case letters
 
     var id: String { rawValue }
 
@@ -319,6 +333,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .camera: "Camera"
         case .photos: "Photos"
         case .draw: "Draw"
+        case .letters: "Letters"
         }
     }
 
@@ -327,6 +342,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .camera: "camera.fill"
         case .photos: "photo.fill.on.rectangle.fill"
         case .draw: "paintbrush.pointed.fill"
+        case .letters: "textformat.abc"
         }
     }
 
@@ -336,6 +352,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .camera: OokoTheme.coral
         case .photos: OokoTheme.foam
         case .draw: OokoTheme.paletteWood
+        case .letters: OokoTheme.sun
         }
     }
 
@@ -344,6 +361,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .camera: OokoTheme.coralDeep
         case .photos: OokoTheme.foamDeep
         case .draw: OokoTheme.paletteWoodDeep
+        case .letters: OokoTheme.sunDeep
         }
     }
 
@@ -352,6 +370,7 @@ private enum KidHomeApp: String, Identifiable, CaseIterable {
         case .camera: OokoTheme.reefInk
         case .photos: OokoTheme.aqua
         case .draw: OokoTheme.paletteInk
+        case .letters: OokoTheme.reefInk
         }
     }
 }
@@ -369,10 +388,17 @@ private struct KidAppIconView: View {
             ZStack {
                 SoftReefToyTile(fill: app.tileFill, depth: app.tileDepth)
 
-                Image(systemName: app.symbolName)
-                    .font(.system(size: symbolSize, weight: .bold, design: .rounded))
-                    .foregroundStyle(app.symbolColor)
-                    .offset(y: -OokoTheme.toyDepth * 0.35)
+                if app == .letters {
+                    Text("ABC")
+                        .font(.system(size: 28 * symbolScale, weight: .heavy, design: .rounded))
+                        .foregroundStyle(app.symbolColor)
+                        .offset(y: -OokoTheme.toyDepth * 0.35)
+                } else {
+                    Image(systemName: app.symbolName)
+                        .font(.system(size: symbolSize, weight: .bold, design: .rounded))
+                        .foregroundStyle(app.symbolColor)
+                        .offset(y: -OokoTheme.toyDepth * 0.35)
+                }
             }
             .frame(width: tileSide, height: tileSide)
 

@@ -44,8 +44,8 @@ swatch table and `OokoTheme` in lockstep.
 
 Home activity mapping (MVP): Camera → Coral, Photos → Foam + Aqua icon,
 Draw → wood-palette tan (`paletteWood`) + dark brown brush (`paletteInk`;
-temp `paintbrush.pointed.fill`). Settings is a subtle top-right gear (not a
-grid app).
+temp `paintbrush.pointed.fill`), Letters → Sun + **ABC** mark. Settings is a
+subtle top-right gear (not a grid app).
 
 ## Palette (Soft Reef)
 
@@ -61,7 +61,7 @@ grid app).
 | Palette Wood | `#E4C496` | Draw home tile (paint-palette tan) |
 | Palette Wood Deep | `#C49A68` | Draw tile lip |
 | Palette Ink | `#4A2E1A` | Draw brush on wood |
-| Sun | `#FFC857` | Stories / celebration (when Stories exists) |
+| Sun | `#FFC857` | Letters / celebration |
 | Kelp | `#55BE73` | Save / success |
 | Kelp Deep | `#379855` | Save button lip |
 | Danger | `#B93848` | Destructive (Draw trash, parent purge) |

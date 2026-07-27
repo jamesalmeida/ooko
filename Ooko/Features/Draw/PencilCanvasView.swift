@@ -10,6 +10,9 @@ final class PencilCanvasController: NSObject, ObservableObject {
     /// Fixed short-edge insets (no live PKToolPicker frame polling — that thrashed SwiftUI on device).
     @Published private(set) var toolPickerInsets = EdgeInsets(top: 0, leading: 0, bottom: 86, trailing: 0)
 
+    /// Draw persists drafts; Letters keeps an ephemeral pad.
+    var persistsDrawDraft = true
+
     let canvasView = PKCanvasView()
     private var toolPicker: PKToolPicker?
     private var wantsToolPickerVisible = true
@@ -53,6 +56,10 @@ final class PencilCanvasController: NSObject, ObservableObject {
 
     /// Restores the last in-progress page (once per controller lifetime).
     func restoreDraftIfNeeded() {
+        guard persistsDrawDraft else {
+            queueHistoryRefresh()
+            return
+        }
         guard !didRestoreDraft else { return }
         didRestoreDraft = true
         guard let draft = DrawingDraftStore.load() else {
@@ -65,12 +72,14 @@ final class PencilCanvasController: NSObject, ObservableObject {
     }
 
     func flushDraft() {
+        guard persistsDrawDraft else { return }
         draftSaveWorkItem?.cancel()
         draftSaveWorkItem = nil
         DrawingDraftStore.saveAsync(canvasView.drawing)
     }
 
     private func persistDraftDebounced() {
+        guard persistsDrawDraft else { return }
         draftSaveWorkItem?.cancel()
         let drawing = canvasView.drawing
         let work = DispatchWorkItem {
@@ -156,7 +165,9 @@ final class PencilCanvasController: NSObject, ObservableObject {
 
     func clearUndoably() {
         setDrawing(PKDrawing(), actionName: "Clear")
-        DrawingDraftStore.clear()
+        if persistsDrawDraft {
+            DrawingDraftStore.clear()
+        }
     }
 
     private func setDrawing(_ newDrawing: PKDrawing, actionName: String) {

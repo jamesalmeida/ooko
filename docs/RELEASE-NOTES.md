@@ -3,6 +3,11 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.07.27.1 — 2026-07-27
+
+- New Letters app (ABC tile): draw A–Z with crayon tools, letter guide, Ooko voice coaching
+- Green check judges your letter; eye shows the guide; next/prev/shuffle pick letters
+
 ## 2026.07.23.8 — 2026-07-23
 
 - Talk: play through AirPods / headphones when connected (was stuck on speaker)
