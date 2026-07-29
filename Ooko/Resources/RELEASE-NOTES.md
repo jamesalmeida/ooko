@@ -2,6 +2,10 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.28.1 — 2026-07-28
+
+- Letters: eye button toggles the guide letter on/off (draw from memory)
+
 ## 2026.07.27.1 — 2026-07-27
 
 - New Letters app (ABC tile): draw A–Z with crayon tools, letter guide, Ooko voice coaching

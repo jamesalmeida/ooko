@@ -12,6 +12,8 @@ struct LettersView: View {
     }()
 
     @State private var letter: Character = "A"
+    /// Ghost letter on the pad — kid can hide it to draw from memory.
+    @State private var guideVisible = true
     @State private var guideEmphasis = false
     @State private var coachLine = LetterCoachLines.introduce("A")
     @State private var speaker = TalkReplySpeaker()
@@ -99,12 +101,15 @@ struct LettersView: View {
                 .shadow(color: .black.opacity(0.12), radius: 14, y: 8)
                 .allowsHitTesting(false)
 
-            Text(String(letter))
-                .font(.system(size: min(pad.width, pad.height) * 0.55, weight: .bold, design: .rounded))
-                .foregroundStyle(OokoTheme.reefInk.opacity(guideEmphasis ? 0.28 : 0.12))
-                .allowsHitTesting(false)
-                .animation(.easeInOut(duration: 0.25), value: guideEmphasis)
-                .animation(.easeInOut(duration: 0.2), value: letter)
+            if guideVisible {
+                Text(String(letter))
+                    .font(.system(size: min(pad.width, pad.height) * 0.55, weight: .bold, design: .rounded))
+                    .foregroundStyle(OokoTheme.reefInk.opacity(guideEmphasis ? 0.28 : 0.12))
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                    .animation(.easeInOut(duration: 0.25), value: guideEmphasis)
+                    .animation(.easeInOut(duration: 0.2), value: letter)
+            }
 
             PencilCanvasView(controller: canvas, isInteractionEnabled: !isBusy)
                 .clipShape(RoundedRectangle(cornerRadius: pageCorner, style: .continuous))
@@ -181,14 +186,14 @@ struct LettersView: View {
                 }
 
                 chromeButton(
-                    systemImage: "eye.fill",
-                    fill: OokoTheme.ookoPurple,
-                    depth: OokoTheme.deepPurple,
-                    foreground: .white,
-                    label: "Show letter",
+                    systemImage: guideVisible ? "eye.fill" : "eye.slash.fill",
+                    fill: guideVisible ? OokoTheme.ookoPurple : OokoTheme.foam,
+                    depth: guideVisible ? OokoTheme.deepPurple : OokoTheme.foamDeep,
+                    foreground: guideVisible ? .white : OokoTheme.reefInk,
+                    label: guideVisible ? "Hide guide letter" : "Show guide letter",
                     diameter: 48
                 ) {
-                    showGuide()
+                    toggleGuide()
                 }
 
                 Text(String(letter))
@@ -270,11 +275,29 @@ struct LettersView: View {
         )
     }
 
-    private func showGuide() {
+    private func toggleGuide() {
         guard !isBusy else { return }
-        guideEmphasis = true
-        speak(LetterCoachLines.showGuide(letter))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            guideVisible.toggle()
+            guideEmphasis = false
+        }
+        if guideVisible {
+            speak(LetterCoachLines.showGuide(letter))
+            guideEmphasis = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                guideEmphasis = false
+            }
+        }
+    }
+
+    /// Briefly reveals the guide when coaching after a weak attempt.
+    private func flashGuide(for seconds: Double) {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            guideVisible = true
+            guideEmphasis = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
             guideEmphasis = false
         }
     }
@@ -302,22 +325,16 @@ struct LettersView: View {
         switch result {
         case .blank:
             coachLine = LetterCoachLines.blank(letter)
+            flashGuide(for: 1.8)
             speak(coachLine) {
                 isBusy = false
-            }
-            guideEmphasis = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-                guideEmphasis = false
             }
 
         case .needsPractice:
             coachLine = LetterCoachLines.needsPractice(letter)
+            flashGuide(for: 2.0)
             speak(coachLine) {
                 isBusy = false
-            }
-            guideEmphasis = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-                guideEmphasis = false
             }
 
         case .lookingGood:
