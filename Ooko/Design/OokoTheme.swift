@@ -35,6 +35,9 @@ enum OokoTheme {
     /// Save and success.
     static let kelp = Color(red: 0x55 / 255, green: 0xBE / 255, blue: 0x73 / 255)
     static let kelpDeep = Color(red: 0x37 / 255, green: 0x98 / 255, blue: 0x55 / 255)
+    /// Letters “start over” — classic pink eraser.
+    static let eraserPink = Color(red: 0xFF / 255, green: 0x9E / 255, blue: 0xB5 / 255)
+    static let eraserPinkDeep = Color(red: 0xE0 / 255, green: 0x6F / 255, blue: 0x8C / 255)
     /// Destructive (Draw trash, parent purge).
     static let danger = Color(red: 0xB9 / 255, green: 0x38 / 255, blue: 0x48 / 255)
     static let dangerDeep = Color(red: 0x8E / 255, green: 0x28 / 255, blue: 0x36 / 255)

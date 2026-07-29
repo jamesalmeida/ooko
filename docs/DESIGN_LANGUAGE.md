@@ -64,6 +64,8 @@ subtle top-right gear (not a grid app).
 | Sun | `#FFC857` | Letters / celebration |
 | Kelp | `#55BE73` | Save / success |
 | Kelp Deep | `#379855` | Save button lip |
+| Eraser Pink | `#FF9EB5` | Letters clear / start-over |
+| Eraser Pink Deep | `#E06F8C` | Eraser button lip |
 | Danger | `#B93848` | Destructive (Draw trash, parent purge) |
 | Danger Deep | `#8E2836` | Trash button lip |
 

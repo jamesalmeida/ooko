@@ -31,7 +31,7 @@ struct LettersView: View {
 
                 ZStack {
                     notepadStack(pad: pad)
-                    topSheet(pad: pad)
+                    topSheet(pad: pad, canvasSize: geo.size)
                     lettersChrome(in: geo.size)
                         .zIndex(6)
                 }
@@ -90,7 +90,10 @@ struct LettersView: View {
     }
 
     @ViewBuilder
-    private func topSheet(pad: CGRect) -> some View {
+    private func topSheet(pad: CGRect, canvasSize: CGSize) -> some View {
+        let cornerInset: CGFloat = 14
+        let actionSize: CGFloat = 54
+
         ZStack {
             RoundedRectangle(cornerRadius: pageCorner, style: .continuous)
                 .fill(OokoTheme.foam)
@@ -113,13 +116,48 @@ struct LettersView: View {
 
             PencilCanvasView(controller: canvas, isInteractionEnabled: !isBusy)
                 .clipShape(RoundedRectangle(cornerRadius: pageCorner, style: .continuous))
+
+            // Pad actions sit on the card so the kid’s drawing targets stay near the ink.
+            VStack {
+                Spacer(minLength: 0)
+                HStack {
+                    chromeButton(
+                        systemImage: "eraser.fill",
+                        fill: OokoTheme.eraserPink,
+                        depth: OokoTheme.eraserPinkDeep,
+                        foreground: .white,
+                        label: "Start over",
+                        diameter: actionSize
+                    ) {
+                        guard !isBusy else { return }
+                        canvas.clearUndoably()
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    }
+
+                    Spacer(minLength: 0)
+
+                    chromeButton(
+                        systemImage: "checkmark",
+                        fill: OokoTheme.kelp,
+                        depth: OokoTheme.kelpDeep,
+                        foreground: .white,
+                        label: "Check letter",
+                        diameter: actionSize
+                    ) {
+                        checkLetter(in: canvasSize)
+                    }
+                }
+                .padding(.horizontal, cornerInset)
+                .padding(.bottom, cornerInset)
+            }
+            .allowsHitTesting(!isBusy)
         }
         .frame(width: pad.width, height: pad.height)
         .position(x: pad.midX, y: pad.midY)
         .zIndex(3)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Letter \(letter) drawing pad")
-        .accessibilityHint("Two-finger tap to undo. Green check checks your letter.")
+        .accessibilityLabel("Letter \(String(letter)) drawing pad")
+        .accessibilityHint("Two-finger tap to undo. Pink eraser clears. Green check checks your letter.")
     }
 
     @ViewBuilder
@@ -137,38 +175,12 @@ struct LettersView: View {
                     dismiss()
                 }
 
-                Spacer(minLength: 4)
-
                 Text(coachLine)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(OokoTheme.reefInk)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .frame(maxWidth: 220)
-
-                Spacer(minLength: 4)
-
-                chromeButton(
-                    systemImage: "trash.fill",
-                    fill: OokoTheme.danger,
-                    depth: OokoTheme.dangerDeep,
-                    foreground: .white,
-                    label: "Clear drawing"
-                ) {
-                    guard !isBusy else { return }
-                    canvas.clearUndoably()
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                }
-
-                chromeButton(
-                    systemImage: "checkmark",
-                    fill: OokoTheme.kelp,
-                    depth: OokoTheme.kelpDeep,
-                    foreground: .white,
-                    label: "Check letter"
-                ) {
-                    checkLetter(in: size)
-                }
+                    .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 14)
             .padding(.top, 8)
@@ -200,7 +212,7 @@ struct LettersView: View {
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                     .foregroundStyle(OokoTheme.reefInk)
                     .frame(minWidth: 44)
-                    .accessibilityLabel("Current letter \(letter)")
+                    .accessibilityLabel("Current letter \(String(letter))")
 
                 chromeButton(
                     systemImage: "shuffle",

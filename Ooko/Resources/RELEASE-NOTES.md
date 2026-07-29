@@ -2,6 +2,10 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.07.29.1 — 2026-07-29
+
+- Letters: pink eraser (start over) and green check sit on the drawing pad corners
+
 ## 2026.07.28.1 — 2026-07-28
 
 - Letters: eye button toggles the guide letter on/off (draw from memory)
