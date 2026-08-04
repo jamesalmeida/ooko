@@ -42,7 +42,8 @@ enum LetterJudge {
             UIColor.clear.setFill()
             ctx.fill(CGRect(origin: .zero, size: size))
 
-            let fontSize = min(size.width, size.height) * 0.62
+            // Keep in sync with LettersView guide size (~0.78 of pad).
+            let fontSize = min(size.width, size.height) * 0.78
             let font = UIFont.systemFont(ofSize: fontSize, weight: .bold)
             let text = String(letter) as NSString
             let attrs: [NSAttributedString.Key: Any] = [
@@ -50,9 +51,10 @@ enum LetterJudge {
                 .foregroundColor: UIColor.black,
             ]
             let textSize = text.size(withAttributes: attrs)
+            // Slight upward bias to match on-screen guide above pad actions.
             let origin = CGPoint(
                 x: (size.width - textSize.width) / 2,
-                y: (size.height - textSize.height) / 2
+                y: (size.height - textSize.height) / 2 - 12
             )
             let offsets: [CGPoint] = [
                 .zero,

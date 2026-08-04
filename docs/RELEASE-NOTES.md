@@ -3,6 +3,11 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.08.04.1 — 2026-08-04
+
+- Letters: bigger guide letters; simpler chrome (tap letter = guide, Next only)
+- Letters: short status chips; pad still has pink erase + green check
+
 ## 2026.07.29.1 — 2026-07-29
 
 - Letters: pink eraser (start over) and green check sit on the drawing pad corners

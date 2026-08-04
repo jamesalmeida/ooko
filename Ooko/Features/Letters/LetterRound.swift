@@ -57,4 +57,11 @@ enum LetterCoachLines {
             "Awesome writing! Ready for the next letter?",
         ].randomElement()!
     }
+
+    // Short on-screen chips — voice still uses the full lines above.
+    static func chipIntroduce(_ letter: Character) -> String { "Draw \(letter)" }
+    static func chipTrace(_ letter: Character) -> String { "Trace \(letter)" }
+    static let chipDrawFirst = "Draw first"
+    static let chipTryAgain = "Try again"
+    static let chipGreat = "Great!"
 }

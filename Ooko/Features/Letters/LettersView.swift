@@ -12,10 +12,11 @@ struct LettersView: View {
     }()
 
     @State private var letter: Character = "A"
-    /// Ghost letter on the pad — kid can hide it to draw from memory.
+    /// Ghost letter on the pad — tap the letter badge to hide/show.
     @State private var guideVisible = true
     @State private var guideEmphasis = false
     @State private var coachLine = LetterCoachLines.introduce("A")
+    @State private var statusChip = LetterCoachLines.chipIntroduce("A")
     @State private var speaker = TalkReplySpeaker()
     @State private var isBusy = false
     @State private var celebrate = false
@@ -32,7 +33,7 @@ struct LettersView: View {
                 ZStack {
                     notepadStack(pad: pad)
                     topSheet(pad: pad, canvasSize: geo.size)
-                    lettersChrome(in: geo.size)
+                    lettersChrome()
                         .zIndex(6)
                 }
                 .onChange(of: geo.size) { _, newSize in
@@ -43,7 +44,7 @@ struct LettersView: View {
                     DispatchQueue.main.async {
                         canvas.installToolPickerIfNeeded()
                         canvas.updateLayoutForCanvasSize(geo.size)
-                        speak(LetterCoachLines.introduce(letter))
+                        speak(LetterCoachLines.introduce(letter), chip: LetterCoachLines.chipIntroduce(letter))
                     }
                 }
                 .onDisappear {
@@ -106,8 +107,9 @@ struct LettersView: View {
 
             if guideVisible {
                 Text(String(letter))
-                    .font(.system(size: min(pad.width, pad.height) * 0.55, weight: .bold, design: .rounded))
+                    .font(.system(size: min(pad.width, pad.height) * 0.78, weight: .bold, design: .rounded))
                     .foregroundStyle(OokoTheme.reefInk.opacity(guideEmphasis ? 0.28 : 0.12))
+                    .offset(y: -12)
                     .allowsHitTesting(false)
                     .transition(.opacity)
                     .animation(.easeInOut(duration: 0.25), value: guideEmphasis)
@@ -117,7 +119,6 @@ struct LettersView: View {
             PencilCanvasView(controller: canvas, isInteractionEnabled: !isBusy)
                 .clipShape(RoundedRectangle(cornerRadius: pageCorner, style: .continuous))
 
-            // Pad actions sit on the card so the kid’s drawing targets stay near the ink.
             VStack {
                 Spacer(minLength: 0)
                 HStack {
@@ -160,10 +161,11 @@ struct LettersView: View {
         .accessibilityHint("Two-finger tap to undo. Pink eraser clears. Green check checks your letter.")
     }
 
+    /// Kid chrome: back · letter (tap = guide) · status · next.
     @ViewBuilder
-    private func lettersChrome(in size: CGSize) -> some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
+    private func lettersChrome() -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
                 chromeButton(
                     systemImage: "chevron.left",
                     fill: OokoTheme.foam,
@@ -175,68 +177,47 @@ struct LettersView: View {
                     dismiss()
                 }
 
-                Text(coachLine)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(OokoTheme.reefInk)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity)
-            }
-            .padding(.horizontal, 14)
-            .padding(.top, 8)
-
-            HStack(spacing: 12) {
-                chromeButton(
-                    systemImage: "chevron.backward",
-                    fill: OokoTheme.foam,
-                    depth: OokoTheme.foamDeep,
-                    foreground: OokoTheme.reefInk,
-                    label: "Previous letter",
-                    diameter: 48
-                ) {
-                    goTo(LetterRound.letter(before: letter), announce: true)
-                }
-
-                chromeButton(
-                    systemImage: guideVisible ? "eye.fill" : "eye.slash.fill",
-                    fill: guideVisible ? OokoTheme.ookoPurple : OokoTheme.foam,
-                    depth: guideVisible ? OokoTheme.deepPurple : OokoTheme.foamDeep,
-                    foreground: guideVisible ? .white : OokoTheme.reefInk,
-                    label: guideVisible ? "Hide guide letter" : "Show guide letter",
-                    diameter: 48
-                ) {
+                Button {
                     toggleGuide()
+                } label: {
+                    Text(String(letter))
+                        .font(.system(size: 28, weight: .heavy, design: .rounded))
+                        .foregroundStyle(guideVisible ? OokoTheme.foam : OokoTheme.reefInk)
+                        .frame(width: 54, height: 54)
+                        .background {
+                            SoftReefToyCircle(
+                                fill: guideVisible ? OokoTheme.ookoPurple : OokoTheme.foam,
+                                depth: guideVisible ? OokoTheme.deepPurple : OokoTheme.foamDeep,
+                                diameter: 54
+                            )
+                        }
                 }
+                .buttonStyle(SoftReefPressStyle())
+                .disabled(isBusy)
+                .opacity(isBusy ? 0.5 : 1)
+                .accessibilityLabel("Letter \(String(letter))")
+                .accessibilityHint(guideVisible ? "Hides the guide letter" : "Shows the guide letter")
+                .accessibilityAddTraits(.isButton)
 
-                Text(String(letter))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                Text(statusChip)
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundStyle(OokoTheme.reefInk)
-                    .frame(minWidth: 44)
-                    .accessibilityLabel("Current letter \(String(letter))")
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel(coachLine)
 
                 chromeButton(
-                    systemImage: "shuffle",
+                    systemImage: "arrow.right",
                     fill: OokoTheme.sun,
                     depth: OokoTheme.sunDeep,
                     foreground: OokoTheme.reefInk,
-                    label: "Surprise letter",
-                    diameter: 48
-                ) {
-                    goTo(LetterRound.randomLetter(excluding: letter), announce: true)
-                }
-
-                chromeButton(
-                    systemImage: "chevron.forward",
-                    fill: OokoTheme.foam,
-                    depth: OokoTheme.foamDeep,
-                    foreground: OokoTheme.reefInk,
-                    label: "Next letter",
-                    diameter: 48
+                    label: "Next letter"
                 ) {
                     goTo(LetterRound.letter(after: letter), announce: true)
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
 
             Spacer()
         }
@@ -267,10 +248,10 @@ struct LettersView: View {
     }
 
     private func padRect(in size: CGSize) -> CGRect {
-        let landscape = size.width > size.height
         let picker = canvas.toolPickerInsets
         let chromeLeading: CGFloat = 16
-        let chromeTop: CGFloat = landscape ? 118 : 132
+        // Single chrome row — more room for the letter pad.
+        let chromeTop: CGFloat = 78
         let trailingPad: CGFloat = 22
         let bottomPad: CGFloat = 18
 
@@ -295,11 +276,13 @@ struct LettersView: View {
             guideEmphasis = false
         }
         if guideVisible {
-            speak(LetterCoachLines.showGuide(letter))
+            speak(LetterCoachLines.showGuide(letter), chip: LetterCoachLines.chipTrace(letter))
             guideEmphasis = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
                 guideEmphasis = false
             }
+        } else {
+            statusChip = LetterCoachLines.chipIntroduce(letter)
         }
     }
 
@@ -320,7 +303,9 @@ struct LettersView: View {
         canvas.clearUndoably()
         guideEmphasis = false
         if announce {
-            speak(LetterCoachLines.introduce(next))
+            speak(LetterCoachLines.introduce(next), chip: LetterCoachLines.chipIntroduce(next))
+        } else {
+            statusChip = LetterCoachLines.chipIntroduce(next)
         }
     }
 
@@ -330,43 +315,39 @@ struct LettersView: View {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
 
         let pad = padRect(in: size)
-        // Ink only (no paper fill) so alpha maps cleanly for judging.
         let ink = canvas.exportImage(scale: 2) ?? canvas.exportImage(size: pad.size, scale: 2)
         let result = LetterJudge.evaluate(inkImage: ink, letter: letter)
 
         switch result {
         case .blank:
-            coachLine = LetterCoachLines.blank(letter)
             flashGuide(for: 1.8)
-            speak(coachLine) {
+            speak(LetterCoachLines.blank(letter), chip: LetterCoachLines.chipDrawFirst) {
                 isBusy = false
             }
 
         case .needsPractice:
-            coachLine = LetterCoachLines.needsPractice(letter)
             flashGuide(for: 2.0)
-            speak(coachLine) {
+            speak(LetterCoachLines.needsPractice(letter), chip: LetterCoachLines.chipTryAgain) {
                 isBusy = false
             }
 
         case .lookingGood:
-            coachLine = LetterCoachLines.lookingGood(letter)
             withAnimation(.easeOut(duration: 0.15)) { celebrate = true }
-            speak(coachLine) {
+            speak(LetterCoachLines.lookingGood(letter), chip: LetterCoachLines.chipGreat) {
                 withAnimation(.easeOut(duration: 0.2)) { celebrate = false }
                 let next = LetterRound.letter(after: letter)
                 letter = next
                 canvas.clearUndoably()
-                coachLine = LetterCoachLines.introduce(next)
-                speak(coachLine) {
+                speak(LetterCoachLines.introduce(next), chip: LetterCoachLines.chipIntroduce(next)) {
                     isBusy = false
                 }
             }
         }
     }
 
-    private func speak(_ line: String, onFinished: (() -> Void)? = nil) {
+    private func speak(_ line: String, chip: String, onFinished: (() -> Void)? = nil) {
         coachLine = line
+        statusChip = chip
         speaker.speak(line, onFinished: onFinished)
     }
 }
