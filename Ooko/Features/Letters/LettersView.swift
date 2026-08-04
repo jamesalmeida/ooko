@@ -12,9 +12,11 @@ struct LettersView: View {
     }()
 
     @State private var letter: Character = "A"
-    /// Ghost letter on the pad — tap the letter badge to hide/show.
     @State private var guideVisible = true
     @State private var guideEmphasis = false
+    /// When on, a good check jumps to a random letter instead of A→B→C.
+    @State private var randomMode = false
+    @State private var showingLetterPicker = false
     @State private var coachLine = LetterCoachLines.introduce("A")
     @State private var statusChip = LetterCoachLines.chipIntroduce("A")
     @State private var speaker = TalkReplySpeaker()
@@ -62,6 +64,29 @@ struct LettersView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .statusBarHidden(true)
+        .sheet(isPresented: $showingLetterPicker) {
+            LetterPickerSheet(
+                selected: letter,
+                randomMode: randomMode,
+                guideVisible: $guideVisible,
+                onSelect: { chosen in
+                    showingLetterPicker = false
+                    randomMode = false
+                    goTo(chosen, announce: true)
+                },
+                onRandomMode: {
+                    showingLetterPicker = false
+                    randomMode = true
+                    goTo(LetterRound.randomLetter(excluding: letter), announce: true)
+                },
+                onToggleGuide: {
+                    toggleGuide(speakWhenShown: true)
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(28)
+        }
     }
 
     private var paperBackground: some View {
@@ -161,60 +186,57 @@ struct LettersView: View {
         .accessibilityHint("Two-finger tap to undo. Pink eraser clears. Green check checks your letter.")
     }
 
-    /// Kid chrome: back · letter (tap = guide) · status · next.
+    /// Kid chrome: back · centered status pill (opens letter picker).
     @ViewBuilder
     private func lettersChrome() -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                chromeButton(
-                    systemImage: "chevron.left",
-                    fill: OokoTheme.foam,
-                    depth: OokoTheme.foamDeep,
-                    foreground: OokoTheme.reefInk,
-                    label: "Back"
-                ) {
-                    speaker.stop()
-                    dismiss()
+            ZStack {
+                HStack {
+                    chromeButton(
+                        systemImage: "chevron.left",
+                        fill: OokoTheme.foam,
+                        depth: OokoTheme.foamDeep,
+                        foreground: OokoTheme.reefInk,
+                        label: "Back"
+                    ) {
+                        speaker.stop()
+                        dismiss()
+                    }
+                    Spacer(minLength: 0)
                 }
 
                 Button {
-                    toggleGuide()
+                    guard !isBusy else { return }
+                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                    showingLetterPicker = true
                 } label: {
-                    Text(String(letter))
-                        .font(.system(size: 28, weight: .heavy, design: .rounded))
-                        .foregroundStyle(guideVisible ? OokoTheme.foam : OokoTheme.reefInk)
-                        .frame(width: 54, height: 54)
-                        .background {
-                            SoftReefToyCircle(
-                                fill: guideVisible ? OokoTheme.ookoPurple : OokoTheme.foam,
-                                depth: guideVisible ? OokoTheme.deepPurple : OokoTheme.foamDeep,
-                                diameter: 54
-                            )
+                    HStack(spacing: 8) {
+                        if randomMode {
+                            Image(systemName: "shuffle")
+                                .font(.system(size: 16, weight: .bold))
                         }
+                        Text(statusChip)
+                            .font(.system(size: 20, weight: .bold, design: .rounded))
+                            .lineLimit(1)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 14, weight: .bold))
+                            .opacity(0.55)
+                    }
+                    .foregroundStyle(OokoTheme.reefInk)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 14)
+                    .background {
+                        Capsule(style: .continuous)
+                            .fill(OokoTheme.foam)
+                            .shadow(color: OokoTheme.foamDeep.opacity(0.9), radius: 0, y: OokoTheme.toyDepth)
+                    }
                 }
                 .buttonStyle(SoftReefPressStyle())
                 .disabled(isBusy)
                 .opacity(isBusy ? 0.5 : 1)
-                .accessibilityLabel("Letter \(String(letter))")
-                .accessibilityHint(guideVisible ? "Hides the guide letter" : "Shows the guide letter")
-                .accessibilityAddTraits(.isButton)
-
-                Text(statusChip)
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .foregroundStyle(OokoTheme.reefInk)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityLabel(coachLine)
-
-                chromeButton(
-                    systemImage: "arrow.right",
-                    fill: OokoTheme.sun,
-                    depth: OokoTheme.sunDeep,
-                    foreground: OokoTheme.reefInk,
-                    label: "Next letter"
-                ) {
-                    goTo(LetterRound.letter(after: letter), announce: true)
-                }
+                .accessibilityLabel(statusChip)
+                .accessibilityHint("Choose a letter")
+                .accessibilityValue(randomMode ? "Random mode on" : "Letter \(String(letter))")
             }
             .padding(.horizontal, 14)
             .padding(.top, 8)
@@ -250,7 +272,6 @@ struct LettersView: View {
     private func padRect(in size: CGSize) -> CGRect {
         let picker = canvas.toolPickerInsets
         let chromeLeading: CGFloat = 16
-        // Single chrome row — more room for the letter pad.
         let chromeTop: CGFloat = 78
         let trailingPad: CGFloat = 22
         let bottomPad: CGFloat = 18
@@ -268,25 +289,23 @@ struct LettersView: View {
         )
     }
 
-    private func toggleGuide() {
-        guard !isBusy else { return }
+    private func toggleGuide(speakWhenShown: Bool) {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         withAnimation(.easeInOut(duration: 0.2)) {
             guideVisible.toggle()
             guideEmphasis = false
         }
         if guideVisible {
-            speak(LetterCoachLines.showGuide(letter), chip: LetterCoachLines.chipTrace(letter))
+            if speakWhenShown {
+                speak(LetterCoachLines.showGuide(letter), chip: LetterCoachLines.chipTrace(letter))
+            }
             guideEmphasis = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
                 guideEmphasis = false
             }
-        } else {
-            statusChip = LetterCoachLines.chipIntroduce(letter)
         }
     }
 
-    /// Briefly reveals the guide when coaching after a weak attempt.
     private func flashGuide(for seconds: Double) {
         withAnimation(.easeInOut(duration: 0.2)) {
             guideVisible = true
@@ -307,6 +326,13 @@ struct LettersView: View {
         } else {
             statusChip = LetterCoachLines.chipIntroduce(next)
         }
+    }
+
+    private func advanceAfterSuccess() -> Character {
+        if randomMode {
+            return LetterRound.randomLetter(excluding: letter)
+        }
+        return LetterRound.letter(after: letter)
     }
 
     private func checkLetter(in size: CGSize) {
@@ -335,7 +361,7 @@ struct LettersView: View {
             withAnimation(.easeOut(duration: 0.15)) { celebrate = true }
             speak(LetterCoachLines.lookingGood(letter), chip: LetterCoachLines.chipGreat) {
                 withAnimation(.easeOut(duration: 0.2)) { celebrate = false }
-                let next = LetterRound.letter(after: letter)
+                let next = advanceAfterSuccess()
                 letter = next
                 canvas.clearUndoably()
                 speak(LetterCoachLines.introduce(next), chip: LetterCoachLines.chipIntroduce(next)) {
@@ -349,6 +375,113 @@ struct LettersView: View {
         coachLine = line
         statusChip = chip
         speaker.speak(line, onFinished: onFinished)
+    }
+}
+
+// MARK: - Letter picker sheet
+
+private struct LetterPickerSheet: View {
+    let selected: Character
+    let randomMode: Bool
+    @Binding var guideVisible: Bool
+    let onSelect: (Character) -> Void
+    let onRandomMode: () -> Void
+    let onToggleGuide: () -> Void
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 6)
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Pick a letter")
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundStyle(OokoTheme.reefInk)
+                .padding(.top, 8)
+
+            LazyVGrid(columns: columns, spacing: 10) {
+                ForEach(LetterRound.alphabet, id: \.self) { item in
+                    let isSelected = item == selected && !randomMode
+                    Button {
+                        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                        onSelect(item)
+                    } label: {
+                        Text(String(item))
+                            .font(.system(size: 26, weight: .heavy, design: .rounded))
+                            .foregroundStyle(isSelected ? OokoTheme.foam : OokoTheme.reefInk)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 52)
+                            .background {
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .fill(isSelected ? OokoTheme.ookoPurple : OokoTheme.foam)
+                                    .shadow(
+                                        color: (isSelected ? OokoTheme.deepPurple : OokoTheme.foamDeep).opacity(0.85),
+                                        radius: 0,
+                                        y: 3
+                                    )
+                            }
+                    }
+                    .buttonStyle(SoftReefPressStyle())
+                    .accessibilityLabel("Letter \(String(item))")
+                    .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+                }
+            }
+            .padding(.horizontal, 16)
+
+            Button {
+                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                onRandomMode()
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "shuffle")
+                        .font(.system(size: 18, weight: .bold))
+                    Text(randomMode ? "Random on" : "Random")
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                }
+                .foregroundStyle(OokoTheme.reefInk)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background {
+                    Capsule(style: .continuous)
+                        .fill(randomMode ? OokoTheme.sun : OokoTheme.foam)
+                        .shadow(
+                            color: (randomMode ? OokoTheme.sunDeep : OokoTheme.foamDeep).opacity(0.9),
+                            radius: 0,
+                            y: OokoTheme.toyDepth
+                        )
+                }
+            }
+            .buttonStyle(SoftReefPressStyle())
+            .padding(.horizontal, 16)
+            .accessibilityLabel(randomMode ? "Random mode on" : "Turn on random mode")
+
+            Button {
+                onToggleGuide()
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: guideVisible ? "eye.fill" : "eye.slash.fill")
+                        .font(.system(size: 16, weight: .bold))
+                    Text(guideVisible ? "Hide guide" : "Show guide")
+                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                }
+                .foregroundStyle(guideVisible ? OokoTheme.foam : OokoTheme.reefInk)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background {
+                    Capsule(style: .continuous)
+                        .fill(guideVisible ? OokoTheme.ookoPurple : OokoTheme.foam)
+                        .shadow(
+                            color: (guideVisible ? OokoTheme.deepPurple : OokoTheme.foamDeep).opacity(0.9),
+                            radius: 0,
+                            y: OokoTheme.toyDepth
+                        )
+                }
+            }
+            .buttonStyle(SoftReefPressStyle())
+            .padding(.horizontal, 16)
+            .accessibilityLabel(guideVisible ? "Hide guide letter" : "Show guide letter")
+
+            Spacer(minLength: 8)
+        }
+        .background(OokoTheme.pool.ignoresSafeArea())
     }
 }
 

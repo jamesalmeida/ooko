@@ -3,6 +3,11 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.08.04.2 — 2026-08-04
+
+- Letters: centered “Draw A” pill opens A–Z picker + Random; Next arrow removed
+- Letters: Show/Hide guide lives in the picker sheet
+
 ## 2026.08.04.1 — 2026-08-04
 
 - Letters: bigger guide letters; simpler chrome (tap letter = guide, Next only)
