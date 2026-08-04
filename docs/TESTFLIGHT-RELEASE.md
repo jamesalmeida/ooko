@@ -36,3 +36,10 @@ Use `--archive-only` to rehearse without burning a build number.
 
 The export script sets `manageAppVersionAndBuildNumber=false`; never let
 Organizer replace the committed date build number.
+
+## Deep link (open TestFlight → Ooko)
+
+**https://testflight.apple.com/v1/app/6792411014**
+
+Include this as a tappable link in every post-upload ship reply (next to
+the `YYYY.MM.DD.N` build number).

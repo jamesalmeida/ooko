@@ -122,4 +122,5 @@ xcodebuild -exportArchive \
   "${AUTH_ARGS[@]}"
 
 echo "✓ Uploaded Ooko ${MARKETING} (${BUILD_NUM})."
-echo "  App Store Connect → Ooko → TestFlight (processing ~5–15 min)."
+echo "  Apple processing takes ~5–15 min, then it appears in TestFlight."
+echo "  Open on phone: https://testflight.apple.com/v1/app/6792411014"
