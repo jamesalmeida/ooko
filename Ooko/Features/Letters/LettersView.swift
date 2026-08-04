@@ -83,7 +83,7 @@ struct LettersView: View {
                     toggleGuide(speakWhenShown: true)
                 }
             )
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.large])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(28)
         }
@@ -388,16 +388,17 @@ private struct LetterPickerSheet: View {
     let onRandomMode: () -> Void
     let onToggleGuide: () -> Void
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 6)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 5)
+    private let cellHeight: CGFloat = 64
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 18) {
             Text("Pick a letter")
                 .font(.system(size: 22, weight: .bold, design: .rounded))
                 .foregroundStyle(OokoTheme.reefInk)
                 .padding(.top, 8)
 
-            LazyVGrid(columns: columns, spacing: 10) {
+            LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(LetterRound.alphabet, id: \.self) { item in
                     let isSelected = item == selected && !randomMode
                     Button {
@@ -405,83 +406,71 @@ private struct LetterPickerSheet: View {
                         onSelect(item)
                     } label: {
                         Text(String(item))
-                            .font(.system(size: 26, weight: .heavy, design: .rounded))
+                            .font(.system(size: 30, weight: .heavy, design: .rounded))
                             .foregroundStyle(isSelected ? OokoTheme.foam : OokoTheme.reefInk)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 52)
+                            .frame(height: cellHeight)
                             .background {
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .fill(isSelected ? OokoTheme.ookoPurple : OokoTheme.foam)
-                                    .shadow(
-                                        color: (isSelected ? OokoTheme.deepPurple : OokoTheme.foamDeep).opacity(0.85),
-                                        radius: 0,
-                                        y: 3
-                                    )
+                                gridTile(
+                                    fill: isSelected ? OokoTheme.ookoPurple : OokoTheme.foam,
+                                    depth: isSelected ? OokoTheme.deepPurple : OokoTheme.foamDeep
+                                )
                             }
                     }
                     .buttonStyle(SoftReefPressStyle())
                     .accessibilityLabel("Letter \(String(item))")
                     .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
                 }
-            }
-            .padding(.horizontal, 16)
 
-            Button {
-                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                onRandomMode()
-            } label: {
-                HStack(spacing: 10) {
+                Button {
+                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                    onRandomMode()
+                } label: {
                     Image(systemName: "shuffle")
-                        .font(.system(size: 18, weight: .bold))
-                    Text(randomMode ? "Random on" : "Random")
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundStyle(OokoTheme.reefInk)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: cellHeight)
+                        .background {
+                            gridTile(
+                                fill: randomMode ? OokoTheme.sun : OokoTheme.sun.opacity(0.72),
+                                depth: OokoTheme.sunDeep
+                            )
+                        }
                 }
-                .foregroundStyle(OokoTheme.reefInk)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background {
-                    Capsule(style: .continuous)
-                        .fill(randomMode ? OokoTheme.sun : OokoTheme.foam)
-                        .shadow(
-                            color: (randomMode ? OokoTheme.sunDeep : OokoTheme.foamDeep).opacity(0.9),
-                            radius: 0,
-                            y: OokoTheme.toyDepth
-                        )
-                }
-            }
-            .buttonStyle(SoftReefPressStyle())
-            .padding(.horizontal, 16)
-            .accessibilityLabel(randomMode ? "Random mode on" : "Turn on random mode")
+                .buttonStyle(SoftReefPressStyle())
+                .accessibilityLabel(randomMode ? "Random mode on" : "Turn on random mode")
+                .accessibilityAddTraits(randomMode ? [.isSelected, .isButton] : .isButton)
 
-            Button {
-                onToggleGuide()
-            } label: {
-                HStack(spacing: 10) {
+                Button {
+                    onToggleGuide()
+                } label: {
                     Image(systemName: guideVisible ? "eye.fill" : "eye.slash.fill")
-                        .font(.system(size: 16, weight: .bold))
-                    Text(guideVisible ? "Hide guide" : "Show guide")
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundStyle(guideVisible ? OokoTheme.foam : OokoTheme.reefInk)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: cellHeight)
+                        .background {
+                            gridTile(
+                                fill: guideVisible ? OokoTheme.coral : OokoTheme.coral.opacity(0.45),
+                                depth: OokoTheme.coralDeep
+                            )
+                        }
                 }
-                .foregroundStyle(guideVisible ? OokoTheme.foam : OokoTheme.reefInk)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background {
-                    Capsule(style: .continuous)
-                        .fill(guideVisible ? OokoTheme.ookoPurple : OokoTheme.foam)
-                        .shadow(
-                            color: (guideVisible ? OokoTheme.deepPurple : OokoTheme.foamDeep).opacity(0.9),
-                            radius: 0,
-                            y: OokoTheme.toyDepth
-                        )
-                }
+                .buttonStyle(SoftReefPressStyle())
+                .accessibilityLabel(guideVisible ? "Hide guide letter" : "Show guide letter")
             }
-            .buttonStyle(SoftReefPressStyle())
-            .padding(.horizontal, 16)
-            .accessibilityLabel(guideVisible ? "Hide guide letter" : "Show guide letter")
+            .padding(.horizontal, 18)
 
             Spacer(minLength: 8)
         }
         .background(OokoTheme.pool.ignoresSafeArea())
+    }
+
+    private func gridTile(fill: Color, depth: Color) -> some View {
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .fill(fill)
+            .shadow(color: depth.opacity(0.9), radius: 0, y: 3)
     }
 }
 

@@ -3,6 +3,10 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.08.04.3 — 2026-08-04
+
+- Letters picker: opens fully; 5-across grid; Random + eye tiles in the grid
+
 ## 2026.08.04.2 — 2026-08-04
 
 - Letters: centered “Draw A” pill opens A–Z picker + Random; Next arrow removed
