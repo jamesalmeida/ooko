@@ -2,6 +2,10 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.08.04.4 — 2026-08-04
+
+- Letters: thicker default stroke widths for every writing tool
+
 ## 2026.08.04.3 — 2026-08-04
 
 - Letters picker: opens fully; 5-across grid; Random + eye tiles in the grid

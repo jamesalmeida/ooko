@@ -12,6 +12,8 @@ final class PencilCanvasController: NSObject, ObservableObject {
 
     /// Draw persists drafts; Letters keeps an ephemeral pad.
     var persistsDrawDraft = true
+    /// Letters uses thicker starting widths (kid letter-tracing).
+    var inkWidthProfile: KidInkWidthProfile = .draw
 
     let canvasView = PKCanvasView()
     private var toolPicker: PKToolPicker?
@@ -246,7 +248,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
     }
 
     private func makeToolPicker() -> PKToolPicker {
-        let items = KidInkDefaults.toolItems
+        let items = KidInkDefaults.toolItems(for: inkWidthProfile)
         let picker = PKToolPicker(toolItems: items)
         // Avoid restoring a smaller eraser (or other tools) from a prior session.
         picker.stateAutosaveName = nil
@@ -263,6 +265,13 @@ final class PencilCanvasController: NSObject, ObservableObject {
 
 // MARK: - Kid ink defaults (order, color, size)
 
+/// Starting width notch profile (1 = thinnest … 5 = thickest in the picker).
+enum KidInkWidthProfile {
+    case draw
+    /// Thicker starts so letter strokes cover the guide comfortably.
+    case letters
+}
+
 /// Hardcoded Soft Reef tool tray — order, color, and starting width.
 /// Kids can still change color/size in the picker afterward.
 private enum KidInkDefaults {
@@ -275,28 +284,57 @@ private enum KidInkDefaults {
     private static let markerSun = UIColor(OokoTheme.sun).withAlphaComponent(0.75)
 
     @available(iOS 18.0, *)
-    static var toolItems: [PKToolPickerItem] {
+    static func toolItems(for profile: KidInkWidthProfile) -> [PKToolPickerItem] {
+        let w = widthNotches(for: profile)
         var items: [PKToolPickerItem] = [
-            // 1. Red crayon — smallest
-            inkingItem(type: .crayon, color: crayonRed, notch: 1),
-            // 2. Bright blue pencil — mid (#0061FE)
-            inkingItem(type: .pencil, color: pencilBlue, notch: 3),
-            // 3. Pixel eraser — largest size (fixed-width so the picker keeps it)
+            inkingItem(type: .crayon, color: crayonRed, notch: w.crayon),
+            inkingItem(type: .pencil, color: pencilBlue, notch: w.pencil),
+            // Pixel eraser — largest size (fixed-width so the picker keeps it)
             largestPixelEraser,
-            // 4. Marker sun yellow — 2nd width, 75% opacity
-            inkingItem(type: .marker, color: markerSun, notch: 2),
-            // 5. Watercolor aqua — 4th width
-            inkingItem(type: .watercolor, color: UIColor(OokoTheme.aqua), notch: 4),
-            // 6. Fountain pen Ooko purple — mid
-            inkingItem(type: .fountainPen, color: UIColor(OokoTheme.ookoPurple), notch: 3),
+            inkingItem(type: .marker, color: markerSun, notch: w.marker),
+            inkingItem(type: .watercolor, color: UIColor(OokoTheme.aqua), notch: w.watercolor),
+            inkingItem(type: .fountainPen, color: UIColor(OokoTheme.ookoPurple), notch: w.fountainPen),
         ]
         if #available(iOS 26.0, *) {
-            // 7. Reed green — mid
             items.append(
-                inkingItem(type: .reed, color: reedGreen, notch: 3)
+                inkingItem(type: .reed, color: reedGreen, notch: w.reed)
             )
         }
         return items
+    }
+
+    /// Per-tool starting notch (matches the five picker width buttons).
+    private struct WidthNotches {
+        var crayon: Int
+        var pencil: Int
+        var marker: Int
+        var watercolor: Int
+        var fountainPen: Int
+        var reed: Int
+    }
+
+    private static func widthNotches(for profile: KidInkWidthProfile) -> WidthNotches {
+        switch profile {
+        case .draw:
+            return WidthNotches(
+                crayon: 1,
+                pencil: 3,
+                marker: 2,
+                watercolor: 4,
+                fountainPen: 3,
+                reed: 3
+            )
+        case .letters:
+            // Matches the width presets chosen for letter tracing (3 / 4 / 5).
+            return WidthNotches(
+                crayon: 3,
+                pencil: 3,
+                marker: 4,
+                watercolor: 3,
+                fountainPen: 5,
+                reed: 3
+            )
+        }
     }
 
     /// Pixel eraser locked to the top of its valid width range.

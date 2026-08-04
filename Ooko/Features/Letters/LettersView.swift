@@ -8,6 +8,7 @@ struct LettersView: View {
     @StateObject private var canvas: PencilCanvasController = {
         let c = PencilCanvasController()
         c.persistsDrawDraft = false
+        c.inkWidthProfile = .letters
         return c
     }()
 
