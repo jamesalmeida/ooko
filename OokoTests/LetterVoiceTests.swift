@@ -12,7 +12,8 @@ final class LetterVoiceTests: XCTestCase {
         let manifest = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
         let lines = LetterCoachLines.allLines
 
-        XCTAssertEqual(lines.count, 26 * 8 + 1)
+        // 26 × (8 uppercase + 3 lowercase-only) + 1 shared praise line.
+        XCTAssertEqual(lines.count, 26 * 11 + 1)
         for line in lines {
             XCTAssertEqual(manifest[line.clip], line.text, "Clip text drifted: \(line.clip)")
             XCTAssertNotNil(LetterVoicePlayer.url(for: line.clip), "Missing clip: \(line.clip)")
@@ -24,5 +25,26 @@ final class LetterVoiceTests: XCTestCase {
         XCTAssertEqual(LetterCoachLines.article(for: "F"), "an")
         XCTAssertEqual(LetterCoachLines.article(for: "B"), "a")
         XCTAssertEqual(LetterCoachLines.article(for: "U"), "a")
+    }
+}
+
+final class LetterRoundTests: XCTestCase {
+    func testRoundsKeepTheirCase() {
+        XCTAssertEqual(LetterRound.letter(after: "A"), "B")
+        XCTAssertEqual(LetterRound.letter(after: "a"), "b")
+        XCTAssertEqual(LetterRound.letter(after: "z"), "a")
+        XCTAssertEqual(LetterRound.letter(before: "a"), "z")
+        for _ in 0..<20 {
+            let pick = LetterRound.randomLetter(excluding: "q", lowercase: true)
+            XCTAssertTrue(pick.isLowercase)
+            XCTAssertNotEqual(pick, "q")
+        }
+    }
+
+    @MainActor
+    func testLowercaseLinesSkipBigLetterWording() {
+        XCTAssertFalse(LetterCoachLines.practiceLines("a").contains { $0.text.contains("big") })
+        XCTAssertEqual(LetterCoachLines.introduce("a").clip, "introduce_lower_A")
+        XCTAssertEqual(LetterCoachLines.lookingGood("a").clip.hasSuffix("_A") || LetterCoachLines.lookingGood("a").clip == "great3", true)
     }
 }

@@ -44,7 +44,7 @@ enum LetterJudge {
 
             // Keep in sync with LettersView guide size (~0.78 of pad).
             let fontSize = min(size.width, size.height) * 0.78
-            let font = UIFont.systemFont(ofSize: fontSize, weight: .bold)
+            let font = LetterGuideFont.uiFont(size: fontSize)
             let text = String(letter) as NSString
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: font,

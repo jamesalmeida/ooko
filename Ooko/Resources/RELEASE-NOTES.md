@@ -2,6 +2,13 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.10.30.3 — 2026-10-30
+
+- Letters: practice lowercase a–z — tap ABC / abc in the letter picker
+- Letters: lowercase guides use the one-storey “a” kids learn to write
+- Letters: Ooko says “Let’s draw lowercase a!” for little letters
+- Letters: drawing tools hide while the letter picker is open
+
 ## 2026.10.30.2 — 2026-10-30
 
 - Letters: Ooko now speaks with a natural recorded voice (same voice as Talk), fully offline

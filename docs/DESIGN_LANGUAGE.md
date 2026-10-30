@@ -85,6 +85,9 @@ is not the default fill for every button.
 - Draw landscape (any device): chrome lives in a leading sidebar — Back at the
   top, Trash then Check at the bottom — so the pad gets the full height.
 - Photo grids: at least 3 columns; add columns as width allows (~160pt cells).
+- Letters lowercase: ABC / abc toy switch atop the picker; guide letters use
+  SF Rounded Bold with the one-storey “a” (`LetterGuideFont`). Avoid “big”
+  wording in lowercase coaching.
 - Letters speaks with bundled Ooko-voice clips (offline); regenerate with
   `scripts/generate-letter-voice.py` whenever coach lines change.
 

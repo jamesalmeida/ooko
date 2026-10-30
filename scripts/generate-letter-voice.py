@@ -65,6 +65,11 @@ def build_lines():
         lines[f"practice3_{l}"] = (f"Keep going — make your {l} match the guide.", l)
         lines[f"great1_{l}"] = (f"Great {l}! Let’s try another letter.", l)
         lines[f"great2_{l}"] = (f"Yes! That looks like {article(l)} {l}. Next one!", l)
+        # Lowercase rounds: only intro/guide/blank differ; praise/practice clips are shared.
+        lo = l.lower()
+        lines[f"introduce_lower_{l}"] = (f"Let’s draw lowercase {lo}!", lo)
+        lines[f"guide_lower_{l}"] = (f"Here’s lowercase {lo}. Trace it with your crayon.", lo)
+        lines[f"blank_lower_{l}"] = (f"Draw lowercase {lo} on the page, then tap the check.", lo)
     lines["great3"] = ("Awesome writing! Ready for the next letter?", None)
     return lines
 
@@ -111,7 +116,7 @@ def synthesize(text, letter, key):
         "Pace: natural and clear, not slow.\n"
     )
     if letter:
-        notes += f"Pronunciation: the capital letter {letter} is the letter name “{LETTER_NAMES[letter]}”.\n"
+        notes += f"Pronunciation: the letter {letter} is said as its letter name “{LETTER_NAMES[letter.upper()]}”.\n"
     # Director's-notes layout: the model performs only the TRANSCRIPT section.
     prompt = (
         "# AUDIO PROFILE: Ooko\n"
@@ -178,7 +183,7 @@ def trim_silence(wav_bytes, threshold=500, pad_ms=60):
 
 def check(wav_bytes, text, letter, key):
     letter_rule = (
-        f'"letter_ok": true only if every "{letter}" is said as the letter name “{LETTER_NAMES[letter]}” '
+        f'"letter_ok": true only if every "{letter}" is said as the letter name “{LETTER_NAMES[letter.upper()]}” '
         "(not as a word or sound)."
         if letter else '"letter_ok": true.'
     )

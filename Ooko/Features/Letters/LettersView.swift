@@ -1,7 +1,7 @@
 import PencilKit
 import SwiftUI
 
-/// Letters — draw A–Z with Soft Reef crayon tools; Ooko coaches with voice + guide.
+/// Letters — draw A–Z or a–z with Soft Reef crayon tools; Ooko coaches with voice + guide.
 struct LettersView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -65,6 +65,10 @@ struct LettersView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .statusBarHidden(true)
+        // PKToolPicker floats above sheets; hide it so it can't cover the picker grid.
+        .onChange(of: showingLetterPicker) { _, showing in
+            canvas.setToolPickerVisible(!showing)
+        }
         .sheet(isPresented: $showingLetterPicker) {
             LetterPickerSheet(
                 selected: letter,
@@ -78,7 +82,11 @@ struct LettersView: View {
                 onRandomMode: {
                     showingLetterPicker = false
                     randomMode = true
-                    goTo(LetterRound.randomLetter(excluding: letter), announce: true)
+                    goTo(LetterRound.randomLetter(excluding: letter, lowercase: letter.isLowercase), announce: true)
+                },
+                onSelectCase: { lowercase in
+                    guard lowercase != letter.isLowercase else { return }
+                    goTo(lowercase ? LetterRound.lower(letter) : LetterRound.upper(letter), announce: true)
                 },
                 onToggleGuide: {
                     toggleGuide(speakWhenShown: true)
@@ -133,7 +141,7 @@ struct LettersView: View {
 
             if guideVisible {
                 Text(String(letter))
-                    .font(.system(size: min(pad.width, pad.height) * 0.78, weight: .bold, design: .rounded))
+                    .font(Font(LetterGuideFont.uiFont(size: min(pad.width, pad.height) * 0.78)))
                     .foregroundStyle(OokoTheme.reefInk.opacity(guideEmphasis ? 0.28 : 0.12))
                     .offset(y: -12)
                     .allowsHitTesting(false)
@@ -331,7 +339,7 @@ struct LettersView: View {
 
     private func advanceAfterSuccess() -> Character {
         if randomMode {
-            return LetterRound.randomLetter(excluding: letter)
+            return LetterRound.randomLetter(excluding: letter, lowercase: letter.isLowercase)
         }
         return LetterRound.letter(after: letter)
     }
@@ -387,6 +395,7 @@ private struct LetterPickerSheet: View {
     @Binding var guideVisible: Bool
     let onSelect: (Character) -> Void
     let onRandomMode: () -> Void
+    let onSelectCase: (_ lowercase: Bool) -> Void
     let onToggleGuide: () -> Void
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 5)
@@ -399,15 +408,19 @@ private struct LetterPickerSheet: View {
                 .foregroundStyle(OokoTheme.reefInk)
                 .padding(.top, 8)
 
+            caseSwitch
+                .padding(.horizontal, 18)
+
             LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(LetterRound.alphabet, id: \.self) { item in
+                ForEach(LetterRound.alphabet, id: \.self) { base in
+                    let item = LetterRound.matchingCase(base, of: selected)
                     let isSelected = item == selected && !randomMode
                     Button {
                         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
                         onSelect(item)
                     } label: {
                         Text(String(item))
-                            .font(.system(size: 30, weight: .heavy, design: .rounded))
+                            .font(Font(LetterGuideFont.uiFont(size: 30)))
                             .foregroundStyle(isSelected ? OokoTheme.foam : OokoTheme.reefInk)
                             .frame(maxWidth: .infinity)
                             .frame(height: cellHeight)
@@ -466,6 +479,37 @@ private struct LetterPickerSheet: View {
             Spacer(minLength: 8)
         }
         .background(OokoTheme.pool.ignoresSafeArea())
+    }
+
+    /// Big ABC / abc toy switch — picks which letters the grid, Random, and Next use.
+    private var caseSwitch: some View {
+        HStack(spacing: 12) {
+            caseButton(title: "ABC", lowercase: false, accessibility: "Big letters")
+            caseButton(title: "abc", lowercase: true, accessibility: "Little letters")
+        }
+    }
+
+    private func caseButton(title: String, lowercase: Bool, accessibility: String) -> some View {
+        let isOn = selected.isLowercase == lowercase
+        return Button {
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            onSelectCase(lowercase)
+        } label: {
+            Text(title)
+                .font(Font(LetterGuideFont.uiFont(size: 26)))
+                .foregroundStyle(isOn ? OokoTheme.foam : OokoTheme.reefInk)
+                .frame(maxWidth: .infinity)
+                .frame(height: 56)
+                .background {
+                    gridTile(
+                        fill: isOn ? OokoTheme.ookoPurple : OokoTheme.foam,
+                        depth: isOn ? OokoTheme.deepPurple : OokoTheme.foamDeep
+                    )
+                }
+        }
+        .buttonStyle(SoftReefPressStyle())
+        .accessibilityLabel(accessibility)
+        .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
     }
 
     private func gridTile(fill: Color, depth: Color) -> some View {
