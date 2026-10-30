@@ -143,7 +143,11 @@ final class PencilCanvasController: NSObject, ObservableObject {
         lastLaidOutSize = size
 
         let landscape = size.width > size.height
-        let next = landscape
+        // Compact phone landscape docks the picker on the trailing edge. Regular/regular
+        // (iPad, iPhone Duo inner display) floats it along the bottom in every orientation.
+        let traits = canvasView.window?.windowScene?.traitCollection ?? canvasView.traitCollection
+        let isRegular = traits.horizontalSizeClass == .regular && traits.verticalSizeClass == .regular
+        let next = landscape && !isRegular
             ? EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 108)
             : EdgeInsets(top: 0, leading: 0, bottom: 86, trailing: 0)
 

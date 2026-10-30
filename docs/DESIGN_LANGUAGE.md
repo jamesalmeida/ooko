@@ -79,6 +79,9 @@ is not the default fill for every button.
 - Kid targets ≥ 60pt; screen margin ~20pt.
 - Phone: portrait for home / photos / setup; Camera + Draw may rotate.
 - iPad: all orientations; home tiles size-to-fit (no landscape scroll).
+- iPhone Duo: cover display follows phone rules; inner display (regular/regular)
+  rotates freely, uses big phone-sized home tiles, and floats the Draw picker at
+  the bottom. Branch on size classes, never on device idiom alone.
 
 ## Kid home (MVP)
 

@@ -5,6 +5,8 @@ import UIKit
 struct HomeView: View {
     @EnvironmentObject private var photoStore: PhotoStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var showingCamera = false
     @State private var alertMessage: String?
     /// Talk-with-Ooko water scene (separate from the Camera app).
@@ -22,9 +24,9 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             GeometryReader { geo in
-                let layout = HomeGridLayout(size: geo.size)
-                let homeMascotSize: CGFloat = HomeGridLayout.isPad ? 120 : 148
-                let talkScale: CGFloat = HomeGridLayout.isPad ? 0.72 : 0.68
+                let layout = HomeGridLayout(size: geo.size, isRegular: isRegularLayout)
+                let homeMascotSize: CGFloat = layout.isRegular ? 120 : 148
+                let talkScale: CGFloat = layout.isRegular ? 0.72 : 0.68
                 let talkMascotVisual = homeMascotSize * talkScale
                 let mascotHomeY = geo.size.height - homeMascotSize * 0.42
                 let mascotTalkY = geo.safeAreaInsets.top + talkMascotVisual * 0.55 + 6
@@ -156,6 +158,10 @@ struct HomeView: View {
         return .spring(response: 0.72, dampingFraction: 0.86)
     }
 
+    private var isRegularLayout: Bool {
+        horizontalSizeClass == .regular && verticalSizeClass == .regular
+    }
+
     private func openTalk() {
         guard !isTalkOpen else { return }
         talkSession.prepare()
@@ -259,31 +265,31 @@ struct HomeView: View {
 /// Fits Camera / Photos / Draw in two rows without scrolling (critical on iPad landscape).
 private struct HomeGridLayout {
     let size: CGSize
-
-    static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    /// Regular width and height: iPad, or iPhone Duo's inner display. Size classes, not idiom.
+    let isRegular: Bool
 
     var isLandscape: Bool { size.width > size.height }
 
     var horizontalPadding: CGFloat {
-        Self.isPad ? (isLandscape ? 48 : 36) : OokoTheme.screenMargin + 12
+        isRegular ? (isLandscape ? 48 : 36) : OokoTheme.screenMargin + 12
     }
 
-    var topReserve: CGFloat { Self.isPad && isLandscape ? 40 : 52 }
+    var topReserve: CGFloat { isRegular && isLandscape ? 40 : 52 }
 
     var gap: CGFloat {
-        Self.isPad ? (isLandscape ? 14 : 18) : OokoTheme.gridGap + 6
+        isRegular ? (isLandscape ? 14 : 18) : OokoTheme.gridGap + 6
     }
 
     var mascotReserve: CGFloat {
         guard Mascot.isBundled else { return 24 }
-        if Self.isPad {
+        if isRegular {
             return isLandscape ? 110 : 140
         }
         return 180
     }
 
     var tileSide: CGFloat {
-        let labelBlock: CGFloat = Self.isPad && isLandscape ? 26 : 32
+        let labelBlock: CGFloat = isRegular && isLandscape ? 26 : 32
         let rows: CGFloat = 2
         let cols: CGFloat = 2
 
@@ -295,10 +301,13 @@ private struct HomeGridLayout {
 
         let fitted = min(byWidth, byHeight)
         let capped: CGFloat
-        if Self.isPad {
+        if isRegular && UIDevice.current.userInterfaceIdiom == .pad {
             capped = isLandscape
                 ? OokoTheme.homeTileMaxPadLandscape
                 : OokoTheme.homeTileMaxPadPortrait
+        } else if isRegular {
+            // iPhone Duo inner display: iPad-mini-sized, so keep big phone tiles (still fitted).
+            capped = OokoTheme.homeTileMaxPhone
         } else {
             capped = isLandscape
                 ? 120

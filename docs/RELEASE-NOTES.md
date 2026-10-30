@@ -3,6 +3,12 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.10.30.1 — 2026-10-30
+
+- iPhone Duo: Ooko fills both the cover and inner displays (built with the iOS 27.1 SDK)
+- iPhone Duo inner display: large home tiles; Draw and Letters pads use the full width
+- Fold/unfold keeps your drawing; the cover screen stays portrait on home
+
 ## 2026.08.04.4 — 2026-08-04
 
 - Letters: thicker default stroke widths for every writing tool

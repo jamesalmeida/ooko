@@ -4,24 +4,27 @@ enum OrientationLock {
     /// Phone-only override (Camera / Draw). iPad always allows rotation.
     private(set) static var allowsLandscape = false
 
-    static var mask: UIInterfaceOrientationMask {
-        if UIDevice.current.userInterfaceIdiom == .pad {
+    static func mask(for scene: UIWindowScene?) -> UIInterfaceOrientationMask {
+        if isRotationFree(scene) {
             return .all
         }
         return allowsLandscape ? .all : .portrait
+    }
+
+    /// iPad, or a regular/regular scene such as iPhone Duo's inner display
+    /// (which scales rather than honoring a portrait lock).
+    private static func isRotationFree(_ scene: UIWindowScene?) -> Bool {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return true
+        }
+        guard let traits = scene?.traitCollection else { return false }
+        return traits.horizontalSizeClass == .regular && traits.verticalSizeClass == .regular
     }
 
     @MainActor
     static func setLandscapeAllowed(_ allowed: Bool) {
         allowsLandscape = allowed
 
-        // iPad already supports all orientations; only nudge the scene on phone.
-        guard UIDevice.current.userInterfaceIdiom != .pad else {
-            refreshSupportedOrientations()
-            return
-        }
-
-        let target: UIInterfaceOrientationMask = allowed ? .all : .portrait
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive })
@@ -30,8 +33,20 @@ enum OrientationLock {
             .first
         else { return }
 
-        scene.requestGeometryUpdate(.iOS(interfaceOrientations: target))
+        // iPad / Duo inner display already support all orientations; only nudge compact phone scenes.
+        guard !isRotationFree(scene) else {
+            refreshSupportedOrientations()
+            return
+        }
+
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask(for: scene)))
         refreshSupportedOrientations()
+    }
+
+    /// Re-apply the current lock after the scene's size classes change (e.g. iPhone Duo fold).
+    @MainActor
+    static func reapply() {
+        setLandscapeAllowed(allowsLandscape)
     }
 
     @MainActor
@@ -52,6 +67,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         supportedInterfaceOrientationsFor window: UIWindow?
     ) -> UIInterfaceOrientationMask {
-        OrientationLock.mask
+        OrientationLock.mask(for: window?.windowScene)
     }
 }

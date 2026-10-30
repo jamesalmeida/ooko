@@ -1,6 +1,6 @@
 # Ooko progress tracker
 
-> **Last updated:** 2026-07-23  
+> **Last updated:** 2026-10-30  
 > **Bundle ID:** `com.gsv.ooko`
 
 ## Milestones
@@ -33,6 +33,7 @@
 - [x] Soft Reef tokens + kid home toy tiles
 - [x] Soft Reef Camera chrome (coral shutter / foam controls)
 - [x] iPad: smaller home tiles (no landscape scroll); Draw short-edge tool insets + left chrome in landscape
+- [x] iPhone Duo: size-class layout (not idiom) for home tiles, orientation lock, and Draw/Letters picker insets; verified closed/open on Duo simulator (camera still needs a physical device)
 - [x] Draw app (PencilKit tray; draft persists on exit; green check saves + new page; red trash; two-finger tap undo)
 - [x] Letters app (ABC tile; crayon pad + letter guide; check coaches with voice; A–Z)
 - [x] Camera-only permission declaration
