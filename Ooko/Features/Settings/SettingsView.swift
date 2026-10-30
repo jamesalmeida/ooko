@@ -79,7 +79,7 @@ struct SettingsView: View {
                 Text(talkPromptFooter)
             }
 
-            if selectedTalkModel == .appleIntelligence {
+            if selectedTalkModel.engine == .appleIntelligence {
                 Section("Talk voice") {
                     Picker("Voice", selection: $selectedVoiceID) {
                         Text("Automatic (best available)").tag("")

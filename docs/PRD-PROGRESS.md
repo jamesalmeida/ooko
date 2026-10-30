@@ -33,6 +33,10 @@
 - [x] Soft Reef tokens + kid home toy tiles
 - [x] Soft Reef Camera chrome (coral shutter / foam controls)
 - [x] iPad: smaller home tiles (no landscape scroll); Draw short-edge tool insets + left chrome in landscape
+- [x] Letters voice: 209 pre-rendered Ooko-voice clips (Gemini TTS “Leda”, checked by transcription) bundled offline; `scripts/generate-letter-voice.py` regenerates; system voice fallback
+- [x] Draw landscape: leading sidebar (Back top, Trash/Check bottom); pad uses full height
+- [x] Photos/Trash grids: column count from width (min 3, ~160pt cells)
+- [x] Talk model picker: Gemini 3.1 Flash Live (default), Gemini 3.8 Live, Gemini 2.5 Flash Native Audio, Apple Intelligence
 - [x] iPhone Duo: size-class layout (not idiom) for home tiles, orientation lock, and Draw/Letters picker insets; verified closed/open on Duo simulator (camera still needs a physical device)
 - [x] Draw app (PencilKit tray; draft persists on exit; green check saves + new page; red trash; two-finger tap undo)
 - [x] Letters app (ABC tile; crayon pad + letter guide; check coaches with voice; A–Z)

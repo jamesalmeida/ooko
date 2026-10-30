@@ -90,7 +90,7 @@ final class TalkSessionController {
     private var routeObserver: NSObjectProtocol?
 
     var canDemo: Bool {
-        switch selectedModel {
+        switch selectedModel.engine {
         case .appleIntelligence: modelReady
         case .geminiLive: geminiReady
         }
@@ -102,7 +102,7 @@ final class TalkSessionController {
         geminiReady = Secrets.hasGeminiAPIKey
         liveSession.disconnect()
         session = nil
-        if selectedModel == .appleIntelligence, modelReady {
+        if selectedModel.engine == .appleIntelligence, modelReady {
             session = LanguageModelSession(instructions: KidProfile.makeTalkInstructions())
             session?.prewarm()
         }
@@ -121,7 +121,7 @@ final class TalkSessionController {
                     self?.handleTranscriptChange(text)
                 }
 
-                switch selectedModel {
+                switch selectedModel.engine {
                 case .appleIntelligence:
                     try await capture.prepare()
                     speechReady = true
@@ -228,7 +228,7 @@ final class TalkSessionController {
             }
             guard !Task.isCancelled, isHolding else { return }
             do {
-                switch selectedModel {
+                switch selectedModel.engine {
                 case .appleIntelligence:
                     if !capture.isPrepared {
                         try await capture.prepare()
@@ -281,7 +281,7 @@ final class TalkSessionController {
         phase = .thinking
         statusMessage = "Ooko is thinking…"
 
-        switch selectedModel {
+        switch selectedModel.engine {
         case .appleIntelligence:
             endHoldApple()
         case .geminiLive:
@@ -308,7 +308,7 @@ final class TalkSessionController {
             if capture.isListening {
                 _ = await capture.stopListening()
             }
-            switch selectedModel {
+            switch selectedModel.engine {
             case .appleIntelligence:
                 await respondOnDevice(to: heardText)
             case .geminiLive:
@@ -327,7 +327,7 @@ final class TalkSessionController {
 
     private func startHoldListening() {
         guard isHolding else { return }
-        switch selectedModel {
+        switch selectedModel.engine {
         case .appleIntelligence:
             do {
                 try capture.startListening()
@@ -399,13 +399,14 @@ final class TalkSessionController {
     }
 
     private func ensureLiveConnected() async throws {
-        if liveSession.state == .ready { return }
-        try await liveSession.connect(systemInstruction: KidProfile.makeTalkInstructions())
+        let model = selectedModel.geminiModelID ?? GeminiLiveSession.defaultModel
+        if liveSession.state == .ready, liveSession.connectedModel == model { return }
+        try await liveSession.connect(systemInstruction: KidProfile.makeTalkInstructions(), model: model)
     }
 
     private func wireLiveCallbacks() {
         liveSession.onInputTranscript = { [weak self] text in
-            guard let self, self.selectedModel == .geminiLive else { return }
+            guard let self, self.selectedModel.engine == .geminiLive else { return }
             self.appendInputTranscript(text)
         }
         liveSession.onOutputTranscript = { [weak self] text in
@@ -515,7 +516,7 @@ final class TalkSessionController {
     }
 
     private func handleTranscriptChange(_ text: String) {
-        guard phase == .listening, selectedModel == .appleIntelligence else { return }
+        guard phase == .listening, selectedModel.engine == .appleIntelligence else { return }
         heardText = text
     }
 
@@ -566,7 +567,7 @@ final class TalkSessionController {
     }
 
     private func idleStatusMessage() -> String {
-        switch selectedModel {
+        switch selectedModel.engine {
         case .appleIntelligence:
             if modelReady { return "Hold to talk" }
             return modelStatus

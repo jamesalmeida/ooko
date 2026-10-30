@@ -3,6 +3,14 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.10.30.2 — 2026-10-30
+
+- Letters: Ooko now speaks with a natural recorded voice (same voice as Talk), fully offline
+- Letters: “an A”, “an F” grammar fixed in spoken lines
+- Draw: in landscape, Back / Trash / Check move to a side column so the pad is taller
+- Photos: more columns on wide screens (iPhone Duo inner display, iPad)
+- Talk: new model choices in Settings — Gemini 3.8 Live and Gemini 2.5 Flash Native Audio
+
 ## 2026.10.30.1 — 2026-10-30
 
 - iPhone Duo: Ooko fills both the cover and inner displays (built with the iOS 27.1 SDK)

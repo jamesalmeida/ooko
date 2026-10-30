@@ -180,25 +180,46 @@ struct DrawView: View {
             handlePageAction(save: true, in: size)
         }
 
-        VStack {
-            HStack(spacing: 12) {
-                back
-                Spacer(minLength: 8)
-                trash
-                save
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+        if size.width > size.height {
+            // Landscape: height is scarce, so chrome moves to a leading sidebar
+            // and the pad takes the full height.
+            HStack {
+                VStack(spacing: 14) {
+                    back
+                    Spacer(minLength: 8)
+                    trash
+                    save
+                }
+                .padding(.leading, Self.chromeInset)
+                .padding(.vertical, 12)
 
-            Spacer()
+                Spacer()
+            }
+        } else {
+            VStack {
+                HStack(spacing: 12) {
+                    back
+                    Spacer(minLength: 8)
+                    trash
+                    save
+                }
+                .padding(.horizontal, Self.chromeInset)
+                .padding(.top, 8)
+
+                Spacer()
+            }
         }
     }
+
+    private static let chromeInset: CGFloat = 16
+    /// Leading sidebar width in landscape: inset + button + gap to the pad.
+    private static let sidebarWidth: CGFloat = chromeInset + DrawChromeButton.diameter + 14
 
     private func padRect(in size: CGSize) -> CGRect {
         let landscape = size.width > size.height
         let picker = canvas.toolPickerInsets
-        let chromeLeading: CGFloat = landscape ? 16 : 16
-        let chromeTop: CGFloat = 72
+        let chromeLeading: CGFloat = landscape ? Self.sidebarWidth : Self.chromeInset
+        let chromeTop: CGFloat = landscape ? 16 : 72
         // Extra room on trailing/bottom so the notepad stack peeks.
         let trailingPad: CGFloat = 22
         let bottomPad: CGFloat = 18
@@ -320,7 +341,8 @@ private struct DrawChromeButton: View {
     let accessibilityLabel: String
     let action: () -> Void
 
-    private let size: CGFloat = 54
+    static let diameter: CGFloat = 54
+    private var size: CGFloat { Self.diameter }
 
     var body: some View {
         Button(action: action) {

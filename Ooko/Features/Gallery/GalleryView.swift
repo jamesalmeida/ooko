@@ -6,12 +6,8 @@ struct GalleryView: View {
     @State private var selectedPhoto: OokoPhoto?
     @State private var showingTrash = false
     @State private var showingMore = false
+    @State private var gridWidth: CGFloat = 0
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 10),
-        GridItem(.flexible(), spacing: 10),
-        GridItem(.flexible(), spacing: 10),
-    ]
 
     private let chromeSize: CGFloat = 54
 
@@ -37,7 +33,7 @@ struct GalleryView: View {
                     Spacer(minLength: 0)
                 } else {
                     ScrollView {
-                        LazyVGrid(columns: columns, spacing: 10) {
+                        LazyVGrid(columns: PhotoGridColumns.columns(forWidth: gridWidth), spacing: 10) {
                             ForEach(photoStore.photos) { photo in
                                 Button {
                                     selectedPhoto = photo
@@ -53,6 +49,7 @@ struct GalleryView: View {
                         .padding(.horizontal, 12)
                         .padding(.bottom, 20)
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width - 24 } action: { gridWidth = $0 }
                 }
             }
         }
@@ -140,5 +137,22 @@ struct PhotoThumbnail: View {
                 .stroke(OokoTheme.foam.opacity(0.9), lineWidth: 2)
         }
         .shadow(color: .black.opacity(0.08), radius: 6, y: 3)
+    }
+}
+
+/// Photo grids: 3 columns on phones; more on wide screens (iPad, iPhone Duo inner display)
+/// so thumbnails stay roughly kid-thumb sized instead of ballooning.
+enum PhotoGridColumns {
+    static let spacing: CGFloat = 10
+    private static let targetCell: CGFloat = 160
+    private static let minimumCount = 3
+
+    static func count(forWidth width: CGFloat) -> Int {
+        guard width > 0 else { return minimumCount }
+        return max(minimumCount, Int((width + spacing) / (targetCell + spacing)))
+    }
+
+    static func columns(forWidth width: CGFloat) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: spacing), count: count(forWidth: width))
     }
 }

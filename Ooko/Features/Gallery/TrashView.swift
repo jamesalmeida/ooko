@@ -4,12 +4,8 @@ struct TrashView: View {
     @EnvironmentObject private var photoStore: PhotoStore
     @Environment(\.dismiss) private var dismiss
     @State private var selectedTrash: TrashedPhoto?
+    @State private var gridWidth: CGFloat = 0
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 10),
-        GridItem(.flexible(), spacing: 10),
-        GridItem(.flexible(), spacing: 10),
-    ]
 
     private let chromeSize: CGFloat = 54
 
@@ -66,7 +62,7 @@ struct TrashView: View {
                                 .foregroundStyle(OokoTheme.reefInk.opacity(0.62))
                                 .padding(.horizontal, 4)
 
-                            LazyVGrid(columns: columns, spacing: 10) {
+                            LazyVGrid(columns: PhotoGridColumns.columns(forWidth: gridWidth), spacing: 10) {
                                 ForEach(photoStore.trashedPhotos) { item in
                                     Button {
                                         selectedTrash = item
@@ -83,6 +79,7 @@ struct TrashView: View {
                         .padding(.horizontal, 12)
                         .padding(.bottom, 20)
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width - 24 } action: { gridWidth = $0 }
                 }
             }
         }

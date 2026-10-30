@@ -82,6 +82,11 @@ is not the default fill for every button.
 - iPhone Duo: cover display follows phone rules; inner display (regular/regular)
   rotates freely, uses big phone-sized home tiles, and floats the Draw picker at
   the bottom. Branch on size classes, never on device idiom alone.
+- Draw landscape (any device): chrome lives in a leading sidebar — Back at the
+  top, Trash then Check at the bottom — so the pad gets the full height.
+- Photo grids: at least 3 columns; add columns as width allows (~160pt cells).
+- Letters speaks with bundled Ooko-voice clips (offline); regenerate with
+  `scripts/generate-letter-voice.py` whenever coach lines change.
 
 ## Kid home (MVP)
 

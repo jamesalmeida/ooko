@@ -10,11 +10,13 @@ final class GeminiLiveSession {
         case failed(String)
     }
 
-    private static let model = "models/gemini-3.1-flash-live-preview"
+    nonisolated static let defaultModel = "models/gemini-3.1-flash-live-preview"
     private static let endpoint =
         "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
 
     private(set) var state: State = .idle
+    /// Model the current (or last) connection was set up with.
+    private(set) var connectedModel: String?
 
     var onStateChange: ((State) -> Void)?
     var onInputTranscript: ((String) -> Void)?
@@ -32,8 +34,9 @@ final class GeminiLiveSession {
     /// Ensures `onModelTurnStarted` fires once per model turn (not per audio chunk).
     private var modelTurnActive = false
 
-    func connect(systemInstruction: String) async throws {
+    func connect(systemInstruction: String, model: String = GeminiLiveSession.defaultModel) async throws {
         disconnect()
+        connectedModel = model
 
         let key = Secrets.geminiAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else {
@@ -65,7 +68,7 @@ final class GeminiLiveSession {
             }
             Task { [weak self] in
                 do {
-                    try await self?.sendSetup(systemInstruction: systemInstruction)
+                    try await self?.sendSetup(systemInstruction: systemInstruction, model: model)
                 } catch {
                     self?.failSetup(error)
                 }
@@ -119,10 +122,10 @@ final class GeminiLiveSession {
 
     // MARK: - Private
 
-    private func sendSetup(systemInstruction: String) async throws {
+    private func sendSetup(systemInstruction: String, model: String) async throws {
         let setup: [String: Any] = [
             "setup": [
-                "model": Self.model,
+                "model": model,
                 "generationConfig": [
                     "responseModalities": ["AUDIO"],
                     "speechConfig": [

@@ -18,9 +18,9 @@ struct LettersView: View {
     /// When on, a good check jumps to a random letter instead of A→B→C.
     @State private var randomMode = false
     @State private var showingLetterPicker = false
-    @State private var coachLine = LetterCoachLines.introduce("A")
+    @State private var coachLine = LetterCoachLines.introduce("A").text
     @State private var statusChip = LetterCoachLines.chipIntroduce("A")
-    @State private var speaker = TalkReplySpeaker()
+    @State private var speaker = LetterVoicePlayer()
     @State private var isBusy = false
     @State private var celebrate = false
 
@@ -372,8 +372,8 @@ struct LettersView: View {
         }
     }
 
-    private func speak(_ line: String, chip: String, onFinished: (() -> Void)? = nil) {
-        coachLine = line
+    private func speak(_ line: CoachLine, chip: String, onFinished: (() -> Void)? = nil) {
+        coachLine = line.text
         statusChip = chip
         speaker.speak(line, onFinished: onFinished)
     }
