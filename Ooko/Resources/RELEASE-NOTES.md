@@ -12,6 +12,12 @@ Newest first. Bundled with the app for future parent-facing build information.
   must be drawn to pass
 - Letters: smarter checking — scribbles and filled-in blobs no longer pass;
   the letter has to be traced with its holes and gaps left open
+- Draw: drawings save to their own My Drawings shelf (circle next to Back);
+  tap one to keep drawing on it
+- Photos: Save to Photos button in the photo viewer (adds only; Ooko never
+  reads your library)
+- Camera on iPhone Duo: half-fold it like a laptop and the viewfinder sits on
+  top with big controls on the bottom half
 
 ## 2026.10.31.2 — 2026-10-31
 
