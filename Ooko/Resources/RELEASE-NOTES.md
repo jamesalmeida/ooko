@@ -2,6 +2,12 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.10.31.2 — 2026-10-31
+
+- Letters: Ooko’s voice plays even when the phone’s media volume is muted
+  (uses the same audio path as Talk); falls back to the system voice rather
+  than going silent if a recording can’t start
+
 ## 2026.10.31.1 — 2026-10-31
 
 - Letters: speaker tile in the letter picker turns Ooko’s voice off (remembered)

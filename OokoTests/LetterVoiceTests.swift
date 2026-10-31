@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import Ooko
 
@@ -46,5 +47,24 @@ final class LetterRoundTests: XCTestCase {
         XCTAssertFalse(LetterCoachLines.practiceLines("a").contains { $0.text.contains("big") })
         XCTAssertEqual(LetterCoachLines.introduce("a").clip, "introduce_lower_A")
         XCTAssertEqual(LetterCoachLines.lookingGood("a").clip.hasSuffix("_A") || LetterCoachLines.lookingGood("a").clip == "great3", true)
+    }
+}
+
+@MainActor
+final class LetterVoicePlaybackTests: XCTestCase {
+    func testClipActuallyPlays() async throws {
+        let player = LetterVoicePlayer()
+        var finished = false
+        player.speak(LetterCoachLines.introduce("A")) { finished = true }
+        XCTAssertTrue(player.isPlayingClip, "Clip did not start playing")
+        try await Task.sleep(for: .milliseconds(600))
+        XCTAssertTrue(player.isPlayingClip, "Clip stopped early")
+        XCTAssertGreaterThan(player.clipTime, 0.3, "Playback clock not advancing")
+        XCTAssertFalse(finished)
+        try await Task.sleep(for: .seconds(2.5))
+        XCTAssertTrue(finished, "onFinished never fired")
+        // Media playback normally; Talk's session when media volume is muted.
+        let category = AVAudioSession.sharedInstance().category
+        XCTAssertTrue(category == .playback || category == .playAndRecord, "Unexpected category \(category)")
     }
 }
