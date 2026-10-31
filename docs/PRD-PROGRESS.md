@@ -43,6 +43,7 @@
 - [x] Draw landscape: leading sidebar (Back top, Trash/Check bottom); pad uses full height
 - [x] Photos/Trash grids: column count from width (min 3, ~160pt cells)
 - [x] Talk model picker: Gemini 3.1 Flash Live (default), Gemini 3.8 Live, Gemini 2.5 Flash Native Audio, Apple Intelligence
+- [x] iPhone Duo laptop posture: Camera viewfinder on the top half, big controls on a dark gray bottom deck (`UIHingeInteraction`, iOS 27.1+); builds, still needs a check on a physical Duo
 - [x] iPhone Duo: size-class layout (not idiom) for home tiles, orientation lock, and Draw/Letters picker insets; verified closed/open on Duo simulator (camera still needs a physical device)
 - [x] Draw app (PencilKit tray; draft persists on exit; green check saves + new page; red trash; two-finger tap undo)
 - [x] My Drawings: Draw saves to its own `DrawingStore` (not My Photos); latest-drawing circle beside Back opens the shelf; tapping a drawing reloads its strokes for editing and re-saving updates it in place

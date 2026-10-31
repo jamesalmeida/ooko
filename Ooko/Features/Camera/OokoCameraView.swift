@@ -19,9 +19,11 @@ struct OokoCameraView: View {
     @State private var canvasSize: CGSize = .zero
     @State private var thumbnailFrame: CGRect = .zero
     @State private var flyTask: Task<Void, Never>?
+    /// iPhone Duo half-folded like a laptop: viewfinder on top, control deck below.
+    @State private var isLaptopPosture = false
 
-    private let thumbnailSize: CGFloat = 70
-    private let thumbCorner: CGFloat = 18
+    private var thumbnailSize: CGFloat { isLaptopPosture ? 108 : 70 }
+    private var thumbCorner: CGFloat { isLaptopPosture ? 26 : 18 }
 
     var body: some View {
         GeometryReader { geometry in
@@ -39,9 +41,16 @@ struct OokoCameraView: View {
                         camera.focus(at: devicePoint)
                     }
                 )
+                // Laptop posture: the viewfinder only fills the standing-up half.
+                .frame(maxHeight: isLaptopPosture ? geometry.size.height / 2 : .infinity)
+                .frame(maxHeight: .infinity, alignment: .top)
                 .ignoresSafeArea()
 
-                cameraChrome
+                if isLaptopPosture {
+                    laptopDeck(in: geometry)
+                } else {
+                    cameraChrome
+                }
 
                 if let flyImage {
                     Image(uiImage: flyImage)
@@ -64,6 +73,13 @@ struct OokoCameraView: View {
                 }
             }
             .background(Color.black)
+            .background {
+                LaptopPostureReader { isLaptop in
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        isLaptopPosture = isLaptop
+                    }
+                }
+            }
             .coordinateSpace(name: "cameraRoot")
             .onAppear {
                 canvasSize = geometry.size
@@ -81,6 +97,8 @@ struct OokoCameraView: View {
                 OrientationLock.setLandscapeAllowed(false)
             }
         }
+        // Laptop posture splits at the hinge, so measure the whole screen.
+        .ignoresSafeArea(edges: isLaptopPosture ? .all : [])
         .onChange(of: showingGallery) { _, showing in
             if showing {
                 camera.stop()
@@ -171,6 +189,47 @@ struct OokoCameraView: View {
         }
     }
 
+    /// Bottom half of the half-folded Duo: big controls on a dark gray deck.
+    private func laptopDeck(in geometry: GeometryProxy) -> some View {
+        let insets = geometry.safeAreaInsets
+
+        return VStack(spacing: 0) {
+            Color.clear
+                .frame(height: geometry.size.height / 2)
+                .allowsHitTesting(false)
+
+            HStack(alignment: .center, spacing: 36) {
+                chromeButton(
+                    systemImage: "chevron.left",
+                    accessibilityLabel: "Back",
+                    diameter: 76
+                ) {
+                    dismiss()
+                }
+
+                Spacer(minLength: 0).allowsHitTesting(false)
+
+                galleryButton
+                captureButton
+                flipCameraButton
+
+                Spacer(minLength: 0).allowsHitTesting(false)
+
+                if camera.isTorchAvailable {
+                    torchButton
+                } else {
+                    Color.clear.frame(width: 76, height: 76 + OokoTheme.toyDepth)
+                        .allowsHitTesting(false)
+                }
+            }
+            .padding(.leading, insets.leading + OokoTheme.screenMargin + 12)
+            .padding(.trailing, insets.trailing + OokoTheme.screenMargin + 12)
+            .padding(.bottom, insets.bottom)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(OokoTheme.cameraDeck)
+        }
+    }
+
     private var galleryButton: some View {
         Button {
             showingGallery = true
@@ -195,7 +254,7 @@ struct OokoCameraView: View {
                             .offset(y: -OokoTheme.toyDepth * 0.35)
                     } else {
                         Image(systemName: "photo.on.rectangle")
-                            .font(.title2.bold())
+                            .font(isLaptopPosture ? .largeTitle.bold() : .title2.bold())
                             .foregroundStyle(OokoTheme.aqua)
                             .offset(y: -OokoTheme.toyDepth * 0.35)
                     }
@@ -218,7 +277,7 @@ struct OokoCameraView: View {
 
     private var captureButton: some View {
         Button(action: capture) {
-            SoftReefShutter(isBusy: camera.isCapturing)
+            SoftReefShutter(isBusy: camera.isCapturing, diameter: isLaptopPosture ? 136 : 88)
         }
         .buttonStyle(SoftReefPressStyle())
         .disabled(camera.state != .ready || camera.isCapturing || isCaptureAnimating)
@@ -234,11 +293,12 @@ struct OokoCameraView: View {
             ZStack {
                 SoftReefToyCircle(
                     fill: camera.isTorchOn ? OokoTheme.sun : OokoTheme.foam,
-                    depth: camera.isTorchOn ? OokoTheme.sunDeep : OokoTheme.foamDeep
+                    depth: camera.isTorchOn ? OokoTheme.sunDeep : OokoTheme.foamDeep,
+                    diameter: isLaptopPosture ? 76 : 54
                 )
 
                 Image(systemName: camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill")
-                    .font(.title3.bold())
+                    .font(isLaptopPosture ? .title.bold() : .title3.bold())
                     .foregroundStyle(OokoTheme.reefInk)
                     .offset(y: -1)
             }
@@ -261,7 +321,7 @@ struct OokoCameraView: View {
                 )
 
                 Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
-                    .font(.title2.bold())
+                    .font(isLaptopPosture ? .largeTitle.bold() : .title2.bold())
                     .foregroundStyle(OokoTheme.reefInk)
                     .offset(y: -1)
             }
@@ -278,20 +338,26 @@ struct OokoCameraView: View {
     private func chromeButton(
         systemImage: String,
         accessibilityLabel: String,
+        diameter: CGFloat = 54,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             ZStack {
-                SoftReefToyCircle(fill: OokoTheme.foam, depth: OokoTheme.foamDeep)
+                SoftReefToyCircle(fill: OokoTheme.foam, depth: OokoTheme.foamDeep, diameter: diameter)
 
                 Image(systemName: systemImage)
-                    .font(systemImage == "chevron.left" ? .body.weight(.bold) : .title3.bold())
+                    .font(iconFont(for: systemImage, diameter: diameter))
                     .foregroundStyle(OokoTheme.reefInk)
                     .offset(y: -1)
             }
         }
         .buttonStyle(SoftReefPressStyle())
         .accessibilityLabel(accessibilityLabel)
+    }
+
+    private func iconFont(for systemImage: String, diameter: CGFloat) -> Font {
+        if diameter > 54 { return .title.bold() }
+        return systemImage == "chevron.left" ? .body.weight(.bold) : .title3.bold()
     }
 
     private func capture() {
@@ -327,6 +393,10 @@ struct OokoCameraView: View {
             return CGSize(width: 393, height: 852)
         }()
         let thumb = resolvedThumbnailFrame(in: size)
+        // Freeze over the viewfinder: the top half in laptop posture, else the whole screen.
+        let viewfinder = isLaptopPosture
+            ? CGRect(x: 0, y: 0, width: size.width, height: size.height / 2)
+            : CGRect(origin: .zero, size: size)
 
         isCaptureAnimating = true
         flyImage = image
@@ -334,9 +404,9 @@ struct OokoCameraView: View {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            flyWidth = size.width
-            flyHeight = size.height
-            flyCenter = CGPoint(x: size.width / 2, y: size.height / 2)
+            flyWidth = viewfinder.width
+            flyHeight = viewfinder.height
+            flyCenter = CGPoint(x: viewfinder.midX, y: viewfinder.midY)
             flyCornerRadius = 0
             flyBorderWidth = 0
         }
@@ -347,8 +417,8 @@ struct OokoCameraView: View {
             guard !Task.isCancelled else { return }
 
             withAnimation(.easeOut(duration: 0.16)) {
-                flyWidth = size.width * 0.8
-                flyHeight = size.height * 0.8
+                flyWidth = viewfinder.width * 0.8
+                flyHeight = viewfinder.height * 0.8
                 flyCornerRadius = 28
                 flyBorderWidth = 8
             }

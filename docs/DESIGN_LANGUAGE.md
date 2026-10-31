@@ -82,6 +82,11 @@ is not the default fill for every button.
 - iPhone Duo: cover display follows phone rules; inner display (regular/regular)
   rotates freely, uses big phone-sized home tiles, and floats the Draw picker at
   the bottom. Branch on size classes, never on device idiom alone.
+- iPhone Duo laptop posture (hinge partly open, inner display in landscape):
+  Camera puts the viewfinder on the top half only and every control on a dark
+  gray deck (`OokoTheme.cameraDeck`) on the bottom half — Back, Photos,
+  a bigger shutter, flip, flashlight. Detected with `UIHingeInteraction`
+  (`LaptopPostureReader`); flat open or closed keeps the normal layout.
 - Draw landscape (any device): chrome lives in a leading sidebar — Back and the
   My Drawings circle at the top, Trash then Check at the bottom — so the pad gets the full height.
 - Photo grids: at least 3 columns; add columns as width allows (~160pt cells).

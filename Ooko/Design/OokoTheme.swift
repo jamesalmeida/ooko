@@ -45,6 +45,8 @@ enum OokoTheme {
     static let muted = Color(red: 0x5A / 255, green: 0x6D / 255, blue: 0x7D / 255)
     /// Soft dividers.
     static let line = Color(red: 0xC7 / 255, green: 0xDD / 255, blue: 0xE8 / 255)
+    /// Dark gray control deck under the viewfinder (iPhone Duo laptop posture).
+    static let cameraDeck = Color(red: 0x2B / 255, green: 0x2E / 255, blue: 0x33 / 255)
 
     // MARK: Soft Reef — home sky (peach → water)
 

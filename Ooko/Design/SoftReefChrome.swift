@@ -100,23 +100,25 @@ struct SoftReefToyCircle: View {
 /// Coral shutter with a deeper lip — Camera’s primary Soft Reef control.
 struct SoftReefShutter: View {
     var isBusy: Bool = false
+    var diameter: CGFloat = 88
 
-    private let outer: CGFloat = 88
-    private let inner: CGFloat = 68
+    private var outer: CGFloat { diameter }
+    private var inner: CGFloat { diameter * 68 / 88 }
+    private var scale: CGFloat { diameter / 88 }
 
     var body: some View {
         ZStack {
             Circle()
                 .fill(OokoTheme.coralDeep)
                 .frame(width: outer, height: outer)
-                .offset(y: 4)
+                .offset(y: 4 * scale)
 
             Circle()
                 .fill(OokoTheme.foam)
                 .frame(width: outer, height: outer)
                 .overlay {
                     Circle()
-                        .stroke(OokoTheme.foamDeep, lineWidth: 5)
+                        .stroke(OokoTheme.foamDeep, lineWidth: 5 * scale)
                 }
 
             Circle()
@@ -139,7 +141,7 @@ struct SoftReefShutter: View {
                     .tint(OokoTheme.reefInk)
             } else {
                 Image(systemName: "camera.fill")
-                    .font(.system(size: 27, weight: .bold, design: .rounded))
+                    .font(.system(size: 27 * scale, weight: .bold, design: .rounded))
                     .foregroundStyle(OokoTheme.reefInk)
             }
         }
