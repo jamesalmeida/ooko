@@ -4,6 +4,7 @@ import SwiftUI
 struct OokoApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var photoStore = PhotoStore()
+    @StateObject private var drawingStore = DrawingStore()
     /// Cold launch only — never reset on foreground / setup churn.
     @State private var showSplash = SplashOverlay.shouldPresent
 
@@ -12,6 +13,7 @@ struct OokoApp: App {
             ZStack {
                 RootView()
                     .environmentObject(photoStore)
+                    .environmentObject(drawingStore)
                     .preferredColorScheme(.light)
 
                 if showSplash {

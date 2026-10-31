@@ -82,8 +82,8 @@ is not the default fill for every button.
 - iPhone Duo: cover display follows phone rules; inner display (regular/regular)
   rotates freely, uses big phone-sized home tiles, and floats the Draw picker at
   the bottom. Branch on size classes, never on device idiom alone.
-- Draw landscape (any device): chrome lives in a leading sidebar — Back at the
-  top, Trash then Check at the bottom — so the pad gets the full height.
+- Draw landscape (any device): chrome lives in a leading sidebar — Back and the
+  My Drawings circle at the top, Trash then Check at the bottom — so the pad gets the full height.
 - Photo grids: at least 3 columns; add columns as width allows (~160pt cells).
 - Letters pace: never make kids wait on speech. Feedback badges are brief
   and don't block the pad; a good letter advances in ~0.7s.
@@ -148,15 +148,18 @@ Photos / Draw icons can change without rewriting the home layout.
 
 ## Camera, Photos, Draw (shipped behavior)
 
-- Private sandbox only — no Photos library, no network in MVP
+- Private sandbox — no network in MVP; the only Photos-library touch is the
+  add-only Save to Photos (download) button in the photo viewer
 - Camera: Soft Reef coral shutter + foam toy chrome (not glass); back chevron;
   flashlight toggle; selfie flip (bottom trailing); focus; hardware shutter;
   fly-to-thumbnail
 - Photos: image-first grid; Soft Reef foam toy chrome on detail / ⋯ (not glass);
   soft-delete Trash; 30-day purge
 - Draw: notepad stack under the pad; green check (top trailing) saves ink into
-  Photos and starts a new page; red trash to its left throws away. Back chevron
-  top leading. No undo button — two-finger tap undoes. PencilKit tray on the
+  My Drawings (not Photos) and starts a new page; red trash to its left throws
+  away. Back chevron top leading, then a circle showing the latest drawing —
+  tap for My Drawings; tap a drawing to put it back on the pad and keep
+  editing (saving again updates it, no copy). Long-press a drawing to delete. No undo button — two-finger tap undoes. PencilKit tray on the
   short edge. Leaving Draw keeps the current page as a draft.
 
 ## Talk (intelligence) — prototype

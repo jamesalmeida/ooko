@@ -5,6 +5,14 @@ import PencilKit
 enum DrawingDraftStore {
     private static let fileName = "draw-draft.pkdrawing"
     private static let ioQueue = DispatchQueue(label: "com.gsv.ooko.draw-draft", qos: .utility)
+    private static let editingKey = "drawDraftEditingDrawingID"
+
+    /// Saved drawing the pad was re-opened from, so the green check updates it
+    /// instead of making a copy. Survives leaving Draw alongside the draft.
+    static var editingDrawingID: UUID? {
+        get { UserDefaults.standard.string(forKey: editingKey).flatMap(UUID.init(uuidString:)) }
+        set { UserDefaults.standard.set(newValue?.uuidString, forKey: editingKey) }
+    }
 
     private static var fileURL: URL {
         let base = FileManager.default.urls(

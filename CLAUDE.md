@@ -34,8 +34,9 @@ build / release notes. Do not add `GSVChatUI` unless product needs it.
 
 ## Load-bearing invariants
 
-1. Captured photos stay inside Ooko. Never call `PHPhotoLibrary` or request a
-   Photos permission in v0.1.
+1. Captured photos stay inside Ooko unless someone taps **Save to Photos** in
+   the photo viewer. That is the only `PHPhotoLibrary` call: add-only access,
+   never read the library, never request full Photos permission.
 2. Ooko remains fully usable under Guided Access; do not depend on system
    navigation, sharing, multitasking, or external URLs for the kid flow.
 3. The primary flow uses large targets, minimal words, and forgiving actions.

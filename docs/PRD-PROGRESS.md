@@ -45,8 +45,10 @@
 - [x] Talk model picker: Gemini 3.1 Flash Live (default), Gemini 3.8 Live, Gemini 2.5 Flash Native Audio, Apple Intelligence
 - [x] iPhone Duo: size-class layout (not idiom) for home tiles, orientation lock, and Draw/Letters picker insets; verified closed/open on Duo simulator (camera still needs a physical device)
 - [x] Draw app (PencilKit tray; draft persists on exit; green check saves + new page; red trash; two-finger tap undo)
+- [x] My Drawings: Draw saves to its own `DrawingStore` (not My Photos); latest-drawing circle beside Back opens the shelf; tapping a drawing reloads its strokes for editing and re-saving updates it in place
+- [x] Save to Photos: download button in the photo viewer copies the original into the device library (add-only permission; never reads the library)
 - [x] Letters app (ABC tile; crayon pad + letter guide; check coaches with voice; A–Z)
-- [x] Camera-only permission declaration
+- [x] Camera permission declaration (+ add-only Photos for Save to Photos)
 - [x] Custom AVFoundation camera and Ooko chrome
 - [x] Automatic save with freeze → frame → fly-to-thumbnail
 - [x] Horizon-level preview/capture via RotationCoordinator

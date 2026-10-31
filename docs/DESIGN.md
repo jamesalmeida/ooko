@@ -7,12 +7,12 @@ Ooko v0.1 is one local SwiftUI app with three surfaces:
 1. **Parent setup** — privacy and Guided Access instructions
 2. **Kid home** — KidOS-style app grid (Camera, Photos, Draw); subtle Settings gear top-right; tap Ooko for Talk water scene; phone portrait-locked, iPad rotates with size-to-fit tiles
 3. **Private gallery** — thumbnails, full-screen viewing, trash, and deletion; portrait-locked
-4. **Draw** — PencilKit notepad; draft persists on exit; green check saves into Photos + new page; two-finger tap undoes
+4. **Draw** — PencilKit notepad; draft persists on exit; green check saves into My Drawings + new page; circle beside Back shows the latest drawing and opens My Drawings, where tapping one puts it back on the pad; two-finger tap undoes
 5. **Settings** — parent-facing build info + release notes (`GSVAbout`), from the home gear
    (Camera is the only surface that allows landscape.)
 
-There is no backend, account, sync engine, share sheet, or Photos-library
-integration.
+There is no backend, account, sync engine, or share sheet. The only Photos-library
+integration is an add-only **Save to Photos** button in the photo viewer.
 
 ## Architecture
 
@@ -34,6 +34,12 @@ PhotoStore
 ├── Application Support/OokoPhotos/*-thumb.jpg
 ├── Application Support/OokoPhotos/photos.json
 └── Application Support/OokoPhotos/trash.json
+
+DrawingStore
+├── Application Support/OokoDrawings/*.pkdrawing   (editable strokes)
+├── Application Support/OokoDrawings/*.jpg
+├── Application Support/OokoDrawings/*-thumb.jpg   (framed on the ink)
+└── Application Support/OokoDrawings/drawings.json
 ```
 
 `PhotoStore` is the only owner of file paths and metadata. Delete moves a photo
@@ -58,7 +64,8 @@ shrinking. The whole sequence finishes in about one second so the next shot is
 ready quickly. The session keeps running underneath.
 
 The lower-left thumbnail shows the latest private Ooko photo and opens the
-in-app gallery. No Photos APIs are involved.
+in-app gallery. Capture never touches Photos APIs; only the viewer’s Save to
+Photos button does (add-only).
 
 Preview and capture stay upright via `AVCaptureDevice.RotationCoordinator`.
 Hardware shutter (Camera Control and volume buttons) triggers capture through

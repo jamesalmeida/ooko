@@ -161,6 +161,11 @@ final class PhotoStore: ObservableObject {
         UIImage(contentsOfFile: thumbnailURL(for: photo).path)
     }
 
+    /// Full-size JPEG on disk — used by Save to Photos to copy the original bytes.
+    func fileURL(for photo: OokoPhoto) -> URL {
+        imageURL(for: photo)
+    }
+
     func reload() throws {
         if fileManager.fileExists(atPath: metadataURL.path) {
             let data = try Data(contentsOf: metadataURL)
@@ -222,7 +227,7 @@ final class PhotoStore: ObservableObject {
         directory.appendingPathComponent(photo.thumbnailFilename)
     }
 
-    private static func thumbnail(for image: UIImage) -> UIImage {
+    static func thumbnail(for image: UIImage) -> UIImage {
         let target = CGSize(width: 360, height: 360)
         let scale = max(
             target.width / max(image.size.width, 1),
@@ -242,7 +247,7 @@ final class PhotoStore: ObservableObject {
         }
     }
 
-    private static func applyProtection(to url: URL) throws {
+    static func applyProtection(to url: URL) throws {
         try FileManager.default.setAttributes(
             [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
             ofItemAtPath: url.path

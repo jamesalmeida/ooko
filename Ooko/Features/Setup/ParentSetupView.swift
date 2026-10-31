@@ -33,7 +33,7 @@ struct ParentSetupView: View {
                         setupRow(
                             icon: "lock.shield.fill",
                             title: "Photos stay in Ooko",
-                            detail: "Nothing is added to the phone’s camera roll or sent anywhere."
+                            detail: "Nothing goes to the phone’s camera roll unless you tap Save to Photos. Nothing is sent anywhere."
                         )
                         setupRow(
                             icon: "camera.fill",

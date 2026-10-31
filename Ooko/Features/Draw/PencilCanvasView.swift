@@ -73,6 +73,17 @@ final class PencilCanvasController: NSObject, ObservableObject {
         queueHistoryRefresh()
     }
 
+    var drawing: PKDrawing { canvasView.drawing }
+
+    /// Puts a saved page back on the pad. Not undoable — the caller saves any
+    /// ink that was there first.
+    func load(_ drawing: PKDrawing) {
+        canvasView.drawing = drawing
+        canvasView.undoManager?.removeAllActions()
+        queueHistoryRefresh()
+        flushDraft()
+    }
+
     func flushDraft() {
         guard persistsDrawDraft else { return }
         draftSaveWorkItem?.cancel()
@@ -216,7 +227,7 @@ final class PencilCanvasController: NSObject, ObservableObject {
         }
     }
 
-    func exportImageForPhotos(scale: CGFloat = 2) -> UIImage? {
+    func exportPageImage(scale: CGFloat = 2) -> UIImage? {
         exportImage(size: canvasView.bounds.size, scale: scale)
     }
 

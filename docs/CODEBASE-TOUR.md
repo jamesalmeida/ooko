@@ -43,11 +43,21 @@ The camera thumbnail opens the private `GalleryView`.
 `GalleryView` reads metadata and generated thumbnails. Delete moves photos into
 Trash (`trash.json`) for 30 days; `TrashView` is reached from the My Photos ⋯
 menu. `PhotoDetailView` loads the original on demand and soft-deletes (or
-restores / purges from Trash) through `PhotoStore`.
+restores / purges from Trash) through `PhotoStore`. Its download button is
+the one way out of the sandbox: `PhotoLibraryExport` copies the original JPEG
+into the device library with add-only access.
+
+Draw saves into `DrawingStore` (`OokoDrawings/`), not `PhotoStore`: each page
+keeps its `PKDrawing` plus a flattened JPEG and an ink-framed thumbnail. The
+circle next to Back shows the newest drawing and opens `DrawingsShelfView`
+over the pad; tapping a drawing puts its strokes back on the pad (any ink
+already there is saved first). `DrawingDraftStore.editingDrawingID` remembers
+which saved drawing is on the pad so the green check updates it in place.
 
 ## Invariants and traps
 
-1. Do not add `NSPhotoLibraryUsageDescription` or Photos framework calls.
+1. Do not add `NSPhotoLibraryUsageDescription` (read access). Photos framework
+   use is limited to add-only `PhotoLibraryExport`.
 2. Do not place storage paths in views.
 3. Do not replace XcodeGen edits with manual pbxproj-only changes.
 4. Camera is unavailable in Simulator; this is not an app failure.

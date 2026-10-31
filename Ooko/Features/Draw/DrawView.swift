@@ -3,7 +3,7 @@ import SwiftUI
 
 struct DrawView: View {
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var photoStore: PhotoStore
+    @EnvironmentObject private var drawingStore: DrawingStore
 
     @StateObject private var canvas = PencilCanvasController()
 
@@ -17,6 +17,9 @@ struct DrawView: View {
     /// Blank-page flip progress (0…1) — never saves.
     @State private var pageDrag: CGFloat = 0
     @State private var isFlippingBlank = false
+    @State private var showingDrawings = false
+    /// Saved drawing currently on the pad (re-opened from My Drawings).
+    @State private var editingDrawingID = DrawingDraftStore.editingDrawingID
 
     private enum TearPhase: Equatable {
         case idle
@@ -65,6 +68,8 @@ struct DrawView: View {
                 .onAppear {
                     OrientationLock.setLandscapeAllowed(true)
                     canvas.restoreDraftIfNeeded()
+                    // No draft left → nothing re-opened is on the pad any more.
+                    if canvas.drawing.strokes.isEmpty { setEditing(nil) }
                     DispatchQueue.main.async {
                         canvas.installToolPickerIfNeeded()
                         canvas.updateLayoutForCanvasSize(geo.size)
@@ -81,6 +86,16 @@ struct DrawView: View {
                     .ignoresSafeArea()
                     .transition(.opacity)
                     .allowsHitTesting(false)
+            }
+
+            if showingDrawings {
+                DrawingsShelfView(
+                    editingDrawingID: editingDrawingID,
+                    onPick: openSaved,
+                    onClose: closeDrawings
+                )
+                .transition(.move(edge: .bottom))
+                .zIndex(10)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -146,7 +161,7 @@ struct DrawView: View {
         .opacity(tearPhase == .idle ? 1 : 0)
         .zIndex(3)
         .accessibilityElement(children: .contain)
-        .accessibilityHint("Two-finger tap to undo. Green check saves drawings and starts a new page.")
+        .accessibilityHint("Two-finger tap to undo. Green check saves to My Drawings and starts a new page.")
     }
 
     @ViewBuilder
@@ -160,6 +175,10 @@ struct DrawView: View {
             canvas.flushDraft()
             dismiss()
         }
+        let shelf = DrawingsShelfButton(diameter: DrawChromeButton.diameter) {
+            openDrawings()
+        }
+        .disabled(!canAct)
         // Always full opacity — blank page still flips (never saves).
         let trash = DrawChromeButton(
             systemImage: "trash.fill",
@@ -186,6 +205,7 @@ struct DrawView: View {
             HStack {
                 VStack(spacing: 14) {
                     back
+                    shelf
                     Spacer(minLength: 8)
                     trash
                     save
@@ -199,6 +219,7 @@ struct DrawView: View {
             VStack {
                 HStack(spacing: 12) {
                     back
+                    shelf
                     Spacer(minLength: 8)
                     trash
                     save
@@ -237,12 +258,13 @@ struct DrawView: View {
         )
     }
 
-    /// Ink → tear away (save optional). Blank → flip only, never write to Photos.
+    /// Ink → tear away (save optional). Blank → flip only, never saves.
     private func handlePageAction(save: Bool, in size: CGSize) {
         guard canAct else { return }
         if canvas.hasContent {
             beginTearAway(save: save, in: size)
         } else {
+            setEditing(nil)
             flipBlankPage()
         }
     }
@@ -269,9 +291,12 @@ struct DrawView: View {
         guard tearPhase == .idle, canvas.hasContent else { return }
 
         let pad = padRect(in: size)
-        guard let snapshot = canvas.exportImage(size: pad.size) ?? canvas.exportImageForPhotos() else {
+        guard let snapshot = canvas.exportImage(size: pad.size) ?? canvas.exportPageImage() else {
             return
         }
+        let ink = canvas.drawing
+        let replacing = editingDrawingID
+        setEditing(nil)
 
         tearImage = snapshot
         tearOffset = .zero
@@ -304,7 +329,7 @@ struct DrawView: View {
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
             if save {
-                _ = try? photoStore.save(image: snapshot)
+                _ = try? drawingStore.save(drawing: ink, image: snapshot, replacing: replacing)
                 withAnimation(.easeOut(duration: 0.2)) {
                     showSaveFlash = true
                 }
@@ -321,6 +346,49 @@ struct DrawView: View {
             tearScale = 1
             tearOpacity = 1
         }
+    }
+}
+
+// MARK: - My Drawings
+
+extension DrawView {
+    private func openDrawings() {
+        guard canAct else { return }
+        canvas.flushDraft()
+        // The PencilKit tray floats above SwiftUI; hide it under the shelf.
+        canvas.setToolPickerVisible(false)
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.9)) {
+            showingDrawings = true
+        }
+    }
+
+    private func closeDrawings() {
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.92)) {
+            showingDrawings = false
+        }
+        canvas.setToolPickerVisible(true)
+    }
+
+    /// Puts a saved drawing back on the pad. Ink already there is saved first
+    /// (into its own saved drawing if it was re-opened) so nothing is lost.
+    private func openSaved(_ saved: OokoDrawing) {
+        defer { closeDrawings() }
+        guard saved.id != editingDrawingID else { return }
+        guard let strokes = drawingStore.pencilDrawing(for: saved) else { return }
+
+        let current = canvas.drawing
+        if !current.strokes.isEmpty, let image = canvas.exportPageImage() {
+            _ = try? drawingStore.save(drawing: current, image: image, replacing: editingDrawingID)
+        }
+
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        canvas.load(strokes)
+        setEditing(saved.id)
+    }
+
+    private func setEditing(_ id: UUID?) {
+        editingDrawingID = id
+        DrawingDraftStore.editingDrawingID = id
     }
 }
 
@@ -403,5 +471,5 @@ private struct DrawChromeButton: View {
     NavigationStack {
         DrawView()
     }
-    .environmentObject(PhotoStore())
+    .environmentObject(DrawingStore())
 }

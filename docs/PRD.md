@@ -55,15 +55,15 @@ need privacy, confidence, and almost no recurring setup.
 - Parent dashboard and profiles
 - Themes and customization
 - Social sharing or export
-- Photos-library access
+- Photos-library access (beyond the add-only Save to Photos button)
 - Android
 - App Store marketing polish
 
 ## Success criteria
 
 A parent can install Ooko, enable Guided Access, hand the phone to a child, and
-the child can independently capture and review photos. Photos never appear in
-the system camera roll, no data leaves the device, and the child cannot exit
+the child can independently capture and review photos. Photos only appear in
+the system camera roll when someone taps Save to Photos, no data leaves the device, and the child cannot exit
 without the parent’s Guided Access passcode.
 
 ## Primary flow
@@ -94,7 +94,7 @@ No account is created.
 - FileManager storage in Application Support
 - JPEG originals plus generated thumbnails
 - Lightweight Codable metadata
-- `NSCameraUsageDescription` only; no Photos usage keys
+- `NSCameraUsageDescription`; `NSPhotoLibraryAddUsageDescription` (add-only) for Save to Photos; never read access
 - Responsive on older practical iOS 17 hardware (iPhone XS/XR generation)
 - Fully functional under Guided Access
 - Zero network calls
@@ -117,7 +117,7 @@ iOS 17. Supporting them would require lowering the deployment target to iOS 16.
 | Risk | Mitigation |
 |---|---|
 | Camera permission denied | Parent-friendly explanation and graceful fallback |
-| Accidental camera-roll writes | Never link Photos APIs or request Photos permission |
+| Accidental camera-roll writes | Only the viewer’s Save to Photos button writes, add-only; capture and Draw never do |
 | Slow gallery on old hardware | Generate 360px thumbnails when saving |
 | Guided Access confusion | Put concise setup steps on first launch |
 | Scope creep | Hold drawing, AI, sharing, and dashboards for later milestones |
