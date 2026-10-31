@@ -33,6 +33,7 @@
 - [x] Soft Reef tokens + kid home toy tiles
 - [x] Soft Reef Camera chrome (coral shutter / foam controls)
 - [x] iPad: smaller home tiles (no landscape scroll); Draw short-edge tool insets + left chrome in landscape
+- [x] Letters voice toggle (picker speaker tile, `lettersVoiceEnabled`) + visual feedback badges (success / try again with pad wiggle / draw first); voice-off rounds advance on a timer; badges respect Reduce Motion and post VoiceOver announcements
 - [x] Letters lowercase: ABC/abc switch in picker; rounds, Random and Next keep the case; one-storey “a” guide (SF Rounded ss “One storey a”) shared with LetterJudge; 78 lowercase voice clips (intro/guide/blank), praise/practice clips shared
 - [x] Letters voice: 209 pre-rendered Ooko-voice clips (Gemini TTS “Leda”, checked by transcription) bundled offline; `scripts/generate-letter-voice.py` regenerates; system voice fallback
 - [x] Draw landscape: leading sidebar (Back top, Trash/Check bottom); pad uses full height

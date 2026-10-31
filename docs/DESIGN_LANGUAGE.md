@@ -88,6 +88,9 @@ is not the default fill for every button.
 - Letters lowercase: ABC / abc toy switch atop the picker; guide letters use
   SF Rounded Bold with the one-storey “a” (`LetterGuideFont`). Avoid “big”
   wording in lowercase coaching.
+- Letters feedback is always visual too: a 132pt toy badge on the pad —
+  kelp check + sun stars (success), sun ↺ + gentle wiggle (try again), aqua
+  drawing hand (draw first). The picker speaker tile can mute Ooko entirely.
 - Letters speaks with bundled Ooko-voice clips (offline); regenerate with
   `scripts/generate-letter-voice.py` whenever coach lines change.
 

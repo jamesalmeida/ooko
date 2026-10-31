@@ -3,6 +3,13 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.10.31.1 — 2026-10-31
+
+- Letters: speaker tile in the letter picker turns Ooko’s voice off (remembered)
+- Letters: big on-pad badges after each check — green check with stars, yellow
+  try-again with a little wiggle, blue drawing hand for a blank page
+- Letters: with the voice off, rounds keep going on their own after the badge
+
 ## 2026.10.30.3 — 2026-10-30
 
 - Letters: practice lowercase a–z — tap ABC / abc in the letter picker

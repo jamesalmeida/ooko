@@ -4,6 +4,9 @@ import SwiftUI
 /// Letters — draw A–Z or a–z with Soft Reef crayon tools; Ooko coaches with voice + guide.
 struct LettersView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Kid/parent toggle in the letter picker. Off = visual feedback only.
+    @AppStorage("lettersVoiceEnabled") private var voiceEnabled = true
 
     @StateObject private var canvas: PencilCanvasController = {
         let c = PencilCanvasController()
@@ -23,6 +26,9 @@ struct LettersView: View {
     @State private var speaker = LetterVoicePlayer()
     @State private var isBusy = false
     @State private var celebrate = false
+    @State private var feedback: LetterFeedback?
+    @State private var feedbackToken = 0
+    @State private var shakeCount = 0
 
     private let pageCorner: CGFloat = 28
 
@@ -74,6 +80,7 @@ struct LettersView: View {
                 selected: letter,
                 randomMode: randomMode,
                 guideVisible: $guideVisible,
+                voiceEnabled: voiceEnabled,
                 onSelect: { chosen in
                     showingLetterPicker = false
                     randomMode = false
@@ -90,6 +97,9 @@ struct LettersView: View {
                 },
                 onToggleGuide: {
                     toggleGuide(speakWhenShown: true)
+                },
+                onToggleVoice: {
+                    toggleVoice()
                 }
             )
             .presentationDetents([.large])
@@ -153,6 +163,18 @@ struct LettersView: View {
             PencilCanvasView(controller: canvas, isInteractionEnabled: !isBusy)
                 .clipShape(RoundedRectangle(cornerRadius: pageCorner, style: .continuous))
 
+            if let feedback {
+                LetterFeedbackBadge(kind: feedback)
+                    .id(feedbackToken)
+                    .transition(
+                        reduceMotion
+                            ? .opacity
+                            : .scale(scale: 0.4).combined(with: .opacity)
+                    )
+                    .allowsHitTesting(false)
+                    .zIndex(2)
+            }
+
             VStack {
                 Spacer(minLength: 0)
                 HStack {
@@ -188,6 +210,7 @@ struct LettersView: View {
             .allowsHitTesting(!isBusy)
         }
         .frame(width: pad.width, height: pad.height)
+        .modifier(PadShake(animatableData: CGFloat(shakeCount)))
         .position(x: pad.midX, y: pad.midY)
         .zIndex(3)
         .accessibilityElement(children: .contain)
@@ -356,34 +379,80 @@ struct LettersView: View {
         switch result {
         case .blank:
             flashGuide(for: 1.8)
+            showFeedback(.drawFirst)
             speak(LetterCoachLines.blank(letter), chip: LetterCoachLines.chipDrawFirst) {
                 isBusy = false
             }
 
         case .needsPractice:
             flashGuide(for: 2.0)
+            showFeedback(.tryAgain)
+            if !reduceMotion {
+                withAnimation(.linear(duration: 0.45)) { shakeCount += 1 }
+            }
             speak(LetterCoachLines.needsPractice(letter), chip: LetterCoachLines.chipTryAgain) {
                 isBusy = false
             }
 
         case .lookingGood:
             withAnimation(.easeOut(duration: 0.15)) { celebrate = true }
+            showFeedback(.success)
             speak(LetterCoachLines.lookingGood(letter), chip: LetterCoachLines.chipGreat) {
                 withAnimation(.easeOut(duration: 0.2)) { celebrate = false }
                 let next = advanceAfterSuccess()
                 letter = next
                 canvas.clearUndoably()
-                speak(LetterCoachLines.introduce(next), chip: LetterCoachLines.chipIntroduce(next)) {
+                speak(
+                    LetterCoachLines.introduce(next),
+                    chip: LetterCoachLines.chipIntroduce(next),
+                    silentDelay: 0.3
+                ) {
                     isBusy = false
                 }
             }
         }
     }
 
-    private func speak(_ line: CoachLine, chip: String, onFinished: (() -> Void)? = nil) {
+    /// Voice on: Ooko says the line. Voice off: the chip + badge carry it, and
+    /// `onFinished` runs after `silentDelay` so the round keeps its rhythm.
+    private func speak(
+        _ line: CoachLine,
+        chip: String,
+        silentDelay: Double = 1.5,
+        onFinished: (() -> Void)? = nil
+    ) {
         coachLine = line.text
         statusChip = chip
-        speaker.speak(line, onFinished: onFinished)
+        if voiceEnabled {
+            speaker.speak(line, onFinished: onFinished)
+        } else if let onFinished {
+            DispatchQueue.main.asyncAfter(deadline: .now() + silentDelay) {
+                onFinished()
+            }
+        }
+    }
+
+    private func showFeedback(_ kind: LetterFeedback) {
+        feedbackToken += 1
+        let token = feedbackToken
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.55)) {
+            feedback = kind
+        }
+        AccessibilityNotification.Announcement(kind.accessibilityLabel).post()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+            guard token == feedbackToken else { return }
+            withAnimation(.easeOut(duration: 0.25)) { feedback = nil }
+        }
+    }
+
+    private func toggleVoice() {
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        voiceEnabled.toggle()
+        if voiceEnabled {
+            speak(LetterCoachLines.introduce(letter), chip: LetterCoachLines.chipIntroduce(letter))
+        } else {
+            speaker.stop()
+        }
     }
 }
 
@@ -393,10 +462,12 @@ private struct LetterPickerSheet: View {
     let selected: Character
     let randomMode: Bool
     @Binding var guideVisible: Bool
+    let voiceEnabled: Bool
     let onSelect: (Character) -> Void
     let onRandomMode: () -> Void
     let onSelectCase: (_ lowercase: Bool) -> Void
     let onToggleGuide: () -> Void
+    let onToggleVoice: () -> Void
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 5)
     private let cellHeight: CGFloat = 64
@@ -473,6 +544,24 @@ private struct LetterPickerSheet: View {
                 }
                 .buttonStyle(SoftReefPressStyle())
                 .accessibilityLabel(guideVisible ? "Hide guide letter" : "Show guide letter")
+
+                Button {
+                    onToggleVoice()
+                } label: {
+                    Image(systemName: voiceEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundStyle(voiceEnabled ? OokoTheme.foam : OokoTheme.reefInk)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: cellHeight)
+                        .background {
+                            gridTile(
+                                fill: voiceEnabled ? OokoTheme.aqua : OokoTheme.aqua.opacity(0.45),
+                                depth: OokoTheme.aquaDeep
+                            )
+                        }
+                }
+                .buttonStyle(SoftReefPressStyle())
+                .accessibilityLabel(voiceEnabled ? "Turn off Ooko’s voice" : "Turn on Ooko’s voice")
             }
             .padding(.horizontal, 18)
 
@@ -516,6 +605,110 @@ private struct LetterPickerSheet: View {
         RoundedRectangle(cornerRadius: 18, style: .continuous)
             .fill(fill)
             .shadow(color: depth.opacity(0.9), radius: 0, y: 3)
+    }
+}
+
+// MARK: - Visual feedback
+
+enum LetterFeedback: Equatable {
+    case success
+    case tryAgain
+    case drawFirst
+
+    var accessibilityLabel: String {
+        switch self {
+        case .success: "Great job!"
+        case .tryAgain: "Try again"
+        case .drawFirst: "Draw first"
+        }
+    }
+}
+
+/// Big toy badge on the pad after a check — readable with the voice off.
+private struct LetterFeedbackBadge: View {
+    let kind: LetterFeedback
+    @State private var sparkle = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let diameter: CGFloat = 132
+
+    var body: some View {
+        ZStack {
+            if kind == .success {
+                sparkles
+            }
+
+            SoftReefToyCircle(fill: fill, depth: depth, diameter: diameter, depthOffset: 7)
+
+            Image(systemName: symbol)
+                .font(.system(size: 60, weight: .heavy))
+                .foregroundStyle(foreground)
+                .offset(y: -2)
+        }
+        .onAppear {
+            guard !reduceMotion else {
+                sparkle = true
+                return
+            }
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.5).delay(0.08)) {
+                sparkle = true
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var sparkles: some View {
+        let spots: [(CGFloat, CGFloat, CGFloat)] = [
+            (-92, -58, 30), (88, -70, 24), (100, 40, 28), (-96, 52, 22), (0, -100, 26),
+        ]
+        return ZStack {
+            ForEach(Array(spots.enumerated()), id: \.offset) { _, spot in
+                Image(systemName: "star.fill")
+                    .font(.system(size: spot.2, weight: .bold))
+                    .foregroundStyle(OokoTheme.sun)
+                    .shadow(color: OokoTheme.sunDeep.opacity(0.8), radius: 0, y: 2)
+                    .offset(x: sparkle ? spot.0 : 0, y: sparkle ? spot.1 : 0)
+                    .scaleEffect(sparkle ? 1 : 0.2)
+                    .opacity(sparkle ? 1 : 0)
+            }
+        }
+    }
+
+    private var symbol: String {
+        switch kind {
+        case .success: "checkmark"
+        case .tryAgain: "arrow.counterclockwise"
+        case .drawFirst: "hand.draw.fill"
+        }
+    }
+
+    private var fill: Color {
+        switch kind {
+        case .success: OokoTheme.kelp
+        case .tryAgain: OokoTheme.sun
+        case .drawFirst: OokoTheme.aqua
+        }
+    }
+
+    private var depth: Color {
+        switch kind {
+        case .success: OokoTheme.kelpDeep
+        case .tryAgain: OokoTheme.sunDeep
+        case .drawFirst: OokoTheme.aquaDeep
+        }
+    }
+
+    private var foreground: Color {
+        kind == .tryAgain ? OokoTheme.reefInk : .white
+    }
+}
+
+/// Gentle side-to-side "nope" wiggle for Try again.
+private struct PadShake: GeometryEffect {
+    var animatableData: CGFloat
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 9 * sin(animatableData * .pi * 4), y: 0))
     }
 }
 
