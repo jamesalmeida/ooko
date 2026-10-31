@@ -1,4 +1,5 @@
 import AVFoundation
+import UIKit
 import XCTest
 @testable import Ooko
 
@@ -13,8 +14,8 @@ final class LetterVoiceTests: XCTestCase {
         let manifest = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
         let lines = LetterCoachLines.allLines
 
-        // 26 × (8 uppercase + 3 lowercase-only) + 1 shared praise line.
-        XCTAssertEqual(lines.count, 26 * 11 + 1)
+        // 26 × (8 uppercase + 3 lowercase-only + 3 big-and-little) + 1 shared praise line.
+        XCTAssertEqual(lines.count, 26 * 14 + 1)
         for line in lines {
             XCTAssertEqual(manifest[line.clip], line.text, "Clip text drifted: \(line.clip)")
             XCTAssertNotNil(LetterVoicePlayer.url(for: line.clip), "Missing clip: \(line.clip)")
@@ -30,23 +31,66 @@ final class LetterVoiceTests: XCTestCase {
 }
 
 final class LetterRoundTests: XCTestCase {
-    func testRoundsKeepTheirCase() {
+    func testRoundsWalkTheAlphabet() {
         XCTAssertEqual(LetterRound.letter(after: "A"), "B")
-        XCTAssertEqual(LetterRound.letter(after: "a"), "b")
-        XCTAssertEqual(LetterRound.letter(after: "z"), "a")
-        XCTAssertEqual(LetterRound.letter(before: "a"), "z")
+        XCTAssertEqual(LetterRound.letter(after: "Z"), "A")
+        XCTAssertEqual(LetterRound.letter(before: "A"), "Z")
         for _ in 0..<20 {
-            let pick = LetterRound.randomLetter(excluding: "q", lowercase: true)
-            XCTAssertTrue(pick.isLowercase)
-            XCTAssertNotEqual(pick, "q")
+            XCTAssertNotEqual(LetterRound.randomLetter(excluding: "Q"), "Q")
         }
     }
 
+    func testModesDescribeWhatIsDrawn() {
+        XCTAssertEqual(LetterCaseMode.upper.text(for: "G"), "G")
+        XCTAssertEqual(LetterCaseMode.lower.text(for: "G"), "g")
+        XCTAssertEqual(LetterCaseMode.both.text(for: "G"), "Gg")
+    }
+
     @MainActor
-    func testLowercaseLinesSkipBigLetterWording() {
-        XCTAssertFalse(LetterCoachLines.practiceLines("a").contains { $0.text.contains("big") })
-        XCTAssertEqual(LetterCoachLines.introduce("a").clip, "introduce_lower_A")
-        XCTAssertEqual(LetterCoachLines.lookingGood("a").clip.hasSuffix("_A") || LetterCoachLines.lookingGood("a").clip == "great3", true)
+    func testLinesPerMode() {
+        XCTAssertEqual(LetterCoachLines.introduce("A", mode: .lower).clip, "introduce_lower_A")
+        XCTAssertEqual(LetterCoachLines.introduce("A", mode: .both).clip, "introduce_both_A")
+        XCTAssertFalse(LetterCoachLines.practiceLines("A", mode: .lower).contains { $0.text.contains("big") })
+        XCTAssertFalse(LetterCoachLines.practiceLines("A", mode: .both).contains { $0.text.contains("big") })
+        XCTAssertEqual(LetterCoachLines.practiceLines("A", mode: .upper).count, 3)
+    }
+
+    /// Lines sit in order, descenders hang below the baseline, and size doesn't
+    /// change between letters (so the lines don't jump).
+    func testGuideLayoutLinesAndStability() {
+        let size = CGSize(width: 700, height: 450)
+        for mode in LetterCaseMode.allCases {
+            let a = LetterGuideLayout(letter: "A", mode: mode, size: size)
+            let w = LetterGuideLayout(letter: "W", mode: mode, size: size)
+            XCTAssertLessThan(a.topLineY, a.midLineY)
+            XCTAssertLessThan(a.midLineY, a.baselineY)
+            XCTAssertLessThan(a.baselineY, a.descenderY)
+            XCTAssertEqual(a.baselineY, w.baselineY, accuracy: 0.001)
+            XCTAssertEqual(a.font.pointSize, w.font.pointSize, accuracy: 0.001)
+            XCTAssertGreaterThan(a.topLineY, 0)
+            XCTAssertLessThan(a.descenderY, size.height)
+            for glyph in w.glyphs {
+                XCTAssertGreaterThanOrEqual(glyph.x, 0)
+                XCTAssertLessThanOrEqual(glyph.x + glyph.width, size.width)
+            }
+        }
+        XCTAssertEqual(LetterGuideLayout(letter: "A", mode: .both, size: size).glyphs.map(\.text), ["A", "a"])
+    }
+
+    /// In big + little mode, drawing only one of the pair isn't enough.
+    func testBothModeNeedsBothLetters() {
+        let size = CGSize(width: 700, height: 450)
+        let layout = LetterGuideLayout(letter: "A", mode: .both, size: size)
+        func ink(_ indices: Set<Int>) -> UIImage {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+                layout.drawGlyphs(in: ctx.cgContext, color: .red, only: indices)
+            }
+        }
+        XCTAssertEqual(LetterJudge.evaluate(inkImage: ink([0, 1]), letter: "A", mode: .both), .lookingGood)
+        XCTAssertEqual(LetterJudge.evaluate(inkImage: ink([0]), letter: "A", mode: .both), .needsPractice)
+        XCTAssertEqual(LetterJudge.evaluate(inkImage: ink([]), letter: "A", mode: .both), .blank)
     }
 }
 
@@ -55,7 +99,7 @@ final class LetterVoicePlaybackTests: XCTestCase {
     func testClipActuallyPlays() async throws {
         let player = LetterVoicePlayer()
         var finished = false
-        player.speak(LetterCoachLines.introduce("A")) { finished = true }
+        player.speak(LetterCoachLines.introduce("A", mode: .upper)) { finished = true }
         XCTAssertTrue(player.isPlayingClip, "Clip did not start playing")
         try await Task.sleep(for: .milliseconds(600))
         XCTAssertTrue(player.isPlayingClip, "Clip stopped early")

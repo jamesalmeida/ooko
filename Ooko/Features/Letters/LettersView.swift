@@ -1,12 +1,18 @@
 import PencilKit
 import SwiftUI
 
-/// Letters — draw A–Z or a–z with Soft Reef crayon tools; Ooko coaches with voice + guide.
+/// Letters — draw A–Z, a–z, or both (Aa) with Soft Reef crayon tools; Ooko coaches
+/// with voice + guide. Checks never block drawing for long: feedback is quick and
+/// Ooko keeps talking over the next letter.
 struct LettersView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Kid/parent toggle in the letter picker. Off = visual feedback only.
     @AppStorage("lettersVoiceEnabled") private var voiceEnabled = true
+    /// Big, little, or both — picked with the ABC / abc / Aa switch.
+    @AppStorage("lettersCaseMode") private var caseModeRaw = LetterCaseMode.upper.rawValue
+    /// Subtle handwriting lines behind the guide (top, dashed middle, baseline).
+    @AppStorage("lettersGuideLines") private var guideLinesOn = true
 
     @StateObject private var canvas: PencilCanvasController = {
         let c = PencilCanvasController()
@@ -15,13 +21,14 @@ struct LettersView: View {
         return c
     }()
 
+    /// Uppercase base letter; `caseMode` decides what's drawn.
     @State private var letter: Character = "A"
     @State private var guideVisible = true
     @State private var guideEmphasis = false
     /// When on, a good check jumps to a random letter instead of A→B→C.
     @State private var randomMode = false
     @State private var showingLetterPicker = false
-    @State private var coachLine = LetterCoachLines.introduce("A").text
+    @State private var coachLine = LetterCoachLines.introduce("A", mode: .upper).text
     @State private var statusChip = LetterCoachLines.chipIntroduce("A")
     @State private var speaker = LetterVoicePlayer()
     @State private var isBusy = false
@@ -31,6 +38,13 @@ struct LettersView: View {
     @State private var shakeCount = 0
 
     private let pageCorner: CGFloat = 28
+
+    private var caseMode: LetterCaseMode {
+        LetterCaseMode(rawValue: caseModeRaw) ?? .upper
+    }
+
+    /// What's on the pad right now: "A", "a", or "Aa".
+    private var target: String { caseMode.text(for: letter) }
 
     var body: some View {
         ZStack {
@@ -53,7 +67,7 @@ struct LettersView: View {
                     DispatchQueue.main.async {
                         canvas.installToolPickerIfNeeded()
                         canvas.updateLayoutForCanvasSize(geo.size)
-                        speak(LetterCoachLines.introduce(letter), chip: LetterCoachLines.chipIntroduce(letter))
+                        introduceCurrentLetter()
                     }
                 }
                 .onDisappear {
@@ -78,8 +92,10 @@ struct LettersView: View {
         .sheet(isPresented: $showingLetterPicker) {
             LetterPickerSheet(
                 selected: letter,
+                caseMode: caseMode,
                 randomMode: randomMode,
                 guideVisible: $guideVisible,
+                guideLinesOn: guideLinesOn,
                 voiceEnabled: voiceEnabled,
                 onSelect: { chosen in
                     showingLetterPicker = false
@@ -89,11 +105,16 @@ struct LettersView: View {
                 onRandomMode: {
                     showingLetterPicker = false
                     randomMode = true
-                    goTo(LetterRound.randomLetter(excluding: letter, lowercase: letter.isLowercase), announce: true)
+                    goTo(LetterRound.randomLetter(excluding: letter), announce: true)
                 },
-                onSelectCase: { lowercase in
-                    guard lowercase != letter.isLowercase else { return }
-                    goTo(lowercase ? LetterRound.lower(letter) : LetterRound.upper(letter), announce: true)
+                onSelectCase: { mode in
+                    guard mode != caseMode else { return }
+                    caseModeRaw = mode.rawValue
+                    goTo(letter, announce: true)
+                },
+                onToggleLines: {
+                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                    withAnimation(.easeInOut(duration: 0.2)) { guideLinesOn.toggle() }
                 },
                 onToggleGuide: {
                     toggleGuide(speakWhenShown: true)
@@ -149,16 +170,14 @@ struct LettersView: View {
                 .shadow(color: .black.opacity(0.12), radius: 14, y: 8)
                 .allowsHitTesting(false)
 
-            if guideVisible {
-                Text(String(letter))
-                    .font(Font(LetterGuideFont.uiFont(size: min(pad.width, pad.height) * 0.78)))
-                    .foregroundStyle(OokoTheme.reefInk.opacity(guideEmphasis ? 0.28 : 0.12))
-                    .offset(y: -12)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-                    .animation(.easeInOut(duration: 0.25), value: guideEmphasis)
-                    .animation(.easeInOut(duration: 0.2), value: letter)
-            }
+            LetterGuideView(
+                letter: letter,
+                mode: caseMode,
+                showLetter: guideVisible,
+                showLines: guideLinesOn,
+                emphasis: guideEmphasis
+            )
+            .allowsHitTesting(false)
 
             PencilCanvasView(controller: canvas, isInteractionEnabled: !isBusy)
                 .clipShape(RoundedRectangle(cornerRadius: pageCorner, style: .continuous))
@@ -214,7 +233,7 @@ struct LettersView: View {
         .position(x: pad.midX, y: pad.midY)
         .zIndex(3)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Letter \(String(letter)) drawing pad")
+        .accessibilityLabel("Letter \(target) drawing pad")
         .accessibilityHint("Two-finger tap to undo. Pink eraser clears. Green check checks your letter.")
     }
 
@@ -268,7 +287,7 @@ struct LettersView: View {
                 .opacity(isBusy ? 0.5 : 1)
                 .accessibilityLabel(statusChip)
                 .accessibilityHint("Choose a letter")
-                .accessibilityValue(randomMode ? "Random mode on" : "Letter \(String(letter))")
+                .accessibilityValue(randomMode ? "Random mode on" : "Letter \(target)")
             }
             .padding(.horizontal, 14)
             .padding(.top, 8)
@@ -329,7 +348,7 @@ struct LettersView: View {
         }
         if guideVisible {
             if speakWhenShown {
-                speak(LetterCoachLines.showGuide(letter), chip: LetterCoachLines.chipTrace(letter))
+                speak(LetterCoachLines.showGuide(letter, mode: caseMode), chip: LetterCoachLines.chipTrace(target))
             }
             guideEmphasis = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
@@ -354,75 +373,83 @@ struct LettersView: View {
         canvas.clearUndoably()
         guideEmphasis = false
         if announce {
-            speak(LetterCoachLines.introduce(next), chip: LetterCoachLines.chipIntroduce(next))
+            introduceCurrentLetter()
         } else {
-            statusChip = LetterCoachLines.chipIntroduce(next)
+            statusChip = LetterCoachLines.chipIntroduce(target)
         }
+    }
+
+    private func introduceCurrentLetter() {
+        speak(LetterCoachLines.introduce(letter, mode: caseMode), chip: LetterCoachLines.chipIntroduce(target))
     }
 
     private func advanceAfterSuccess() -> Character {
         if randomMode {
-            return LetterRound.randomLetter(excluding: letter, lowercase: letter.isLowercase)
+            return LetterRound.randomLetter(excluding: letter)
         }
         return LetterRound.letter(after: letter)
     }
 
+    /// Feedback is instant and never holds the pad: try-again / draw-first let
+    /// kids keep drawing right away; a good letter moves on in under a second
+    /// while Ooko's praise (then the next intro) plays over the new letter.
     private func checkLetter(in size: CGSize) {
         guard !isBusy else { return }
-        isBusy = true
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
 
         let pad = padRect(in: size)
         let ink = canvas.exportImage(scale: 2) ?? canvas.exportImage(size: pad.size, scale: 2)
-        let result = LetterJudge.evaluate(inkImage: ink, letter: letter)
+        let result = LetterJudge.evaluate(inkImage: ink, letter: letter, mode: caseMode)
 
         switch result {
         case .blank:
-            flashGuide(for: 1.8)
-            showFeedback(.drawFirst)
-            speak(LetterCoachLines.blank(letter), chip: LetterCoachLines.chipDrawFirst) {
-                isBusy = false
-            }
+            flashGuide(for: 1.2)
+            showFeedback(.drawFirst, hold: 0.9)
+            speak(LetterCoachLines.blank(letter, mode: caseMode), chip: LetterCoachLines.chipDrawFirst)
 
         case .needsPractice:
-            flashGuide(for: 2.0)
-            showFeedback(.tryAgain)
+            flashGuide(for: 1.4)
+            showFeedback(.tryAgain, hold: 0.9)
             if !reduceMotion {
-                withAnimation(.linear(duration: 0.45)) { shakeCount += 1 }
+                withAnimation(.linear(duration: 0.4)) { shakeCount += 1 }
             }
-            speak(LetterCoachLines.needsPractice(letter), chip: LetterCoachLines.chipTryAgain) {
-                isBusy = false
-            }
+            speak(LetterCoachLines.needsPractice(letter, mode: caseMode), chip: LetterCoachLines.chipTryAgain)
 
         case .lookingGood:
-            withAnimation(.easeOut(duration: 0.15)) { celebrate = true }
-            showFeedback(.success)
+            isBusy = true
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            withAnimation(.easeOut(duration: 0.12)) { celebrate = true }
+            showFeedback(.success, hold: 0.6)
+            let next = advanceAfterSuccess()
+            let mode = caseMode
+            // Praise, then the next letter's name — audio only; the pad moves on now.
             speak(LetterCoachLines.lookingGood(letter), chip: LetterCoachLines.chipGreat) {
-                withAnimation(.easeOut(duration: 0.2)) { celebrate = false }
-                let next = advanceAfterSuccess()
+                guard letter == next, caseMode == mode else { return }
+                speak(LetterCoachLines.introduce(next, mode: mode), chip: nil)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                withAnimation(.easeOut(duration: 0.15)) { celebrate = false }
                 letter = next
                 canvas.clearUndoably()
-                speak(
-                    LetterCoachLines.introduce(next),
-                    chip: LetterCoachLines.chipIntroduce(next),
-                    silentDelay: 0.3
-                ) {
-                    isBusy = false
-                }
+                guideEmphasis = false
+                statusChip = LetterCoachLines.chipIntroduce(target)
+                isBusy = false
             }
         }
     }
 
-    /// Voice on: Ooko says the line. Voice off: the chip + badge carry it, and
-    /// `onFinished` runs after `silentDelay` so the round keeps its rhythm.
+    /// Voice on: Ooko says the line (interrupting any earlier line). Voice off:
+    /// the chip + badge carry it, and `onFinished` runs after `silentDelay`.
     private func speak(
         _ line: CoachLine,
-        chip: String,
-        silentDelay: Double = 1.5,
+        chip: String?,
+        silentDelay: Double = 1.0,
         onFinished: (() -> Void)? = nil
     ) {
         coachLine = line.text
-        statusChip = chip
+        if let chip {
+            statusChip = chip
+        }
         if voiceEnabled {
             speaker.speak(line, onFinished: onFinished)
         } else if let onFinished {
@@ -432,16 +459,16 @@ struct LettersView: View {
         }
     }
 
-    private func showFeedback(_ kind: LetterFeedback) {
+    private func showFeedback(_ kind: LetterFeedback, hold: Double) {
         feedbackToken += 1
         let token = feedbackToken
-        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.55)) {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.55)) {
             feedback = kind
         }
         AccessibilityNotification.Announcement(kind.accessibilityLabel).post()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + hold) {
             guard token == feedbackToken else { return }
-            withAnimation(.easeOut(duration: 0.25)) { feedback = nil }
+            withAnimation(.easeOut(duration: 0.2)) { feedback = nil }
         }
     }
 
@@ -449,7 +476,7 @@ struct LettersView: View {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         voiceEnabled.toggle()
         if voiceEnabled {
-            speak(LetterCoachLines.introduce(letter), chip: LetterCoachLines.chipIntroduce(letter))
+            introduceCurrentLetter()
         } else {
             speaker.stop()
         }
@@ -459,13 +486,17 @@ struct LettersView: View {
 // MARK: - Letter picker sheet
 
 private struct LetterPickerSheet: View {
+    /// Uppercase base letter.
     let selected: Character
+    let caseMode: LetterCaseMode
     let randomMode: Bool
     @Binding var guideVisible: Bool
+    let guideLinesOn: Bool
     let voiceEnabled: Bool
     let onSelect: (Character) -> Void
     let onRandomMode: () -> Void
-    let onSelectCase: (_ lowercase: Bool) -> Void
+    let onSelectCase: (LetterCaseMode) -> Void
+    let onToggleLines: () -> Void
     let onToggleGuide: () -> Void
     let onToggleVoice: () -> Void
 
@@ -484,13 +515,13 @@ private struct LetterPickerSheet: View {
 
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(LetterRound.alphabet, id: \.self) { base in
-                    let item = LetterRound.matchingCase(base, of: selected)
-                    let isSelected = item == selected && !randomMode
+                    let item = caseMode.text(for: base)
+                    let isSelected = base == selected && !randomMode
                     Button {
                         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                        onSelect(item)
+                        onSelect(base)
                     } label: {
-                        Text(String(item))
+                        Text(item)
                             .font(Font(LetterGuideFont.uiFont(size: 30)))
                             .foregroundStyle(isSelected ? OokoTheme.foam : OokoTheme.reefInk)
                             .frame(maxWidth: .infinity)
@@ -503,7 +534,7 @@ private struct LetterPickerSheet: View {
                             }
                     }
                     .buttonStyle(SoftReefPressStyle())
-                    .accessibilityLabel("Letter \(String(item))")
+                    .accessibilityLabel("Letter \(item)")
                     .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
                 }
 
@@ -546,6 +577,24 @@ private struct LetterPickerSheet: View {
                 .accessibilityLabel(guideVisible ? "Hide guide letter" : "Show guide letter")
 
                 Button {
+                    onToggleLines()
+                } label: {
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundStyle(guideLinesOn ? OokoTheme.foam : OokoTheme.reefInk)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: cellHeight)
+                        .background {
+                            gridTile(
+                                fill: guideLinesOn ? OokoTheme.kelp : OokoTheme.kelp.opacity(0.45),
+                                depth: OokoTheme.kelpDeep
+                            )
+                        }
+                }
+                .buttonStyle(SoftReefPressStyle())
+                .accessibilityLabel(guideLinesOn ? "Hide writing lines" : "Show writing lines")
+
+                Button {
                     onToggleVoice()
                 } label: {
                     Image(systemName: voiceEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
@@ -570,21 +619,22 @@ private struct LetterPickerSheet: View {
         .background(OokoTheme.pool.ignoresSafeArea())
     }
 
-    /// Big ABC / abc toy switch — picks which letters the grid, Random, and Next use.
+    /// Big ABC / abc / Aa toy switch — picks what the grid, Random, and Next use.
     private var caseSwitch: some View {
         HStack(spacing: 12) {
-            caseButton(title: "ABC", lowercase: false, accessibility: "Big letters")
-            caseButton(title: "abc", lowercase: true, accessibility: "Little letters")
+            ForEach(LetterCaseMode.allCases) { mode in
+                caseButton(mode)
+            }
         }
     }
 
-    private func caseButton(title: String, lowercase: Bool, accessibility: String) -> some View {
-        let isOn = selected.isLowercase == lowercase
+    private func caseButton(_ mode: LetterCaseMode) -> some View {
+        let isOn = caseMode == mode
         return Button {
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-            onSelectCase(lowercase)
+            onSelectCase(mode)
         } label: {
-            Text(title)
+            Text(mode.switchTitle)
                 .font(Font(LetterGuideFont.uiFont(size: 26)))
                 .foregroundStyle(isOn ? OokoTheme.foam : OokoTheme.reefInk)
                 .frame(maxWidth: .infinity)
@@ -597,7 +647,7 @@ private struct LetterPickerSheet: View {
                 }
         }
         .buttonStyle(SoftReefPressStyle())
-        .accessibilityLabel(accessibility)
+        .accessibilityLabel(mode.accessibilityLabel)
         .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
     }
 
@@ -605,6 +655,73 @@ private struct LetterPickerSheet: View {
         RoundedRectangle(cornerRadius: 18, style: .continuous)
             .fill(fill)
             .shadow(color: depth.opacity(0.9), radius: 0, y: 3)
+    }
+}
+
+// MARK: - Guide
+
+/// Guide letter(s) plus optional handwriting lines, laid out by
+/// `LetterGuideLayout` so they match what `LetterJudge` checks against.
+private struct LetterGuideView: View {
+    let letter: Character
+    let mode: LetterCaseMode
+    let showLetter: Bool
+    let showLines: Bool
+    let emphasis: Bool
+
+    var body: some View {
+        ZStack {
+            if showLines {
+                Canvas { context, size in
+                    drawLines(in: &context, size: size)
+                }
+                .transition(.opacity)
+            }
+
+            if showLetter {
+                Canvas { context, size in
+                    let layout = LetterGuideLayout(letter: letter, mode: mode, size: size)
+                    context.withCGContext { cg in
+                        layout.drawGlyphs(in: cg, color: UIColor(OokoTheme.reefInk))
+                    }
+                }
+                .opacity(emphasis ? 0.28 : 0.12)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.25), value: emphasis)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: showLines)
+        .animation(.easeInOut(duration: 0.2), value: showLetter)
+    }
+
+    /// Very light: solid top line, dashed middle (x-height), slightly firmer baseline.
+    private func drawLines(in context: inout GraphicsContext, size: CGSize) {
+        let layout = LetterGuideLayout(letter: letter, mode: mode, size: size)
+        let inset: CGFloat = 22
+        let ink = OokoTheme.reefInk
+
+        func line(at y: CGFloat) -> Path {
+            Path { path in
+                path.move(to: CGPoint(x: inset, y: y))
+                path.addLine(to: CGPoint(x: size.width - inset, y: y))
+            }
+        }
+
+        context.stroke(
+            line(at: layout.topLineY),
+            with: .color(ink.opacity(0.09)),
+            style: StrokeStyle(lineWidth: 1.5, lineCap: .round)
+        )
+        context.stroke(
+            line(at: layout.midLineY),
+            with: .color(ink.opacity(0.09)),
+            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [8, 8])
+        )
+        context.stroke(
+            line(at: layout.baselineY),
+            with: .color(ink.opacity(0.16)),
+            style: StrokeStyle(lineWidth: 2, lineCap: .round)
+        )
     }
 }
 

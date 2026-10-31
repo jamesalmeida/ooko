@@ -1,7 +1,19 @@
 import CoreGraphics
 import UIKit
 
-/// Rough offline check: kid ink should land mostly on a thick letter stroke guide.
+/// Offline letter check. Compares the *shape* of the kid's ink with the guide
+/// letter, not just overlap, so scribbles and filled blobs don't pass.
+///
+/// Per letter (each half of "Aa" separately):
+/// 1. Find the ink's bounding box (trimming stray specks) and the glyph's box.
+/// 2. Map both onto the same small grid, so a well-formed letter that's a bit
+///    small or off-centre still lines up (also covers "draw from memory").
+/// 3. Score it:
+///    - precision: ink sits near the letter's strokes;
+///    - recall: most of the letter's strokes have ink near them;
+///    - fill: the empty space in and around the letter (O's hole, A's gaps)
+///      stays mostly empty — this is what catches scribbles;
+///    - proportions and size: a round blob can't pass for a tall "I".
 enum LetterJudge {
     enum Result: Equatable {
         case blank
@@ -9,63 +21,222 @@ enum LetterJudge {
         case lookingGood
     }
 
-    static func evaluate(inkImage: UIImage?, letter: Character) -> Result {
-        guard let inkImage else { return .blank }
-        let size = inkImage.size
-        let scale = inkImage.scale
-        let width = max(1, Int(size.width * scale))
-        let height = max(1, Int(size.height * scale))
-        guard width > 8, height > 8 else { return .blank }
+    struct Score: Equatable {
+        var precision: Double
+        var recall: Double
+        /// Share of the letter's empty space covered by ink.
+        var fill: Double
+        /// Ink aspect ÷ glyph aspect (1 = same proportions).
+        var aspect: Double
+        /// Ink height ÷ glyph height.
+        var size: Double
 
-        guard let inkAlpha = alphaMap(from: inkImage, width: width, height: height) else {
-            return .blank
+        var passes: Bool {
+            precision >= Thresholds.precision
+                && recall >= Thresholds.recall
+                && fill <= Thresholds.fill
+                && aspect >= Thresholds.aspectRange.lowerBound
+                && aspect <= Thresholds.aspectRange.upperBound
+                && size >= Thresholds.minSize
+                // Scribbles land partly on the letter *and* spill into its gaps;
+                // real attempts are either clean on the strokes or leave gaps open.
+                && (precision >= Thresholds.cleanPrecision || fill <= Thresholds.cleanFill)
         }
-
-        let inkCoverage = coverage(of: inkAlpha)
-        if inkCoverage < 0.004 { return .blank }
-
-        guard let guideAlpha = guideAlphaMap(letter: letter, width: width, height: height) else {
-            return .lookingGood
-        }
-
-        let overlap = overlapRatio(ink: inkAlpha, guide: guideAlpha)
-        if overlap >= 0.28 { return .lookingGood }
-        return .needsPractice
     }
 
-    private static func guideAlphaMap(letter: Character, width: Int, height: Int) -> [UInt8]? {
-        let size = CGSize(width: width, height: height)
+    /// Tuned on synthetic drawings in `LetterJudgeTests` (thinner and handwriting
+    /// fonts must pass; blobs, scribbles, slashes and specks must fail).
+    enum Thresholds {
+        static let precision = 0.70
+        static let recall = 0.70
+        static let fill = 0.25
+        static let aspectRange = 0.45...1.6
+        static let minSize = 0.4
+        static let cleanPrecision = 0.88
+        static let cleanFill = 0.15
+    }
+
+    /// Grid cells per side for shape comparison.
+    private static let grid = 40
+
+    static func evaluate(inkImage: UIImage?, letter: Character, mode: LetterCaseMode) -> Result {
+        guard let scores = scores(inkImage: inkImage, letter: letter, mode: mode) else { return .blank }
+        return scores.allSatisfy { $0?.passes ?? false } ? .lookingGood : .needsPractice
+    }
+
+    /// One score per glyph (nil = nothing drawn there). Nil overall = blank page.
+    static func scores(inkImage: UIImage?, letter: Character, mode: LetterCaseMode) -> [Score?]? {
+        guard let inkImage else { return nil }
+        let width = max(1, Int(inkImage.size.width * inkImage.scale))
+        let height = max(1, Int(inkImage.size.height * inkImage.scale))
+        guard width > 8, height > 8,
+              let inkAlpha = alphaMap(from: inkImage, width: width, height: height)
+        else { return nil }
+
+        let inkCount = inkAlpha.reduce(0) { $0 + ($1 > 24 ? 1 : 0) }
+        if Double(inkCount) / Double(inkAlpha.count) < 0.004 { return nil }
+
+        // Same layout the pad shows, at bitmap resolution.
+        let layout = LetterGuideLayout(letter: letter, mode: mode, size: CGSize(width: width, height: height))
+        guard let guideAlpha = guideAlphaMap(layout: layout, width: width, height: height) else { return nil }
+
+        let ink = Bitmap(alpha: inkAlpha, width: width, height: height)
+        let guide = Bitmap(alpha: guideAlpha, width: width, height: height)
+        return columnRanges(for: layout, width: width).map { columns in
+            score(ink: ink, guide: guide, columns: columns)
+        }
+    }
+
+    // MARK: - Scoring
+
+    private struct Bitmap {
+        let alpha: [UInt8]
+        let width: Int
+        let height: Int
+
+        func isOn(_ x: Int, _ y: Int) -> Bool { alpha[y * width + x] > 24 }
+    }
+
+    private struct Box {
+        var minX: Int, maxX: Int, minY: Int, maxY: Int
+        var w: Int { maxX - minX + 1 }
+        var h: Int { maxY - minY + 1 }
+    }
+
+    private static func score(ink: Bitmap, guide: Bitmap, columns: Range<Int>) -> Score? {
+        guard let glyphBox = box(of: guide, columns: columns, trim: 0),
+              let inkBox = box(of: ink, columns: columns, trim: 0.01)
+        else { return nil }
+
+        // Ignore a few specks in this half.
+        let inkPixels = countOn(ink, in: inkBox)
+        if inkPixels < max(30, glyphBox.w * glyphBox.h / 400) { return nil }
+
+        let guideCells = rasterize(guide, box: glyphBox, minShare: 0.3)
+        let inkCells = rasterize(ink, box: inkBox, minShare: 0.0)
+
+        let near = dilate(guideCells, radius: 2)
+        let reach = dilate(inkCells, radius: 3)
+        let empty = dilate(guideCells, radius: 3).map { !$0 }
+
+        let inkOn = inkCells.filter { $0 }.count
+        let guideOn = guideCells.filter { $0 }.count
+        let emptyOn = empty.filter { $0 }.count
+        guard inkOn > 0, guideOn > 0 else { return nil }
+
+        let precision = Double(zip(inkCells, near).filter { $0 && $1 }.count) / Double(inkOn)
+        let recall = Double(zip(guideCells, reach).filter { $0 && $1 }.count) / Double(guideOn)
+        // Letters like "I" barely have empty space; don't judge fill there.
+        let fill = emptyOn < grid * grid / 20
+            ? 0
+            : Double(zip(inkCells, empty).filter { $0 && $1 }.count) / Double(emptyOn)
+
+        let inkAspect = Double(inkBox.w) / Double(inkBox.h)
+        let glyphAspect = Double(glyphBox.w) / Double(glyphBox.h)
+
+        return Score(
+            precision: precision,
+            recall: recall,
+            fill: fill,
+            aspect: inkAspect / glyphAspect,
+            size: Double(inkBox.h) / Double(glyphBox.h)
+        )
+    }
+
+    /// Bounding box of "on" pixels in `columns`, trimming `trim` of pixels from
+    /// each end on both axes (so a stray speck doesn't stretch the box).
+    private static func box(of bitmap: Bitmap, columns: Range<Int>, trim: Double) -> Box? {
+        var xs = [Int](repeating: 0, count: bitmap.width)
+        var ys = [Int](repeating: 0, count: bitmap.height)
+        var total = 0
+        for y in 0..<bitmap.height {
+            for x in columns where bitmap.isOn(x, y) {
+                xs[x] += 1
+                ys[y] += 1
+                total += 1
+            }
+        }
+        guard total > 0 else { return nil }
+        let cut = Int(Double(total) * trim)
+        func range(_ hist: [Int]) -> (Int, Int) {
+            var low = 0, acc = 0
+            while low < hist.count - 1, acc + hist[low] <= cut { acc += hist[low]; low += 1 }
+            var high = hist.count - 1
+            acc = 0
+            while high > low, acc + hist[high] <= cut { acc += hist[high]; high -= 1 }
+            return (low, high)
+        }
+        let (minX, maxX) = range(xs)
+        let (minY, maxY) = range(ys)
+        return Box(minX: minX, maxX: maxX, minY: minY, maxY: maxY)
+    }
+
+    private static func countOn(_ bitmap: Bitmap, in box: Box) -> Int {
+        var count = 0
+        for y in box.minY...box.maxY {
+            for x in box.minX...box.maxX where bitmap.isOn(x, y) {
+                count += 1
+            }
+        }
+        return count
+    }
+
+    /// Map `box` onto a grid×grid board; a cell is on when more than `minShare`
+    /// of its pixels are on (0 = any pixel).
+    private static func rasterize(_ bitmap: Bitmap, box: Box, minShare: Double) -> [Bool] {
+        var counts = [Int](repeating: 0, count: grid * grid)
+        var areas = [Int](repeating: 0, count: grid * grid)
+        for y in box.minY...box.maxY {
+            let cy = min(grid - 1, (y - box.minY) * grid / box.h)
+            for x in box.minX...box.maxX {
+                let cx = min(grid - 1, (x - box.minX) * grid / box.w)
+                let i = cy * grid + cx
+                areas[i] += 1
+                if bitmap.isOn(x, y) { counts[i] += 1 }
+            }
+        }
+        return zip(counts, areas).map { count, area in
+            area > 0 && Double(count) > Double(area) * minShare
+        }
+    }
+
+    private static func dilate(_ cells: [Bool], radius: Int) -> [Bool] {
+        var out = cells
+        for y in 0..<grid {
+            for x in 0..<grid where cells[y * grid + x] {
+                for dy in -radius...radius {
+                    for dx in -radius...radius where dx * dx + dy * dy <= radius * radius {
+                        let nx = x + dx, ny = y + dy
+                        if nx >= 0, nx < grid, ny >= 0, ny < grid {
+                            out[ny * grid + nx] = true
+                        }
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    // MARK: - Bitmaps
+
+    /// Split the bitmap halfway between neighbouring glyphs.
+    private static func columnRanges(for layout: LetterGuideLayout, width: Int) -> [Range<Int>] {
+        guard layout.glyphs.count > 1 else { return [0..<width] }
+        var cuts = [0]
+        for (left, right) in zip(layout.glyphs, layout.glyphs.dropFirst()) {
+            let mid = (left.x + left.width + right.x) / 2
+            cuts.append(min(width, max(0, Int(mid))))
+        }
+        cuts.append(width)
+        return zip(cuts, cuts.dropFirst()).map { $0..<$1 }
+    }
+
+    private static func guideAlphaMap(layout: LetterGuideLayout, width: Int, height: Int) -> [UInt8]? {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = false
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
-            UIColor.clear.setFill()
-            ctx.fill(CGRect(origin: .zero, size: size))
-
-            // Keep in sync with LettersView guide size (~0.78 of pad).
-            let fontSize = min(size.width, size.height) * 0.78
-            let font = LetterGuideFont.uiFont(size: fontSize)
-            let text = String(letter) as NSString
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: font,
-                .foregroundColor: UIColor.black,
-            ]
-            let textSize = text.size(withAttributes: attrs)
-            // Slight upward bias to match on-screen guide above pad actions.
-            let origin = CGPoint(
-                x: (size.width - textSize.width) / 2,
-                y: (size.height - textSize.height) / 2 - 12
-            )
-            let offsets: [CGPoint] = [
-                .zero,
-                CGPoint(x: 4, y: 0), CGPoint(x: -4, y: 0),
-                CGPoint(x: 0, y: 4), CGPoint(x: 0, y: -4),
-                CGPoint(x: 3, y: 3), CGPoint(x: -3, y: -3),
-                CGPoint(x: 3, y: -3), CGPoint(x: -3, y: 3),
-            ]
-            for o in offsets {
-                text.draw(at: CGPoint(x: origin.x + o.x, y: origin.y + o.y), withAttributes: attrs)
-            }
+        let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { ctx in
+            layout.drawGlyphs(in: ctx.cgContext, color: .black)
         }
         return alphaMap(from: image, width: width, height: height)
     }
@@ -93,30 +264,5 @@ enum LetterJudge {
             alpha[i] = data[i * 4 + 3]
         }
         return alpha
-    }
-
-    private static func coverage(of alpha: [UInt8]) -> Double {
-        guard !alpha.isEmpty else { return 0 }
-        var ink = 0
-        for a in alpha where a > 24 {
-            ink += 1
-        }
-        return Double(ink) / Double(alpha.count)
-    }
-
-    private static func overlapRatio(ink: [UInt8], guide: [UInt8]) -> Double {
-        guard ink.count == guide.count else { return 0 }
-        var inkPixels = 0
-        var hit = 0
-        for i in 0..<ink.count {
-            if ink[i] > 24 {
-                inkPixels += 1
-                if guide[i] > 24 {
-                    hit += 1
-                }
-            }
-        }
-        guard inkPixels > 0 else { return 0 }
-        return Double(hit) / Double(inkPixels)
     }
 }

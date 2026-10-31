@@ -1,8 +1,7 @@
 import Foundation
-import UIKit
 
-/// A–Z practice rounds for Letters, in uppercase or lowercase. The round keeps
-/// whichever case the current letter is in.
+/// A–Z practice rounds for Letters. Rounds always track the uppercase base
+/// letter; `LetterCaseMode` decides what the kid actually draws.
 enum LetterRound {
     static let alphabet: [Character] = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
@@ -11,47 +10,63 @@ enum LetterRound {
     }
 
     static func letter(after letter: Character) -> Character {
-        let i = index(of: letter)
-        return matchingCase(alphabet[(i + 1) % alphabet.count], of: letter)
+        alphabet[(index(of: letter) + 1) % alphabet.count]
     }
 
     static func letter(before letter: Character) -> Character {
-        let i = index(of: letter)
-        return matchingCase(alphabet[(i - 1 + alphabet.count) % alphabet.count], of: letter)
+        alphabet[(index(of: letter) - 1 + alphabet.count) % alphabet.count]
     }
 
-    static func randomLetter(excluding current: Character? = nil, lowercase: Bool = false) -> Character {
+    static func randomLetter(excluding current: Character? = nil) -> Character {
         var pick = alphabet.randomElement() ?? "A"
         if let current, alphabet.count > 1 {
             while pick == upper(current) {
                 pick = alphabet.randomElement() ?? "A"
             }
         }
-        return lowercase ? lower(pick) : pick
+        return pick
     }
 
     static func upper(_ letter: Character) -> Character { Character(letter.uppercased()) }
     static func lower(_ letter: Character) -> Character { Character(letter.lowercased()) }
-
-    static func matchingCase(_ letter: Character, of reference: Character) -> Character {
-        reference.isLowercase ? lower(letter) : upper(letter)
-    }
 }
 
-/// Guide-letter font shared by the pad, the picker, and `LetterJudge`:
-/// SF Rounded Bold with the one-storey "a" kids learn to write.
-enum LetterGuideFont {
-    static func uiFont(size: CGFloat) -> UIFont {
-        let base = UIFont.systemFont(ofSize: size, weight: .bold)
-        let rounded = base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor
-        // Stylistic alternatives (type 35) selector 14 = "One storey a".
-        let descriptor = rounded.addingAttributes([
-            .featureSettings: [[
-                UIFontDescriptor.FeatureKey.type: 35,
-                UIFontDescriptor.FeatureKey.selector: 14,
-            ]],
-        ])
-        return UIFont(descriptor: descriptor, size: size)
+/// Big letters, little letters, or both side by side ("Aa").
+enum LetterCaseMode: String, CaseIterable, Identifiable {
+    case upper
+    case lower
+    case both
+
+    var id: String { rawValue }
+
+    /// What the kid draws for a base letter, one entry per glyph on the pad.
+    func glyphs(for letter: Character) -> [String] {
+        let base = LetterRound.upper(letter)
+        switch self {
+        case .upper: return [String(base)]
+        case .lower: return [String(LetterRound.lower(base))]
+        case .both: return [String(base), String(LetterRound.lower(base))]
+        }
+    }
+
+    func text(for letter: Character) -> String {
+        glyphs(for: letter).joined()
+    }
+
+    var switchTitle: String {
+        switch self {
+        case .upper: "ABC"
+        case .lower: "abc"
+        case .both: "Aa"
+        }
+    }
+
+    var accessibilityLabel: String {
+        switch self {
+        case .upper: "Big letters"
+        case .lower: "Little letters"
+        case .both: "Big and little letters"
+        }
     }
 }
 
@@ -63,56 +78,77 @@ struct CoachLine: Equatable {
 }
 
 enum LetterCoachLines {
-    // Lowercase rounds get their own intro/guide/blank lines. Practice and praise
-    // lines say the letter name the same either way, so they reuse uppercase clips.
+    // Each mode has its own intro/guide/blank lines. Practice and praise lines
+    // say the letter name the same either way, so they reuse uppercase clips.
 
-    static func introduce(_ letter: Character) -> CoachLine {
+    static func introduce(_ letter: Character, mode: LetterCaseMode) -> CoachLine {
         let l = LetterRound.upper(letter)
-        if letter.isLowercase {
-            return CoachLine(text: "Let’s draw lowercase \(letter)!", clip: "introduce_lower_\(l)")
+        let lo = LetterRound.lower(l)
+        switch mode {
+        case .upper:
+            return CoachLine(text: "Let’s draw the letter \(l)!", clip: "introduce_\(l)")
+        case .lower:
+            return CoachLine(text: "Let’s draw lowercase \(lo)!", clip: "introduce_lower_\(l)")
+        case .both:
+            return CoachLine(text: "Let’s draw big \(l) and little \(lo)!", clip: "introduce_both_\(l)")
         }
-        return CoachLine(text: "Let’s draw the letter \(l)!", clip: "introduce_\(l)")
     }
 
-    static func showGuide(_ letter: Character) -> CoachLine {
+    static func showGuide(_ letter: Character, mode: LetterCaseMode) -> CoachLine {
         let l = LetterRound.upper(letter)
-        if letter.isLowercase {
-            return CoachLine(text: "Here’s lowercase \(letter). Trace it with your crayon.", clip: "guide_lower_\(l)")
-        }
-        return CoachLine(text: "Here’s \(l). Trace it with your crayon.", clip: "guide_\(l)")
-    }
-
-    static func blank(_ letter: Character) -> CoachLine {
-        let l = LetterRound.upper(letter)
-        if letter.isLowercase {
+        let lo = LetterRound.lower(l)
+        switch mode {
+        case .upper:
+            return CoachLine(text: "Here’s \(l). Trace it with your crayon.", clip: "guide_\(l)")
+        case .lower:
+            return CoachLine(text: "Here’s lowercase \(lo). Trace it with your crayon.", clip: "guide_lower_\(l)")
+        case .both:
             return CoachLine(
-                text: "Draw lowercase \(letter) on the page, then tap the check.",
-                clip: "blank_lower_\(l)"
+                text: "Here’s big \(l) and little \(lo). Trace them with your crayon.",
+                clip: "guide_both_\(l)"
             )
         }
-        return CoachLine(
-            text: "Draw \(article(for: l)) \(l) on the page, then tap the check.",
-            clip: "blank_\(l)"
-        )
     }
 
-    static func needsPractice(_ letter: Character) -> CoachLine {
-        practiceLines(letter).randomElement()!
+    static func blank(_ letter: Character, mode: LetterCaseMode) -> CoachLine {
+        let l = LetterRound.upper(letter)
+        let lo = LetterRound.lower(l)
+        switch mode {
+        case .upper:
+            return CoachLine(
+                text: "Draw \(article(for: l)) \(l) on the page, then tap the check.",
+                clip: "blank_\(l)"
+            )
+        case .lower:
+            return CoachLine(
+                text: "Draw lowercase \(lo) on the page, then tap the check.",
+                clip: "blank_lower_\(l)"
+            )
+        case .both:
+            return CoachLine(
+                text: "Draw big \(l) and little \(lo), then tap the check.",
+                clip: "blank_both_\(l)"
+            )
+        }
+    }
+
+    static func needsPractice(_ letter: Character, mode: LetterCaseMode) -> CoachLine {
+        practiceLines(letter, mode: mode).randomElement()!
     }
 
     static func lookingGood(_ letter: Character) -> CoachLine {
         greatLines(letter).randomElement()!
     }
 
-    static func practiceLines(_ letter: Character) -> [CoachLine] {
+    static func practiceLines(_ letter: Character, mode: LetterCaseMode) -> [CoachLine] {
         let l = LetterRound.upper(letter)
         let lines = [
             CoachLine(text: "Nice try! Look at the \(l) and draw it again.", clip: "practice1_\(l)"),
             CoachLine(text: "Almost! Trace the big \(l) with your crayon.", clip: "practice2_\(l)"),
             CoachLine(text: "Keep going — make your \(l) match the guide.", clip: "practice3_\(l)"),
         ]
-        // "the big A" would muddle big vs little letters during a lowercase round.
-        return letter.isLowercase ? lines.filter { !$0.clip.hasPrefix("practice2_") } : lines
+        // "the big A" would muddle big vs little letters outside uppercase rounds.
+        return mode == .upper ? lines : lines.filter { !$0.clip.hasPrefix("practice2_") }
     }
 
     static func greatLines(_ letter: Character) -> [CoachLine] {
@@ -128,13 +164,13 @@ enum LetterCoachLines {
     static var allLines: [CoachLine] {
         var lines: [CoachLine] = []
         for letter in LetterRound.alphabet {
-            for form in [letter, LetterRound.lower(letter)] {
-                lines.append(introduce(form))
-                lines.append(showGuide(form))
-                lines.append(blank(form))
-                lines += practiceLines(form)
-                lines += greatLines(form)
+            for mode in LetterCaseMode.allCases {
+                lines.append(introduce(letter, mode: mode))
+                lines.append(showGuide(letter, mode: mode))
+                lines.append(blank(letter, mode: mode))
+                lines += practiceLines(letter, mode: mode)
             }
+            lines += greatLines(letter)
         }
         var seen = Set<String>()
         return lines.filter { seen.insert($0.clip).inserted }
@@ -146,8 +182,8 @@ enum LetterCoachLines {
     }
 
     // Short on-screen chips — voice still uses the full lines above.
-    static func chipIntroduce(_ letter: Character) -> String { "Draw \(letter)" }
-    static func chipTrace(_ letter: Character) -> String { "Trace \(letter)" }
+    static func chipIntroduce(_ target: String) -> String { "Draw \(target)" }
+    static func chipTrace(_ target: String) -> String { "Trace \(target)" }
     static let chipDrawFirst = "Draw first"
     static let chipTryAgain = "Try again"
     static let chipGreat = "Great!"

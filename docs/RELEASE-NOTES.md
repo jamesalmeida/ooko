@@ -3,6 +3,17 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.10.31.3 — 2026-10-31
+
+- Letters: much quicker — keep drawing right after Try again; a good letter
+  moves to the next one in under a second while Ooko keeps talking
+- Letters: subtle writing lines (top, dashed middle, baseline) behind the
+  letter; tails on g, p, y hang below the line. Toggle with the lines tile
+- Letters: new Aa mode — practice big and little letters side by side; both
+  must be drawn to pass
+- Letters: smarter checking — scribbles and filled-in blobs no longer pass;
+  the letter has to be traced with its holes and gaps left open
+
 ## 2026.10.31.2 — 2026-10-31
 
 - Letters: Ooko’s voice plays even when the phone’s media volume is muted

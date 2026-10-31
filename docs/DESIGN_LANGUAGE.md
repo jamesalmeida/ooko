@@ -85,6 +85,14 @@ is not the default fill for every button.
 - Draw landscape (any device): chrome lives in a leading sidebar — Back at the
   top, Trash then Check at the bottom — so the pad gets the full height.
 - Photo grids: at least 3 columns; add columns as width allows (~160pt cells).
+- Letters pace: never make kids wait on speech. Feedback badges are brief
+  and don't block the pad; a good letter advances in ~0.7s.
+- Letters writing lines: barely-there reef ink (≈9% top/middle, 16% baseline),
+  dashed middle at x-height, positioned from `LetterGuideLayout` (shared with
+  `LetterJudge`). Size is fixed per mode so lines never jump between letters.
+- Letters checking favours real attempts: a messy but well-formed letter (even
+  off-centre or small) passes; scribbles that fill the letter's gaps never do.
+- Letters case switch is ABC / abc / Aa (big + little side by side).
 - Letters lowercase: ABC / abc toy switch atop the picker; guide letters use
   SF Rounded Bold with the one-storey “a” (`LetterGuideFont`). Avoid “big”
   wording in lowercase coaching.
