@@ -60,7 +60,11 @@ enum LetterJudge {
     private static let grid = 40
 
     static func evaluate(inkImage: UIImage?, letter: Character, mode: LetterCaseMode) -> Result {
-        guard let scores = scores(inkImage: inkImage, letter: letter, mode: mode) else { return .blank }
+        result(for: scores(inkImage: inkImage, letter: letter, mode: mode))
+    }
+
+    static func result(for scores: [Score?]?) -> Result {
+        guard let scores else { return .blank }
         return scores.allSatisfy { $0?.passes ?? false } ? .lookingGood : .needsPractice
     }
 
@@ -220,7 +224,7 @@ enum LetterJudge {
     // MARK: - Bitmaps
 
     /// Split the bitmap halfway between neighbouring glyphs.
-    private static func columnRanges(for layout: LetterGuideLayout, width: Int) -> [Range<Int>] {
+    static func columnRanges(for layout: LetterGuideLayout, width: Int) -> [Range<Int>] {
         guard layout.glyphs.count > 1 else { return [0..<width] }
         var cuts = [0]
         for (left, right) in zip(layout.glyphs, layout.glyphs.dropFirst()) {

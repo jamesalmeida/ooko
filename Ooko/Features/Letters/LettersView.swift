@@ -64,6 +64,7 @@ struct LettersView: View {
                 }
                 .onAppear {
                     OrientationLock.setLandscapeAllowed(true)
+                    LetterSecondOpinion.prewarm()
                     DispatchQueue.main.async {
                         canvas.installToolPickerIfNeeded()
                         canvas.updateLayoutForCanvasSize(geo.size)
@@ -393,48 +394,80 @@ struct LettersView: View {
     /// Feedback is instant and never holds the pad: try-again / draw-first let
     /// kids keep drawing right away; a good letter moves on in under a second
     /// while Ooko's praise (then the next intro) plays over the new letter.
+    /// A near miss gets a brief on-device second look first (`LetterSecondOpinion`).
     private func checkLetter(in size: CGSize) {
         guard !isBusy else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
 
         let pad = padRect(in: size)
         let ink = canvas.exportImage(scale: 2) ?? canvas.exportImage(size: pad.size, scale: 2)
-        let result = LetterJudge.evaluate(inkImage: ink, letter: letter, mode: caseMode)
+        let scores = LetterJudge.scores(inkImage: ink, letter: letter, mode: caseMode)
 
-        switch result {
+        switch LetterJudge.result(for: scores) {
         case .blank:
             flashGuide(for: 1.2)
             showFeedback(.drawFirst, hold: 0.9)
             speak(LetterCoachLines.blank(letter, mode: caseMode), chip: LetterCoachLines.chipDrawFirst)
 
         case .needsPractice:
-            flashGuide(for: 1.4)
-            showFeedback(.tryAgain, hold: 0.9)
-            if !reduceMotion {
-                withAnimation(.linear(duration: 0.4)) { shakeCount += 1 }
+            guard let ink, let scores,
+                  LetterSecondOpinion.isAvailable,
+                  LetterSecondOpinion.isNearMiss(scores)
+            else {
+                showTryAgain()
+                return
             }
-            speak(LetterCoachLines.needsPractice(letter, mode: caseMode), chip: LetterCoachLines.chipTryAgain)
+            isBusy = true
+            statusChip = LetterCoachLines.chipLookingCloser
+            let checked = letter
+            let mode = caseMode
+            Task {
+                let passes = await LetterSecondOpinion.confirms(
+                    inkImage: ink, letter: checked, mode: mode, scores: scores
+                )
+                isBusy = false
+                // The kid may have switched letters while Ooko looked.
+                guard letter == checked, caseMode == mode else { return }
+                if passes {
+                    celebrateAndAdvance()
+                } else {
+                    showTryAgain()
+                }
+            }
 
         case .lookingGood:
-            isBusy = true
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            withAnimation(.easeOut(duration: 0.12)) { celebrate = true }
-            showFeedback(.success, hold: 0.6)
-            let next = advanceAfterSuccess()
-            let mode = caseMode
-            // Praise, then the next letter's name — audio only; the pad moves on now.
-            speak(LetterCoachLines.lookingGood(letter), chip: LetterCoachLines.chipGreat) {
-                guard letter == next, caseMode == mode else { return }
-                speak(LetterCoachLines.introduce(next, mode: mode), chip: nil)
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-                withAnimation(.easeOut(duration: 0.15)) { celebrate = false }
-                letter = next
-                canvas.clearUndoably()
-                guideEmphasis = false
-                statusChip = LetterCoachLines.chipIntroduce(target)
-                isBusy = false
-            }
+            celebrateAndAdvance()
+        }
+    }
+
+    private func showTryAgain() {
+        flashGuide(for: 1.4)
+        showFeedback(.tryAgain, hold: 0.9)
+        if !reduceMotion {
+            withAnimation(.linear(duration: 0.4)) { shakeCount += 1 }
+        }
+        speak(LetterCoachLines.needsPractice(letter, mode: caseMode), chip: LetterCoachLines.chipTryAgain)
+    }
+
+    private func celebrateAndAdvance() {
+        isBusy = true
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        withAnimation(.easeOut(duration: 0.12)) { celebrate = true }
+        showFeedback(.success, hold: 0.6)
+        let next = advanceAfterSuccess()
+        let mode = caseMode
+        // Praise, then the next letter's name — audio only; the pad moves on now.
+        speak(LetterCoachLines.lookingGood(letter), chip: LetterCoachLines.chipGreat) {
+            guard letter == next, caseMode == mode else { return }
+            speak(LetterCoachLines.introduce(next, mode: mode), chip: nil)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            withAnimation(.easeOut(duration: 0.15)) { celebrate = false }
+            letter = next
+            canvas.clearUndoably()
+            guideEmphasis = false
+            statusChip = LetterCoachLines.chipIntroduce(target)
+            isBusy = false
         }
     }
 

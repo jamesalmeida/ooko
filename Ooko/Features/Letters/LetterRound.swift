@@ -187,4 +187,5 @@ enum LetterCoachLines {
     static let chipDrawFirst = "Draw first"
     static let chipTryAgain = "Try again"
     static let chipGreat = "Great!"
+    static let chipLookingCloser = "Ooko is looking…"
 }

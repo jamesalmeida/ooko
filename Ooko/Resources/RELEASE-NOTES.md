@@ -2,6 +2,14 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.11.01.1 — 2026-11-01
+
+- Draw: the red trash is now the same pink eraser as Letters — it wipes the
+  page right away (two-finger tap brings it back)
+- Letters: fairer checking — when a letter is almost right (like a q with an
+  extra line), Ooko takes a quick second look using on-device Apple
+  Intelligence and counts it if it really is the letter. Works offline
+
 ## 2026.10.31.5 — 2026-10-31
 
 - Camera on iPhone Duo: the laptop layout now actually turns on when you

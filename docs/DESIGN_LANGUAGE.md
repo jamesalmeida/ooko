@@ -64,10 +64,10 @@ subtle top-right gear (not a grid app).
 | Sun | `#FFC857` | Letters / celebration |
 | Kelp | `#55BE73` | Save / success |
 | Kelp Deep | `#379855` | Save button lip |
-| Eraser Pink | `#FF9EB5` | Letters clear / start-over |
+| Eraser Pink | `#FF9EB5` | Letters + Draw clear / start-over |
 | Eraser Pink Deep | `#E06F8C` | Eraser button lip |
-| Danger | `#B93848` | Destructive (Draw trash, parent purge) |
-| Danger Deep | `#8E2836` | Trash button lip |
+| Danger | `#B93848` | Destructive (parent purge) |
+| Danger Deep | `#8E2836` | Destructive button lip |
 
 Activity colors stay stable for that activity’s card and key controls. Purple
 is not the default fill for every button.
@@ -89,7 +89,7 @@ is not the default fill for every button.
   a bigger shutter, flip, flashlight. Detected with `UIHingeInteraction`
   (`LaptopPostureReader`); flat open or closed keeps the normal layout.
 - Draw landscape (any device): chrome lives in a leading sidebar — Back and the
-  My Drawings circle at the top, Trash then Check at the bottom — so the pad gets the full height.
+  My Drawings circle at the top, Eraser then Check at the bottom — so the pad gets the full height.
 - Photo grids: at least 3 columns; add columns as width allows (~160pt cells).
 - Letters pace: never make kids wait on speech. Feedback badges are brief
   and don't block the pad; a good letter advances in ~0.7s.
@@ -101,6 +101,10 @@ is not the default fill for every button.
   next to school-paper habits. Revisit with a school-proportioned font.
 - Letters checking favours real attempts: a messy but well-formed letter (even
   off-centre or small) passes; scribbles that fill the letter's gaps never do.
+  A near miss (ink on every letter, most of the shape traced) gets a second look
+  from on-device Apple Intelligence (iOS 27+ vision): it reads each failing
+  letter without being told the answer, and a match passes. The chip says
+  “Ooko is looking…” for the ~1s this takes; it never turns a pass into a fail.
 - Letters case switch is ABC / abc / Aa (big + little side by side).
 - Letters lowercase: ABC / abc toy switch atop the picker; guide letters use
   SF Rounded Bold with the one-storey “a” (`LetterGuideFont`). Avoid “big”
@@ -165,10 +169,11 @@ Photos / Draw icons can change without rewriting the home layout.
 - Photos: image-first grid; Soft Reef foam toy chrome on detail / ⋯ (not glass);
   soft-delete Trash; 30-day purge
 - Draw: notepad stack under the pad; green check (top trailing) saves ink into
-  My Drawings (not Photos) and starts a new page; red trash to its left throws
-  away. Back chevron top leading, then a circle showing the latest drawing —
+  My Drawings (not Photos) and starts a new page; the pink eraser to its left
+  (same as Letters) wipes the page in place — two-finger tap brings it back. Back chevron top leading, then a circle showing the latest drawing —
   tap for My Drawings; tap a drawing to put it back on the pad and keep
-  editing (saving again updates it, no copy). Long-press a drawing to delete. No undo button — two-finger tap undoes. PencilKit tray on the
+  editing (saving again updates it, no copy; erasing starts a fresh drawing so
+  the saved one stays). Long-press a drawing to save it to Photos or delete it. No undo button — two-finger tap undoes. PencilKit tray on the
   short edge. Leaving Draw keeps the current page as a draft.
 
 ## Talk (intelligence) — prototype

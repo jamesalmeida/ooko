@@ -34,18 +34,19 @@
 - [x] Soft Reef Camera chrome (coral shutter / foam controls)
 - [x] iPad: smaller home tiles (no landscape scroll); Draw short-edge tool insets + left chrome in landscape
 - [x] LetterJudge v2: shape check (precision, recall, empty-space fill, proportions) after bbox normalisation; tuned on synthetic drawings in `LetterJudgeTests` (0 scribbles/blobs pass; ~2% good misses)
+- [x] Letters second opinion (`LetterSecondOpinion`): near misses are re-read by on-device Apple Intelligence vision (iOS 27+, offline, 4s cap); passes only if it reads the target letter unprompted. Tried on macOS 27: q with an extra tail → q, p/g not confused, scribble → none; needs a check on device
 - [x] Letters pace: no drawing lockout on Try again / Draw first; success advances after 0.7s with speech continuing over the next letter
 - [x] Letters writing line: faint baseline under the letters (top / dashed middle removed until a school-proportioned font; SF Rounded x-height is ~75% of cap) from `LetterGuideLayout` font metrics, toggle tile (`lettersGuideLines`)
 - [x] Letters Aa mode (`lettersCaseMode`): big + little side by side; `LetterJudge` checks each glyph; 78 big+little voice clips
 - [x] Letters voice toggle (picker speaker tile, `lettersVoiceEnabled`) + visual feedback badges (success / try again with pad wiggle / draw first); voice-off rounds advance on a timer; badges respect Reduce Motion and post VoiceOver announcements
 - [x] Letters lowercase: ABC/abc switch in picker; rounds, Random and Next keep the case; one-storey “a” guide (SF Rounded ss “One storey a”) shared with LetterJudge; 78 lowercase voice clips (intro/guide/blank), praise/practice clips shared
 - [x] Letters voice: 209 pre-rendered Ooko-voice clips (Gemini TTS “Leda”, checked by transcription) bundled offline; `scripts/generate-letter-voice.py` regenerates; system voice fallback
-- [x] Draw landscape: leading sidebar (Back top, Trash/Check bottom); pad uses full height
+- [x] Draw landscape: leading sidebar (Back top, Eraser/Check bottom); pad uses full height
 - [x] Photos/Trash grids: column count from width (min 3, ~160pt cells)
 - [x] Talk model picker: Gemini 3.1 Flash Live (default), Gemini 3.8 Live, Gemini 2.5 Flash Native Audio, OpenAI Realtime (`gpt-realtime-2.1`, `OPENAI_API_KEY`), Grok Voice (`grok-voice-latest`, `XAI_API_KEY`), Apple Intelligence. OpenAI and Grok share `RealtimeVoiceSession` (OpenAI-style Realtime WebSocket); not yet tried on device
 - [x] iPhone Duo laptop posture: Camera viewfinder on the top half, big controls on a dark gray bottom deck (`UIHingeInteraction`, iOS 27.1+). Detects half-open + portrait (first version wrongly required landscape and never triggered); needs a re-check on a physical Duo
 - [x] iPhone Duo: size-class layout (not idiom) for home tiles, orientation lock, and Draw/Letters picker insets; verified closed/open on Duo simulator (camera still needs a physical device)
-- [x] Draw app (PencilKit tray; draft persists on exit; green check saves + new page; red trash; two-finger tap undo)
+- [x] Draw app (PencilKit tray; draft persists on exit; green check saves + new page; pink eraser like Letters clears in place; two-finger tap undo)
 - [x] My Drawings: Draw saves to its own `DrawingStore` (not My Photos); latest-drawing circle beside Back opens the shelf; tapping a drawing reloads its strokes for editing and re-saving updates it in place
 - [x] Save to Photos: download button in the photo viewer copies the original into the device library (add-only permission; never reads the library). Long-press a drawing in My Drawings for the same option
 - [x] Letters app (ABC tile; crayon pad + letter guide; check coaches with voice; A–Z)

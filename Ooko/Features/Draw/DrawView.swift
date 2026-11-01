@@ -179,15 +179,16 @@ struct DrawView: View {
             openDrawings()
         }
         .disabled(!canAct)
-        // Always full opacity — blank page still flips (never saves).
-        let trash = DrawChromeButton(
-            systemImage: "trash.fill",
-            role: .trash,
+        // Same pink eraser as Letters: wipes the page in place (two-finger tap
+        // undoes). The next save is a new drawing, so a re-opened one stays on the shelf.
+        let eraser = DrawChromeButton(
+            systemImage: "eraser.fill",
+            role: .erase,
             enabled: canAct,
             fadesWhenDisabled: false,
-            accessibilityLabel: "Throw away drawing"
+            accessibilityLabel: "Start over"
         ) {
-            handlePageAction(save: false, in: size)
+            eraseAll()
         }
         let save = DrawChromeButton(
             systemImage: "checkmark",
@@ -207,7 +208,7 @@ struct DrawView: View {
                     back
                     shelf
                     Spacer(minLength: 8)
-                    trash
+                    eraser
                     save
                 }
                 .padding(.leading, Self.chromeInset)
@@ -221,7 +222,7 @@ struct DrawView: View {
                     back
                     shelf
                     Spacer(minLength: 8)
-                    trash
+                    eraser
                     save
                 }
                 .padding(.horizontal, Self.chromeInset)
@@ -259,6 +260,13 @@ struct DrawView: View {
     }
 
     /// Ink → tear away (save optional). Blank → flip only, never saves.
+    private func eraseAll() {
+        guard canAct else { return }
+        setEditing(nil)
+        canvas.clearUndoably()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
     private func handlePageAction(save: Bool, in size: CGSize) {
         guard canAct else { return }
         if canvas.hasContent {
@@ -397,14 +405,14 @@ extension DrawView {
 private struct DrawChromeButton: View {
     enum Role {
         case neutral
-        case trash
+        case erase
         case save
     }
 
     let systemImage: String
     let role: Role
     var enabled: Bool = true
-    /// Trash/check stay full strength even while an animation is running.
+    /// Eraser/check stay full strength even while an animation is running.
     var fadesWhenDisabled: Bool = true
     let accessibilityLabel: String
     let action: () -> Void
@@ -436,7 +444,7 @@ private struct DrawChromeButton: View {
     private var iconSize: CGFloat {
         switch role {
         case .neutral: 18
-        case .trash: 17
+        case .erase: 20
         case .save: 20
         }
     }
@@ -444,7 +452,7 @@ private struct DrawChromeButton: View {
     private var fill: Color {
         switch role {
         case .neutral: OokoTheme.foam
-        case .trash: OokoTheme.danger
+        case .erase: OokoTheme.eraserPink
         case .save: OokoTheme.kelp
         }
     }
@@ -452,7 +460,7 @@ private struct DrawChromeButton: View {
     private var depth: Color {
         switch role {
         case .neutral: OokoTheme.foamDeep
-        case .trash: OokoTheme.dangerDeep
+        case .erase: OokoTheme.eraserPinkDeep
         case .save: OokoTheme.kelpDeep
         }
     }
@@ -461,7 +469,7 @@ private struct DrawChromeButton: View {
         switch role {
         case .neutral:
             return OokoTheme.reefInk
-        case .trash, .save:
+        case .erase, .save:
             return .white
         }
     }
