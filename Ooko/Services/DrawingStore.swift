@@ -105,6 +105,11 @@ final class DrawingStore: ObservableObject {
         return try? PKDrawing(data: data)
     }
 
+    /// Full-size JPEG on disk — used by Save to Photos to copy the original bytes.
+    func imageURL(for drawing: OokoDrawing) -> URL {
+        directory.appendingPathComponent(drawing.imageFilename)
+    }
+
     func image(for drawing: OokoDrawing) -> UIImage? {
         UIImage(contentsOfFile: directory.appendingPathComponent(drawing.imageFilename).path)
     }

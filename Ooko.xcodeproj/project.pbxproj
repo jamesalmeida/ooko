@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		02525168A606EBA8CC610AF6 /* LettersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D807DEDC52117FBA0414473 /* LettersView.swift */; };
+		064E4B4E634872EB8DF21544 /* TalkLiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14F116A9AA3AF8BF7CA80FCF /* TalkLiveSession.swift */; };
 		142435ADD919F631CD05443A /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91469BFBA2323A0FE22C0B72 /* HomeView.swift */; };
 		1BF82CCB470291287D54274C /* GeminiLivePCMPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BD3732409B75D6FB97E3A5 /* GeminiLivePCMPlayer.swift */; };
 		1CA2395BD559857EB05ADE26 /* GeminiLiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 301DB15BD3864D6378C5D0BA /* GeminiLiveSession.swift */; };
@@ -45,6 +46,7 @@
 		A20DE63C3A23E49BEE48486B /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 43ECD01D9DD860419330775A /* RiveRuntime */; };
 		A2A82600D31EBC00C04F8AE2 /* TalkVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EEB2840B20DBAB07945471D /* TalkVoiceSettings.swift */; };
 		A8084027D457DA573E302CEE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */; };
+		AB9216315509F8B5485750BC /* TalkLiveModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F428A6B45C962F24D022E8 /* TalkLiveModelTests.swift */; };
 		B3B1426AC1F7ECAA1E247228 /* LetterVoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B38ECBAE705AE81F80FCFC /* LetterVoiceTests.swift */; };
 		B8E4393E71E3EC6C93EACE15 /* PhotoLibraryExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A65CA250499AC67EEB98A96A /* PhotoLibraryExport.swift */; };
 		BE87948599126F88E6C12212 /* SoftReefChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */; };
@@ -61,6 +63,7 @@
 		EA3C817F3B5A0ACDAC97FBA6 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 6B0E5DE9361439F214C8985E /* AppIcon.icon */; };
 		EB9190558E484C6328BEBF52 /* TalkModelSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5B4103CE035442AF3430BC /* TalkModelSettings.swift */; };
 		EE378B06EF54643C3D5A7B51 /* OokoPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B0C999C602A808F63D2C28 /* OokoPhoto.swift */; };
+		F0083D22FAB30321EE0D9AD3 /* RealtimeVoiceSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D14C7B3789C29DCC488AB0D /* RealtimeVoiceSession.swift */; };
 		F17A5BC6916990927629C024 /* DrawView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14084D6D467F0FCAFD2D453 /* DrawView.swift */; };
 		FBDD60267FA9B375435DC308 /* CameraPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */; };
 		FCC12A2CD05636A43F80F962 /* PhotoStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */; };
@@ -83,6 +86,7 @@
 		11618AB8BD1FD934915F14A4 /* OokoTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoTheme.swift; sourceTree = "<group>"; };
 		11B5B591E07AC699284BE97F /* TalkSpeechCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkSpeechCapture.swift; sourceTree = "<group>"; };
 		1492F64CC47B60EAD359EFC1 /* OokoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = OokoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		14F116A9AA3AF8BF7CA80FCF /* TalkLiveSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkLiveSession.swift; sourceTree = "<group>"; };
 		17C81FE811330D7F14497943 /* LetterJudgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterJudgeTests.swift; sourceTree = "<group>"; };
 		19B0C999C602A808F63D2C28 /* OokoPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoPhoto.swift; sourceTree = "<group>"; };
 		1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreview.swift; sourceTree = "<group>"; };
@@ -93,6 +97,7 @@
 		334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentSetupView.swift; sourceTree = "<group>"; };
 		3398E6B3A2DFCC4A6EF060F7 /* DrawingsShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingsShelfView.swift; sourceTree = "<group>"; };
 		34B38ECBAE705AE81F80FCFC /* LetterVoiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterVoiceTests.swift; sourceTree = "<group>"; };
+		3D14C7B3789C29DCC488AB0D /* RealtimeVoiceSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealtimeVoiceSession.swift; sourceTree = "<group>"; };
 		407B9B215F109A9F3836FF53 /* TalkPromptSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkPromptSettings.swift; sourceTree = "<group>"; };
 		4625D1A7840B6FE4E1286988 /* GeminiLiveMicCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiLiveMicCapture.swift; sourceTree = "<group>"; };
 		49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -109,6 +114,7 @@
 		7D807DEDC52117FBA0414473 /* LettersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LettersView.swift; sourceTree = "<group>"; };
 		80635BB5E5D8478C46D1438A /* GalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryView.swift; sourceTree = "<group>"; };
 		83C628A8EBD1557A622546C5 /* LetterRound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterRound.swift; sourceTree = "<group>"; };
+		84F428A6B45C962F24D022E8 /* TalkLiveModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkLiveModelTests.swift; sourceTree = "<group>"; };
 		8980DCD25E4A6AF672A56D7A /* OokoDrawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoDrawing.swift; sourceTree = "<group>"; };
 		89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftReefChrome.swift; sourceTree = "<group>"; };
 		91469BFBA2323A0FE22C0B72 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -288,6 +294,7 @@
 				17C81FE811330D7F14497943 /* LetterJudgeTests.swift */,
 				34B38ECBAE705AE81F80FCFC /* LetterVoiceTests.swift */,
 				048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */,
+				84F428A6B45C962F24D022E8 /* TalkLiveModelTests.swift */,
 			);
 			path = OokoTests;
 			sourceTree = "<group>";
@@ -316,10 +323,12 @@
 				4625D1A7840B6FE4E1286988 /* GeminiLiveMicCapture.swift */,
 				75BD3732409B75D6FB97E3A5 /* GeminiLivePCMPlayer.swift */,
 				301DB15BD3864D6378C5D0BA /* GeminiLiveSession.swift */,
+				3D14C7B3789C29DCC488AB0D /* RealtimeVoiceSession.swift */,
 				CEF0CB3D3A8D1A023F26A254 /* TalkAudioBufferConverter.swift */,
 				C39F434AC5604784E38AEA7A /* TalkAudioSession.swift */,
 				9F4FA36FE2A8050BA5F1AE5E /* TalkChrome.swift */,
 				D4D49DC8913061B0B7DE3FC1 /* TalkExitButton.swift */,
+				14F116A9AA3AF8BF7CA80FCF /* TalkLiveSession.swift */,
 				AB5B4103CE035442AF3430BC /* TalkModelSettings.swift */,
 				407B9B215F109A9F3836FF53 /* TalkPromptSettings.swift */,
 				31672646452990631CF55D24 /* TalkReplySpeaker.swift */,
@@ -531,6 +540,7 @@
 				2D1F004F039BB7E45841B3EA /* PhotoDetailView.swift in Sources */,
 				B8E4393E71E3EC6C93EACE15 /* PhotoLibraryExport.swift in Sources */,
 				8705E88CE58727E1E8BA2982 /* PhotoStore.swift in Sources */,
+				F0083D22FAB30321EE0D9AD3 /* RealtimeVoiceSession.swift in Sources */,
 				7CA9AD9E7D00CA2F7D368808 /* RootView.swift in Sources */,
 				5EF19BC7894286BC4104E161 /* Secrets.swift in Sources */,
 				A8084027D457DA573E302CEE /* SettingsView.swift in Sources */,
@@ -539,6 +549,7 @@
 				CBB63E141711C8EB76D776C9 /* TalkAudioSession.swift in Sources */,
 				88A89CDB6A24436A6C154A98 /* TalkChrome.swift in Sources */,
 				2A304C63734521F715940359 /* TalkExitButton.swift in Sources */,
+				064E4B4E634872EB8DF21544 /* TalkLiveSession.swift in Sources */,
 				EB9190558E484C6328BEBF52 /* TalkModelSettings.swift in Sources */,
 				E20799A81C5485C055F0D185 /* TalkPromptSettings.swift in Sources */,
 				931B8E6889F36D08EC698C27 /* TalkReplySpeaker.swift in Sources */,
@@ -559,6 +570,7 @@
 				743683557F5396D9FFF10666 /* LetterJudgeTests.swift in Sources */,
 				B3B1426AC1F7ECAA1E247228 /* LetterVoiceTests.swift in Sources */,
 				FCC12A2CD05636A43F80F962 /* PhotoStoreTests.swift in Sources */,
+				AB9216315509F8B5485750BC /* TalkLiveModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -609,7 +621,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.10.31.4;
+				CURRENT_PROJECT_VERSION = 2026.10.31.5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -673,7 +685,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.10.31.4;
+				CURRENT_PROJECT_VERSION = 2026.10.31.5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -715,7 +727,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.10.31.4;
+				CURRENT_PROJECT_VERSION = 2026.10.31.5;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
@@ -773,7 +785,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.10.31.4;
+				CURRENT_PROJECT_VERSION = 2026.10.31.5;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;

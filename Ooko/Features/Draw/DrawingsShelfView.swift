@@ -11,6 +11,9 @@ struct DrawingsShelfView: View {
 
     @State private var gridWidth: CGFloat = 0
     @State private var pendingDelete: OokoDrawing?
+    @State private var isSavingToPhotos = false
+    @State private var showSavedToast = false
+    @State private var exportError: (title: String, message: String)?
 
     private let chromeSize: CGFloat = 54
 
@@ -60,6 +63,9 @@ struct DrawingsShelfView: View {
                                 }
                                 .buttonStyle(SoftReefPressStyle())
                                 .contextMenu {
+                                    Button("Save to Photos", systemImage: "square.and.arrow.down") {
+                                        saveToPhotos(drawing)
+                                    }
                                     Button("Delete Drawing", systemImage: "trash", role: .destructive) {
                                         pendingDelete = drawing
                                     }
@@ -92,6 +98,54 @@ struct DrawingsShelfView: View {
                 pendingDelete = nil
             }
             Button("Cancel", role: .cancel) { pendingDelete = nil }
+        }
+        .alert(
+            exportError?.title ?? "",
+            isPresented: Binding(
+                get: { exportError != nil },
+                set: { if !$0 { exportError = nil } }
+            )
+        ) {
+            Button("OK") { exportError = nil }
+        } message: {
+            Text(exportError?.message ?? "")
+        }
+        .overlay(alignment: .bottom) {
+            if showSavedToast {
+                Label("Saved to Photos", systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundStyle(OokoTheme.reefInk)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 14)
+                    .background(OokoTheme.foam, in: Capsule())
+                    .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
+                    .padding(.bottom, 28)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: showSavedToast)
+    }
+
+    private func saveToPhotos(_ drawing: OokoDrawing) {
+        guard !isSavingToPhotos else { return }
+        isSavingToPhotos = true
+        let url = drawingStore.imageURL(for: drawing)
+
+        Task {
+            let outcome = await PhotoLibraryExport.save(fileURL: url)
+            isSavingToPhotos = false
+            switch outcome {
+            case .saved:
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                showSavedToast = true
+                try? await Task.sleep(for: .seconds(2))
+                showSavedToast = false
+            case .denied:
+                exportError = ("Ooko can’t save to Photos", "A grown-up can allow it in Settings › Ooko › Photos.")
+            case .failed:
+                exportError = ("Couldn’t save to Photos", "Please try again.")
+            }
         }
     }
 

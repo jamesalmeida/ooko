@@ -55,6 +55,15 @@ struct SettingsView: View {
                 Text(selectedTalkModel.detail)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+
+                if let provider = selectedTalkModel.liveProvider, !provider.hasAPIKey {
+                    Label(
+                        "No \(provider.keyName) in this build. Add it to .env.local and rebuild.",
+                        systemImage: "key.slash"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                }
             } header: {
                 Text("Talk model")
             } footer: {

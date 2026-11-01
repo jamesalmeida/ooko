@@ -2,9 +2,11 @@ import SwiftUI
 import UIKit
 
 /// Reports when iPhone Duo's inner display is half-folded like a laptop: hinge
-/// partly open, regular/regular scene, interface in landscape. Turning the book-style
-/// fold sideways puts the hinge across the screen, so the screen splits into a top
-/// half (standing up) and a bottom half (lying flat).
+/// partly open, regular/regular scene, interface in portrait. Flat open, the inner
+/// display is wider than tall with the hinge running top to bottom; turning it
+/// sideways to stand like a laptop makes the interface portrait and puts the hinge
+/// across the middle, so the screen splits into a top half (standing up) and a
+/// bottom half (lying flat). Half-folded in landscape is a book; keep the normal layout.
 ///
 /// Always `false` on iOS before 27.1 and on devices without a hinge.
 struct LaptopPostureReader: UIViewRepresentable {
@@ -63,7 +65,7 @@ final class LaptopPostureView: UIView {
     }
 
     private func evaluate() {
-        let isLaptop = isHingePartlyOpen && isRegularScene && isLandscape
+        let isLaptop = isHingePartlyOpen && isRegularScene && isPortrait
         guard isLaptop != lastReported else { return }
         lastReported = isLaptop
 
@@ -78,11 +80,11 @@ final class LaptopPostureView: UIView {
         return traits.horizontalSizeClass == .regular && traits.verticalSizeClass == .regular
     }
 
-    private var isLandscape: Bool {
+    private var isPortrait: Bool {
         if let orientation = window?.windowScene?.effectiveGeometry.interfaceOrientation,
            orientation != .unknown {
-            return orientation.isLandscape
+            return orientation.isPortrait
         }
-        return bounds.width > bounds.height
+        return bounds.height > bounds.width
     }
 }

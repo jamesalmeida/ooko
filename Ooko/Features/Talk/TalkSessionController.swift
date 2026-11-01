@@ -52,7 +52,8 @@ enum KidProfile {
     }
 }
 
-/// Talk hold-to-talk — routes to Apple Intelligence or Gemini Live per Settings.
+/// Talk hold-to-talk — routes to Apple Intelligence or a cloud voice model
+/// (Gemini Live, OpenAI Realtime, Grok Voice) per Settings.
 @MainActor
 @Observable
 final class TalkSessionController {
@@ -73,14 +74,16 @@ final class TalkSessionController {
     private(set) var modelReady = false
     private(set) var modelStatus = "Checking Apple Intelligence…"
     private(set) var speechReady = false
-    private(set) var geminiReady = false
+    /// The selected cloud voice model has its API key.
+    private(set) var liveReady = false
     private(set) var selectedModel: TalkModelSettings.Model = TalkModelSettings.selected
     /// True while the hold gesture is active.
     private(set) var isHolding = false
 
     private let capture = TalkSpeechCapture()
     private let speaker = TalkReplySpeaker()
-    private let liveSession = GeminiLiveSession()
+    private var liveSession: any TalkLiveSession = GeminiLiveSession()
+    private var liveSessionProvider: TalkModelSettings.LiveProvider = .gemini
     private let liveMic = GeminiLiveMicCapture()
     private let livePlayer = GeminiLivePCMPlayer()
     private var session: LanguageModelSession?
@@ -92,15 +95,16 @@ final class TalkSessionController {
     var canDemo: Bool {
         switch selectedModel.engine {
         case .appleIntelligence: modelReady
-        case .geminiLive: geminiReady
+        case .live: liveReady
         }
     }
 
     func prepare() {
         selectedModel = TalkModelSettings.selected
         refreshModelAvailability()
-        geminiReady = Secrets.hasGeminiAPIKey
+        liveReady = selectedModel.liveProvider?.hasAPIKey ?? false
         liveSession.disconnect()
+        useLiveSession(for: selectedModel)
         session = nil
         if selectedModel.engine == .appleIntelligence, modelReady {
             session = LanguageModelSession(instructions: KidProfile.makeTalkInstructions())
@@ -125,11 +129,11 @@ final class TalkSessionController {
                 case .appleIntelligence:
                     try await capture.prepare()
                     speechReady = true
-                case .geminiLive:
-                    guard geminiReady else {
+                case .live:
+                    guard liveReady else {
                         speechReady = false
                         phase = .idle
-                        statusMessage = "Add GEMINI_API_KEY to .env.local, then rebuild."
+                        statusMessage = missingKeyMessage()
                         return
                     }
                     try await liveMic.prepare()
@@ -234,11 +238,11 @@ final class TalkSessionController {
                         try await capture.prepare()
                     }
                     speechReady = true
-                case .geminiLive:
-                    guard geminiReady else {
+                case .live:
+                    guard liveReady else {
                         isHolding = false
                         phase = .idle
-                        statusMessage = "Gemini isn’t configured."
+                        statusMessage = missingKeyMessage()
                         return
                     }
                     if !liveMic.isPrepared {
@@ -284,8 +288,8 @@ final class TalkSessionController {
         switch selectedModel.engine {
         case .appleIntelligence:
             endHoldApple()
-        case .geminiLive:
-            endHoldGemini()
+        case .live:
+            endHoldLive()
         }
     }
 
@@ -311,7 +315,7 @@ final class TalkSessionController {
             switch selectedModel.engine {
             case .appleIntelligence:
                 await respondOnDevice(to: heardText)
-            case .geminiLive:
+            case .live:
                 do {
                     try await ensureLiveConnected()
                     liveSession.sendText(heardText)
@@ -342,7 +346,7 @@ final class TalkSessionController {
                 phase = .idle
                 statusMessage = "Ooko couldn’t hear just now. Try again."
             }
-        case .geminiLive:
+        case .live:
             workTask = Task {
                 do {
                     try await ensureLiveConnected()
@@ -387,7 +391,7 @@ final class TalkSessionController {
         }
     }
 
-    private func endHoldGemini() {
+    private func endHoldLive() {
         // Mic off first so Ooko can’t hear his own reply.
         liveMic.stopStreaming()
         liveMic.onPCMChunk = nil
@@ -399,14 +403,34 @@ final class TalkSessionController {
     }
 
     private func ensureLiveConnected() async throws {
-        let model = selectedModel.geminiModelID ?? GeminiLiveSession.defaultModel
+        useLiveSession(for: selectedModel)
+        let model = selectedModel.liveModelID ?? GeminiLiveSession.defaultModel
         if liveSession.state == .ready, liveSession.connectedModel == model { return }
         try await liveSession.connect(systemInstruction: KidProfile.makeTalkInstructions(), model: model)
     }
 
+    /// Swap in the client for `model`'s provider (Gemini, or the OpenAI-style
+    /// Realtime protocol for OpenAI and xAI) and wire it up.
+    private func useLiveSession(for model: TalkModelSettings.Model) {
+        guard let provider = model.liveProvider, provider != liveSessionProvider else { return }
+        liveSession.disconnect()
+        switch provider {
+        case .gemini: liveSession = GeminiLiveSession()
+        case .openAI: liveSession = RealtimeVoiceSession(provider: .openAI)
+        case .xAI: liveSession = RealtimeVoiceSession(provider: .xAI)
+        }
+        liveSessionProvider = provider
+        wireLiveCallbacks()
+    }
+
+    private func missingKeyMessage() -> String {
+        let key = selectedModel.liveProvider?.keyName ?? "GEMINI_API_KEY"
+        return "Add \(key) to .env.local, then rebuild."
+    }
+
     private func wireLiveCallbacks() {
         liveSession.onInputTranscript = { [weak self] text in
-            guard let self, self.selectedModel.engine == .geminiLive else { return }
+            guard let self, self.selectedModel.engine == .live else { return }
             self.appendInputTranscript(text)
         }
         liveSession.onOutputTranscript = { [weak self] text in
@@ -465,7 +489,7 @@ final class TalkSessionController {
         }
     }
 
-    /// Merge Gemini transcript chunks (cumulative snapshots or word deltas).
+    /// Merge live transcript chunks (cumulative snapshots or word deltas).
     private func appendOutputTranscript(_ text: String) {
         let piece = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !piece.isEmpty else { return }
@@ -571,9 +595,9 @@ final class TalkSessionController {
         case .appleIntelligence:
             if modelReady { return "Hold to talk" }
             return modelStatus
-        case .geminiLive:
-            if geminiReady { return "Hold to talk" }
-            return "Gemini isn’t configured"
+        case .live:
+            if liveReady { return "Hold to talk" }
+            return "\(selectedModel.liveProvider?.displayName ?? "Voice") isn’t configured"
         }
     }
 
@@ -644,7 +668,7 @@ final class TalkSessionController {
     }
 
     private static func message(forLive error: Error) -> String {
-        if let failure = error as? GeminiLiveSession.Failure {
+        if let failure = error as? TalkLiveFailure {
             return failure.message
         }
         return "Ooko couldn’t connect. Check internet and try again."

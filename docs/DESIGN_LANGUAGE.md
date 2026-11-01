@@ -82,7 +82,8 @@ is not the default fill for every button.
 - iPhone Duo: cover display follows phone rules; inner display (regular/regular)
   rotates freely, uses big phone-sized home tiles, and floats the Draw picker at
   the bottom. Branch on size classes, never on device idiom alone.
-- iPhone Duo laptop posture (hinge partly open, inner display in landscape):
+- iPhone Duo laptop posture (hinge partly open, inner display in portrait — the
+  hinge then runs across the middle; half-open in landscape is a book):
   Camera puts the viewfinder on the top half only and every control on a dark
   gray deck (`OokoTheme.cameraDeck`) on the bottom half — Back, Photos,
   a bigger shutter, flip, flashlight. Detected with `UIHingeInteraction`

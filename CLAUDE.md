@@ -24,8 +24,10 @@ disagrees with reality, update the doc.
 - XcodeGen (`project.yml` is the project source of truth)
 - Local FileManager storage only
 - No backend, accounts, analytics, or Photos library access
-- Photos stay sandbox-only; Talk may use on-device Apple Intelligence (and later
-  optional Private Cloud Compute) — not a general networking stack
+- Photos stay sandbox-only; Talk may use on-device Apple Intelligence or a
+  parent-chosen cloud voice model (Gemini Live, OpenAI Realtime, Grok Voice;
+  keys from `.env.local` via `scripts/sync-secrets.sh`) — not a general
+  networking stack
 - Bundle ID: `com.gsv.ooko`
 - Team: `WZRRA4NFBY`
 
@@ -34,16 +36,17 @@ build / release notes. Do not add `GSVChatUI` unless product needs it.
 
 ## Load-bearing invariants
 
-1. Captured photos stay inside Ooko unless someone taps **Save to Photos** in
-   the photo viewer. That is the only `PHPhotoLibrary` call: add-only access,
+1. Captured photos and drawings stay inside Ooko unless someone taps **Save to
+   Photos** (photo viewer, or long-press in My Drawings). `PhotoLibraryExport`
+   is the only `PHPhotoLibrary` call: add-only access,
    never read the library, never request full Photos permission.
 2. Ooko remains fully usable under Guided Access; do not depend on system
    navigation, sharing, multitasking, or external URLs for the kid flow.
 3. The primary flow uses large targets, minimal words, and forgiving actions.
 4. `PhotoStore` owns all image files, thumbnails, metadata, and deletion.
 5. Photos and core kid apps stay offline. Talk may download speech assets once
-   and may later use Private Cloud Compute; do not add analytics or general
-   networking without an explicit PRD change.
+   and may stream to the cloud voice model a parent picks in Settings; do not
+   add analytics or general networking without an explicit PRD change.
 
 ## Project structure
 

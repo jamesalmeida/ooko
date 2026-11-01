@@ -2,13 +2,8 @@ import Foundation
 
 /// Minimal Gemini Live (`BidiGenerateContent`) WebSocket client for Talk.
 @MainActor
-final class GeminiLiveSession {
-    enum State: Equatable {
-        case idle
-        case connecting
-        case ready
-        case failed(String)
-    }
+final class GeminiLiveSession: TalkLiveSession {
+    typealias State = TalkLiveState
 
     nonisolated static let defaultModel = "models/gemini-3.1-flash-live-preview"
     private static let endpoint =
@@ -18,7 +13,6 @@ final class GeminiLiveSession {
     /// Model the current (or last) connection was set up with.
     private(set) var connectedModel: String?
 
-    var onStateChange: ((State) -> Void)?
     var onInputTranscript: ((String) -> Void)?
     var onOutputTranscript: ((String) -> Void)?
     var onAudioPCM: ((Data) -> Void)?
@@ -305,10 +299,9 @@ final class GeminiLiveSession {
 
     private func setState(_ next: State) {
         state = next
-        onStateChange?(next)
     }
 
-    enum Failure: Error {
+    enum Failure: TalkLiveFailure {
         case missingAPIKey
         case badURL
         case notConnected

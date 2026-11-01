@@ -2,6 +2,14 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.10.31.5 — 2026-10-31
+
+- Camera on iPhone Duo: the laptop layout now actually turns on when you
+  half-fold the Duo — viewfinder on the top half, big buttons on the bottom
+- My Drawings: long-press a drawing → Save to Photos
+- Talk (parents): two new voices to try in Settings › Talk model — OpenAI
+  Realtime and Grok Voice (each needs its own API key in the build)
+
 ## 2026.10.31.4 — 2026-10-31
 
 - Letters: writing lines simplified to one faint baseline, now sitting just

@@ -76,8 +76,8 @@ struct TalkChrome: View {
     private var holdToTalkButton: some View {
         let holding = isHolding || session.isHolding
         let busy = session.phase == .thinking
-        let accent = session.selectedModel.engine == .geminiLive ? OokoTheme.ookoPurple : OokoTheme.coral
-        let accentDeep = session.selectedModel.engine == .geminiLive ? OokoTheme.deepPurple : OokoTheme.coralDeep
+        let accent = session.selectedModel.engine == .live ? OokoTheme.ookoPurple : OokoTheme.coral
+        let accentDeep = session.selectedModel.engine == .live ? OokoTheme.deepPurple : OokoTheme.coralDeep
 
         return ZStack {
             SoftReefToyCircle(
