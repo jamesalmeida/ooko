@@ -92,9 +92,12 @@ is not the default fill for every button.
 - Photo grids: at least 3 columns; add columns as width allows (~160pt cells).
 - Letters pace: never make kids wait on speech. Feedback badges are brief
   and don't block the pad; a good letter advances in ~0.7s.
-- Letters writing lines: barely-there reef ink (≈9% top/middle, 16% baseline),
-  dashed middle at x-height, positioned from `LetterGuideLayout` (shared with
-  `LetterJudge`). Size is fixed per mode so lines never jump between letters.
+- Letters writing lines: one barely-there reef-ink baseline (16%), drawn just
+  under the letters' rounded bottoms so descenders clearly drop below it.
+  Positioned from `LetterGuideLayout` (shared with `LetterJudge`). Size is fixed
+  per mode so the line never jumps between letters. No top or dashed middle
+  line: SF Rounded's x-height sits ~75% up, so a middle line looks off-centre
+  next to school-paper habits. Revisit with a school-proportioned font.
 - Letters checking favours real attempts: a messy but well-formed letter (even
   off-centre or small) passes; scribbles that fill the letter's gaps never do.
 - Letters case switch is ABC / abc / Aa (big + little side by side).

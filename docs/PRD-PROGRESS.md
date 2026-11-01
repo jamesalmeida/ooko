@@ -35,7 +35,7 @@
 - [x] iPad: smaller home tiles (no landscape scroll); Draw short-edge tool insets + left chrome in landscape
 - [x] LetterJudge v2: shape check (precision, recall, empty-space fill, proportions) after bbox normalisation; tuned on synthetic drawings in `LetterJudgeTests` (0 scribbles/blobs pass; ~2% good misses)
 - [x] Letters pace: no drawing lockout on Try again / Draw first; success advances after 0.7s with speech continuing over the next letter
-- [x] Letters writing lines (top / dashed x-height / baseline) from `LetterGuideLayout` font metrics, toggle tile (`lettersGuideLines`)
+- [x] Letters writing line: faint baseline under the letters (top / dashed middle removed until a school-proportioned font; SF Rounded x-height is ~75% of cap) from `LetterGuideLayout` font metrics, toggle tile (`lettersGuideLines`)
 - [x] Letters Aa mode (`lettersCaseMode`): big + little side by side; `LetterJudge` checks each glyph; 78 big+little voice clips
 - [x] Letters voice toggle (picker speaker tile, `lettersVoiceEnabled`) + visual feedback badges (success / try again with pad wiggle / draw first); voice-off rounds advance on a timer; badges respect Reduce Motion and post VoiceOver announcements
 - [x] Letters lowercase: ABC/abc switch in picker; rounds, Random and Next keep the case; one-storey “a” guide (SF Rounded ss “One storey a”) shared with LetterJudge; 78 lowercase voice clips (intro/guide/blank), praise/practice clips shared

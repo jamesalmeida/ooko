@@ -2,6 +2,12 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.10.31.4 — 2026-10-31
+
+- Letters: writing lines simplified to one faint baseline, now sitting just
+  under the letters instead of through them; tails on g, j, p, q, y still
+  hang below it. The top and dashed middle lines are gone for now
+
 ## 2026.10.31.3 — 2026-10-31
 
 - Letters: much quicker — keep drawing right after Try again; a good letter

@@ -39,6 +39,9 @@ struct LetterGuideLayout {
     /// Top of short lowercase (x-height) — the dashed middle line.
     let midLineY: CGFloat
     let baselineY: CGFloat
+    /// Where the baseline rule is drawn: just under the glyphs' rounded bottoms,
+    /// which overshoot the true baseline a little in SF Rounded.
+    let baselineRuleY: CGFloat
     /// Bottom of descenders (g, j, p, q, y).
     let descenderY: CGFloat
 
@@ -59,6 +62,7 @@ struct LetterGuideLayout {
         let centerY = size.height * 0.48
         let baselineY = centerY + (metrics.top - metrics.bottom) * fontSize / 2
         self.baselineY = baselineY
+        baselineRuleY = baselineY + metrics.overshoot * fontSize
         topLineY = baselineY - metrics.top * fontSize
         midLineY = baselineY - metrics.xHeight * fontSize
         descenderY = baselineY + metrics.bottom * fontSize
@@ -117,6 +121,8 @@ struct LetterGuideLayout {
         let top: CGFloat
         let xHeight: CGFloat
         let bottom: CGFloat
+        /// How far round bottoms dip below the baseline.
+        let overshoot: CGFloat
     }
 
     private static func metrics(for font: UIFont) -> Metrics {
@@ -124,11 +130,13 @@ struct LetterGuideLayout {
         let size = font.pointSize
         let tall = glyphBounds("bdfhklt", font: ctFont)
         let deep = glyphBounds("gjpqy", font: ctFont)
+        let sitting = glyphBounds("ABCHNOSUWacemnosuw", font: ctFont)
         let top = max(font.capHeight, tall.maxY)
         return Metrics(
             top: top / size,
             xHeight: font.xHeight / size,
-            bottom: max(-font.descender * 0.6, -deep.minY) / size
+            bottom: max(-font.descender * 0.6, -deep.minY) / size,
+            overshoot: max(0, -sitting.minY) / size
         )
     }
 

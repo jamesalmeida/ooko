@@ -11,7 +11,7 @@ struct LettersView: View {
     @AppStorage("lettersVoiceEnabled") private var voiceEnabled = true
     /// Big, little, or both — picked with the ABC / abc / Aa switch.
     @AppStorage("lettersCaseMode") private var caseModeRaw = LetterCaseMode.upper.rawValue
-    /// Subtle handwriting lines behind the guide (top, dashed middle, baseline).
+    /// Subtle baseline behind the guide.
     @AppStorage("lettersGuideLines") private var guideLinesOn = true
 
     @StateObject private var canvas: PencilCanvasController = {
@@ -694,32 +694,21 @@ private struct LetterGuideView: View {
         .animation(.easeInOut(duration: 0.2), value: showLetter)
     }
 
-    /// Very light: solid top line, dashed middle (x-height), slightly firmer baseline.
+    /// Just a faint baseline, so descenders (g, j, p, q, y) clearly drop below it.
+    /// SF Rounded's x-height sits ~75% up, so a dashed middle and top line read as
+    /// off-centre; they're left out until the guide uses a school-proportioned font.
     private func drawLines(in context: inout GraphicsContext, size: CGSize) {
         let layout = LetterGuideLayout(letter: letter, mode: mode, size: size)
         let inset: CGFloat = 22
-        let ink = OokoTheme.reefInk
-
-        func line(at y: CGFloat) -> Path {
-            Path { path in
-                path.move(to: CGPoint(x: inset, y: y))
-                path.addLine(to: CGPoint(x: size.width - inset, y: y))
-            }
+        // Sit the 2pt rule just under the letters instead of through their bottoms.
+        let y = layout.baselineRuleY + 1.5
+        let line = Path { path in
+            path.move(to: CGPoint(x: inset, y: y))
+            path.addLine(to: CGPoint(x: size.width - inset, y: y))
         }
-
         context.stroke(
-            line(at: layout.topLineY),
-            with: .color(ink.opacity(0.09)),
-            style: StrokeStyle(lineWidth: 1.5, lineCap: .round)
-        )
-        context.stroke(
-            line(at: layout.midLineY),
-            with: .color(ink.opacity(0.09)),
-            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [8, 8])
-        )
-        context.stroke(
-            line(at: layout.baselineY),
-            with: .color(ink.opacity(0.16)),
+            line,
+            with: .color(OokoTheme.reefInk.opacity(0.16)),
             style: StrokeStyle(lineWidth: 2, lineCap: .round)
         )
     }
