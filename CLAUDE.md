@@ -65,12 +65,15 @@ ooko/
 
 ## Concurrency protocol
 
-1. One primary session owns build bumps, releases, and narrative docs.
-2. Other sessions use their own worktrees, on branches named with a short
-   kebab-case description only (e.g. `letters-layout`). No `cursor/`,
-   `claude/`, or other tool prefixes.
-3. Never `git add -A`; stage explicit paths.
-4. Do not merge or push `main` without James’s clearance.
+1. Every agent session — the primary one included — works in its own git
+   worktree on its own branch. Keep the main checkout (`~/dev/ooko`, on
+   `main`) clean and use it only for merging, so a finished branch never
+   waits on another agent's uncommitted edits.
+2. Branches are named with a short kebab-case description only (e.g.
+   `letters-layout`). No `cursor/`, `claude/`, or other tool prefixes.
+3. One primary session owns build bumps, releases, and narrative docs.
+4. Never `git add -A`; stage explicit paths.
+5. Do not merge or push `main` without James’s clearance.
 
 ## Build and test
 
