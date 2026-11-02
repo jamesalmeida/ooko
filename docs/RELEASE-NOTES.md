@@ -3,6 +3,17 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.11.02.2 — 2026-11-02
+
+- Letters: the letter picker no longer slides all the way to the top of the
+  screen, so closing it doesn't pull down Search by accident. Tap above it to
+  close it too
+- Letters: the page now reaches the top of the screen, with Back in its
+  top-left corner; the letter button sits between the eraser and the check
+- Letters on iPhone Duo: half-fold it like a laptop and the page sits on the
+  top half with big buttons and the crayons on the bottom half, like Draw
+- Bigger Back and Close buttons everywhere, easier for small fingers
+
 ## 2026.11.02.1 — 2026-11-02
 
 - Letters: after “try again”, the page clears itself so kids can draw it
