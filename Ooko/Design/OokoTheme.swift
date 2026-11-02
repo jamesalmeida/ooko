@@ -70,6 +70,12 @@ enum OokoTheme {
     static let tileRadius: CGFloat = 30
     /// Minimum interactive target for kid controls.
     static let minTarget: CGFloat = 60
+    /// Round Back / Close toy circle on every kid screen — above `minTarget`.
+    static let backButtonSize: CGFloat = 64
+    /// Chevron / X glyph inside the back circle.
+    static let backIconSize: CGFloat = 22
+    /// Big chrome circles on the iPhone Duo laptop-posture deck.
+    static let laptopButtonSize: CGFloat = 76
     /// Plastic “lip” thickness under toy tiles.
     static let toyDepth: CGFloat = 5
 

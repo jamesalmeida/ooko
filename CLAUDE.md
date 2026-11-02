@@ -66,7 +66,9 @@ ooko/
 ## Concurrency protocol
 
 1. One primary session owns build bumps, releases, and narrative docs.
-2. Other sessions use worktrees and `cursor/<topic>` branches.
+2. Other sessions use their own worktrees, on branches named with a short
+   kebab-case description only (e.g. `letters-layout`). No `cursor/`,
+   `claude/`, or other tool prefixes.
 3. Never `git add -A`; stage explicit paths.
 4. Do not merge or push `main` without James’s clearance.
 

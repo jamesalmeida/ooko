@@ -6,9 +6,6 @@ struct TrashView: View {
     @State private var selectedTrash: TrashedPhoto?
     @State private var gridWidth: CGFloat = 0
 
-
-    private let chromeSize: CGFloat = 54
-
     var body: some View {
         ZStack {
             OokoTheme.pool.ignoresSafeArea()
@@ -17,8 +14,8 @@ struct TrashView: View {
                 HStack {
                     SoftReefChromeIconButton(
                         systemImage: "chevron.left",
-                        diameter: chromeSize,
-                        font: .body.weight(.bold),
+                        diameter: OokoTheme.backButtonSize,
+                        font: .system(size: OokoTheme.backIconSize, weight: .bold),
                         accessibilityLabel: "Back"
                     ) {
                         dismiss()

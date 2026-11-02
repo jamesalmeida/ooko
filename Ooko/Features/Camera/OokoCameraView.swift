@@ -142,7 +142,8 @@ struct OokoCameraView: View {
             HStack {
                 chromeButton(
                     systemImage: "chevron.left",
-                    accessibilityLabel: "Back"
+                    accessibilityLabel: "Back",
+                    diameter: OokoTheme.backButtonSize
                 ) {
                     dismiss()
                 }
@@ -356,8 +357,10 @@ struct OokoCameraView: View {
     }
 
     private func iconFont(for systemImage: String, diameter: CGFloat) -> Font {
-        if diameter > 54 { return .title.bold() }
-        return systemImage == "chevron.left" ? .body.weight(.bold) : .title3.bold()
+        if diameter >= OokoTheme.laptopButtonSize { return .title.bold() }
+        return systemImage == "chevron.left"
+            ? .system(size: OokoTheme.backIconSize, weight: .bold)
+            : .title3.bold()
     }
 
     private func capture() {

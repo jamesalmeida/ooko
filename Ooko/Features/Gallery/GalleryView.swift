@@ -74,8 +74,8 @@ struct GalleryView: View {
         HStack(spacing: 12) {
             SoftReefChromeIconButton(
                 systemImage: "chevron.left",
-                diameter: chromeSize,
-                font: .body.weight(.bold),
+                diameter: OokoTheme.backButtonSize,
+                font: .system(size: OokoTheme.backIconSize, weight: .bold),
                 accessibilityLabel: "Back"
             ) {
                 dismiss()

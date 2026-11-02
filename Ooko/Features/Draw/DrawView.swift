@@ -196,7 +196,7 @@ struct DrawView: View {
             systemImage: "chevron.left",
             role: .neutral,
             enabled: true,
-            diameter: buttonSize,
+            diameter: isLaptopPosture ? Self.laptopButtonSize : OokoTheme.backButtonSize,
             accessibilityLabel: "Back"
         ) {
             canvas.flushDraft()
@@ -281,9 +281,9 @@ struct DrawView: View {
     }
 
     private static let chromeInset: CGFloat = 16
-    private static let laptopButtonSize: CGFloat = 76
-    /// Leading sidebar width in landscape: inset + button + gap to the pad.
-    private static let sidebarWidth: CGFloat = chromeInset + DrawChromeButton.diameter + 14
+    private static let laptopButtonSize: CGFloat = OokoTheme.laptopButtonSize
+    /// Leading sidebar width in landscape: inset + widest button (Back) + gap to the pad.
+    private static let sidebarWidth: CGFloat = chromeInset + OokoTheme.backButtonSize + 14
 
     private func padRect(in size: CGSize) -> CGRect {
         if isLaptopPosture {
@@ -299,7 +299,7 @@ struct DrawView: View {
         let landscape = size.width > size.height
         let picker = canvas.toolPickerInsets
         let chromeLeading: CGFloat = landscape ? Self.sidebarWidth : Self.chromeInset
-        let chromeTop: CGFloat = landscape ? 16 : 72
+        let chromeTop: CGFloat = landscape ? 16 : 82
         // Extra room on trailing/bottom so the notepad stack peeks.
         let trailingPad: CGFloat = 22
         let bottomPad: CGFloat = 18
@@ -502,7 +502,7 @@ private struct DrawChromeButton: View {
 
     private var iconSize: CGFloat {
         switch role {
-        case .neutral: 18
+        case .neutral: OokoTheme.backIconSize * Self.diameter / OokoTheme.backButtonSize
         case .erase: 20
         case .save: 20
         }

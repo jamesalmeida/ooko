@@ -90,7 +90,16 @@ is not the default fill for every button.
   (`LaptopPostureReader`); flat open or closed keeps the normal layout.
   Draw does the same: the page sits on the top half, and Back, My Drawings,
   Eraser and Check (76pt) sit on a soft desk on the bottom half above the
-  PencilKit tray.
+  PencilKit tray. Letters matches it: pad on the top half; Back, the letter
+  pill, Eraser and Check (76pt) on the desk.
+- Back / Close circles are 64pt (`OokoTheme.backButtonSize`, above the 60pt
+  kid minimum) on every kid screen; 76pt on the laptop-posture deck.
+- Letters layout: the pad runs to the top of the screen with Back on its
+  top-left corner. Eraser · letter pill · Check sit along the pad's bottom
+  edge; the pill opens the letter picker. The picker sheet is only as tall as
+  its grid (at most 85% of the screen) so its grab handle never sits at the
+  top edge, where pulling it down opens system Search; tapping above the sheet
+  also closes it.
 - Draw landscape (any device): chrome lives in a leading sidebar — Back and the
   My Drawings circle at the top, Eraser then Check at the bottom — so the pad gets the full height.
 - Photo grids: at least 3 columns; add columns as width allows (~160pt cells).

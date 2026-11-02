@@ -51,6 +51,7 @@
 - [x] Letters voice re-recorded (all clips, one model): warm and encouraging instead of over-excited, softer try-again, effort-based praise instead of "Great!" (closes #6)
 - [x] Letters effort lines: every 20th success in a visit, Ooko praises the effort (4 lines, cycling)
 - [x] Letters show-letter off: the guide shown after a miss is a one-letter peek; the next letter starts hidden
+- [x] Letters layout: pad runs to the top with Back on its corner; letter pill between Eraser and Check; picker sheet fits its grid (≤85% height) so closing it doesn’t pull down system Search; iPhone Duo laptop posture (pad top half, 76pt controls on the bottom half, like Draw). Back/Close circles 64pt app-wide
 - [x] iPhone Duo: size-class layout (not idiom) for home tiles, orientation lock, and Draw/Letters picker insets; verified closed/open on Duo simulator (camera still needs a physical device)
 - [x] Draw app (PencilKit tray; draft persists on exit; green check saves + new page; pink eraser like Letters clears in place; two-finger tap undo)
 - [x] My Drawings: Draw saves to its own `DrawingStore` (not My Photos); latest-drawing circle beside Back opens the shelf; tapping a drawing reloads its strokes for editing and re-saving updates it in place

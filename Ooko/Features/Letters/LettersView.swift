@@ -41,6 +41,13 @@ struct LettersView: View {
     @State private var feedback: LetterFeedback?
     @State private var feedbackToken = 0
     @State private var shakeCount = 0
+    /// iPhone Duo half-folded like a laptop: pad on the top half, big buttons
+    /// and the PencilKit tray on the bottom half (same as Draw).
+    @State private var isLaptopPosture = false
+    /// Screen height, to keep the letter picker clear of the top edge.
+    @State private var containerHeight: CGFloat = 0
+    /// Picker content height, so the sheet only rises as far as it needs.
+    @State private var pickerContentHeight: CGFloat = 600
 
     private let pageCorner: CGFloat = 28
 
@@ -59,19 +66,24 @@ struct LettersView: View {
                 let pad = padRect(in: geo.size)
 
                 ZStack {
+                    if isLaptopPosture {
+                        laptopDeck(in: geo.size)
+                    }
                     notepadStack(pad: pad)
                     topSheet(pad: pad, canvasSize: geo.size)
-                    lettersChrome()
+                    lettersChrome(pad: pad, canvasSize: geo.size)
                         .zIndex(6)
                 }
                 .onChange(of: geo.size) { _, newSize in
                     canvas.updateLayoutForCanvasSize(newSize)
+                    containerHeight = newSize.height
                 }
                 .onAppear {
                     OrientationLock.setLandscapeAllowed(true)
                     LetterSecondOpinion.prewarm()
                     // Saved mode may be 123 while the round starts on "A".
                     letter = LetterRound.normalized(letter, for: caseMode)
+                    containerHeight = geo.size.height
                     DispatchQueue.main.async {
                         canvas.installToolPickerIfNeeded()
                         canvas.updateLayoutForCanvasSize(geo.size)
@@ -81,6 +93,15 @@ struct LettersView: View {
                 .onDisappear {
                     speaker.stop()
                     OrientationLock.setLandscapeAllowed(false)
+                }
+            }
+            // Laptop posture splits at the hinge, so measure the whole screen.
+            .ignoresSafeArea(edges: isLaptopPosture ? .all : [])
+            .background {
+                LaptopPostureReader { isLaptop in
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        isLaptopPosture = isLaptop
+                    }
                 }
             }
 
@@ -129,12 +150,24 @@ struct LettersView: View {
                 },
                 onToggleVoice: {
                     toggleVoice()
+                },
+                compact: containerHeight > 0 && containerHeight < 760,
+                onContentHeight: { height in
+                    pickerContentHeight = height
                 }
             )
-            .presentationDetents([.large])
+            // Only as tall as the grid, and never up at the screen's top edge:
+            // closing a full-height sheet's handle kept pulling down Search/Siri.
+            .presentationDetents([.height(pickerSheetHeight)])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(28)
         }
+    }
+
+    private var pickerSheetHeight: CGFloat {
+        let fitted = pickerContentHeight + 12
+        guard containerHeight > 0 else { return fitted }
+        return min(fitted, containerHeight * 0.85)
     }
 
     private var paperBackground: some View {
@@ -165,9 +198,6 @@ struct LettersView: View {
 
     @ViewBuilder
     private func topSheet(pad: CGRect, canvasSize: CGSize) -> some View {
-        let cornerInset: CGFloat = 14
-        let actionSize: CGFloat = 54
-
         ZStack {
             RoundedRectangle(cornerRadius: pageCorner, style: .continuous)
                 .fill(OokoTheme.foam)
@@ -202,39 +232,22 @@ struct LettersView: View {
                     .zIndex(2)
             }
 
-            VStack {
-                Spacer(minLength: 0)
-                HStack {
-                    chromeButton(
-                        systemImage: "eraser.fill",
-                        fill: OokoTheme.eraserPink,
-                        depth: OokoTheme.eraserPinkDeep,
-                        foreground: .white,
-                        label: "Start over",
-                        diameter: actionSize
-                    ) {
-                        guard !isBusy else { return }
-                        canvas.clearUndoably()
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    }
-
+            // Laptop posture moves these to the bottom-half deck.
+            if !isLaptopPosture {
+                VStack {
                     Spacer(minLength: 0)
-
-                    chromeButton(
-                        systemImage: "checkmark",
-                        fill: OokoTheme.kelp,
-                        depth: OokoTheme.kelpDeep,
-                        foreground: .white,
-                        label: "Check letter",
-                        diameter: actionSize
-                    ) {
-                        checkLetter(in: canvasSize)
+                    HStack(spacing: 10) {
+                        eraserButton(diameter: Self.actionSize)
+                        Spacer(minLength: 0)
+                        letterPill(large: false)
+                        Spacer(minLength: 0)
+                        checkButton(diameter: Self.actionSize, canvasSize: canvasSize)
                     }
+                    .padding(.horizontal, Self.cornerInset)
+                    .padding(.bottom, Self.cornerInset)
                 }
-                .padding(.horizontal, cornerInset)
-                .padding(.bottom, cornerInset)
+                .allowsHitTesting(!isBusy)
             }
-            .allowsHitTesting(!isBusy)
         }
         .frame(width: pad.width, height: pad.height)
         .modifier(PadShake(animatableData: CGFloat(shakeCount)))
@@ -245,64 +258,130 @@ struct LettersView: View {
         .accessibilityHint("Two-finger tap to undo. Pink eraser clears. Green check checks your letter.")
     }
 
-    /// Kid chrome: back · centered status pill (opens letter picker).
+    /// Back sits on the paper's top-left corner; the letter pill sits between
+    /// Eraser and Check at the bottom of the pad. Laptop posture: all of it on
+    /// the bottom-half deck, bigger.
     @ViewBuilder
-    private func lettersChrome() -> some View {
-        VStack(spacing: 0) {
-            ZStack {
-                HStack {
-                    chromeButton(
-                        systemImage: "chevron.left",
-                        fill: OokoTheme.foam,
-                        depth: OokoTheme.foamDeep,
-                        foreground: OokoTheme.reefInk,
-                        label: "Back"
-                    ) {
-                        speaker.stop()
-                        dismiss()
-                    }
-                    Spacer(minLength: 0)
-                }
+    private func lettersChrome(pad: CGRect, canvasSize: CGSize) -> some View {
+        if isLaptopPosture {
+            let size = OokoTheme.laptopButtonSize
+            VStack(spacing: 0) {
+                Color.clear
+                    .frame(height: canvasSize.height / 2)
+                    .allowsHitTesting(false)
 
-                Button {
-                    guard !isBusy else { return }
-                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                    showingLetterPicker = true
-                } label: {
-                    HStack(spacing: 8) {
-                        if randomMode {
-                            Image(systemName: "shuffle")
-                                .font(.system(size: 16, weight: .bold))
-                        }
-                        Text(statusChip)
-                            .font(.system(size: 20, weight: .bold, design: .rounded))
-                            .lineLimit(1)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 14, weight: .bold))
-                            .opacity(0.55)
-                    }
-                    .foregroundStyle(OokoTheme.reefInk)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 14)
-                    .background {
-                        Capsule(style: .continuous)
-                            .fill(OokoTheme.foam)
-                            .shadow(color: OokoTheme.foamDeep.opacity(0.9), radius: 0, y: OokoTheme.toyDepth)
-                    }
+                HStack(spacing: 24) {
+                    backButton(diameter: size)
+                    Spacer(minLength: 8)
+                    letterPill(large: true)
+                    Spacer(minLength: 8)
+                    eraserButton(diameter: size)
+                    checkButton(diameter: size, canvasSize: canvasSize)
                 }
-                .buttonStyle(SoftReefPressStyle())
-                .disabled(isBusy)
-                .opacity(isBusy ? 0.5 : 1)
-                .accessibilityLabel(statusChip)
-                .accessibilityHint("Choose a letter")
-                .accessibilityValue(randomMode ? "Random mode on" : "Letter \(target)")
+                .padding(.horizontal, 32)
+                .frame(maxHeight: .infinity)
+                .padding(.bottom, canvas.toolPickerInsets.bottom + 16)
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 8)
-
-            Spacer()
+        } else {
+            backButton(diameter: OokoTheme.backButtonSize)
+                .position(
+                    x: pad.minX + Self.cornerInset + OokoTheme.backButtonSize / 2,
+                    y: pad.minY + Self.cornerInset + OokoTheme.backButtonSize / 2
+                )
         }
     }
+
+    /// Bottom half of the half-folded Duo: a soft desk under the buttons and tray.
+    private func laptopDeck(in size: CGSize) -> some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: size.height / 2)
+            OokoTheme.foamDeep.opacity(0.5)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func backButton(diameter: CGFloat) -> some View {
+        chromeButton(
+            systemImage: "chevron.left",
+            fill: OokoTheme.foam,
+            depth: OokoTheme.foamDeep,
+            foreground: OokoTheme.reefInk,
+            label: "Back",
+            diameter: diameter,
+            iconSize: OokoTheme.backIconSize * diameter / OokoTheme.backButtonSize
+        ) {
+            speaker.stop()
+            dismiss()
+        }
+    }
+
+    private func eraserButton(diameter: CGFloat) -> some View {
+        chromeButton(
+            systemImage: "eraser.fill",
+            fill: OokoTheme.eraserPink,
+            depth: OokoTheme.eraserPinkDeep,
+            foreground: .white,
+            label: "Start over",
+            diameter: diameter
+        ) {
+            guard !isBusy else { return }
+            canvas.clearUndoably()
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+    }
+
+    private func checkButton(diameter: CGFloat, canvasSize: CGSize) -> some View {
+        chromeButton(
+            systemImage: "checkmark",
+            fill: OokoTheme.kelp,
+            depth: OokoTheme.kelpDeep,
+            foreground: .white,
+            label: "Check letter",
+            diameter: diameter
+        ) {
+            checkLetter(in: canvasSize)
+        }
+    }
+
+    /// Status pill ("Draw A", "Try again"…) — tap to open the letter picker.
+    private func letterPill(large: Bool) -> some View {
+        Button {
+            guard !isBusy else { return }
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            showingLetterPicker = true
+        } label: {
+            HStack(spacing: 8) {
+                if randomMode {
+                    Image(systemName: "shuffle")
+                        .font(.system(size: large ? 20 : 16, weight: .bold))
+                }
+                Text(statusChip)
+                    .font(.system(size: large ? 26 : 20, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Image(systemName: "chevron.up")
+                    .font(.system(size: large ? 17 : 14, weight: .bold))
+                    .opacity(0.55)
+            }
+            .foregroundStyle(OokoTheme.reefInk)
+            .padding(.horizontal, large ? 28 : 20)
+            .frame(minHeight: large ? 64 : OokoTheme.minTarget)
+            .background {
+                Capsule(style: .continuous)
+                    .fill(OokoTheme.foam)
+                    .shadow(color: OokoTheme.foamDeep.opacity(0.9), radius: 0, y: OokoTheme.toyDepth)
+            }
+        }
+        .buttonStyle(SoftReefPressStyle())
+        .disabled(isBusy)
+        .opacity(isBusy ? 0.5 : 1)
+        .accessibilityLabel(statusChip)
+        .accessibilityHint("Choose a letter")
+        .accessibilityValue(randomMode ? "Random mode on" : "Letter \(target)")
+    }
+
+    private static let cornerInset: CGFloat = 14
+    private static let actionSize: CGFloat = 54
 
     private func chromeButton(
         systemImage: String,
@@ -311,13 +390,14 @@ struct LettersView: View {
         foreground: Color,
         label: String,
         diameter: CGFloat = 54,
+        iconSize: CGFloat? = nil,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             ZStack {
                 SoftReefToyCircle(fill: fill, depth: depth, diameter: diameter)
                 Image(systemName: systemImage)
-                    .font(.system(size: diameter < 50 ? 15 : 18, weight: .bold))
+                    .font(.system(size: iconSize ?? 18 * diameter / 54, weight: .bold))
                     .foregroundStyle(foreground)
                     .offset(y: -1)
             }
@@ -329,9 +409,20 @@ struct LettersView: View {
     }
 
     private func padRect(in size: CGSize) -> CGRect {
+        if isLaptopPosture {
+            // Top (standing) half only; the stack peeks out above the hinge.
+            let inset: CGFloat = 20
+            return CGRect(
+                x: inset,
+                y: inset,
+                width: max(120, size.width - inset - 30),
+                height: max(120, size.height / 2 - inset - 22)
+            )
+        }
         let picker = canvas.toolPickerInsets
         let chromeLeading: CGFloat = 16
-        let chromeTop: CGFloat = 78
+        // Paper runs to the top; Back floats on its top-left corner.
+        let chromeTop: CGFloat = 12
         let trailingPad: CGFloat = 22
         let bottomPad: CGFloat = 18
 
@@ -555,21 +646,41 @@ private struct LetterPickerSheet: View {
     let onToggleLines: () -> Void
     let onToggleGuide: () -> Void
     let onToggleVoice: () -> Void
+    /// Short screen: smaller tiles so the whole grid fits without scrolling.
+    let compact: Bool
+    /// Natural height of the picker, for a sheet that fits it.
+    let onContentHeight: (CGFloat) -> Void
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 5)
-    private let cellHeight: CGFloat = 64
+    private var gap: CGFloat { compact ? 10 : 12 }
+    private var columns: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: gap), count: 5) }
+    private var cellHeight: CGFloat { compact ? 56 : 64 }
 
     var body: some View {
-        VStack(spacing: 18) {
+        // Scrolls only when the screen is too short (phone landscape).
+        ScrollView {
+            content
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    onContentHeight(height)
+                }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .ignoresSafeArea(.container, edges: .horizontal)
+        .background(OokoTheme.pool.ignoresSafeArea())
+    }
+
+    private var content: some View {
+        VStack(spacing: compact ? 14 : 18) {
             Text(caseMode == .numbers ? "Pick a number" : "Pick a letter")
                 .font(.system(size: 22, weight: .bold, design: .rounded))
                 .foregroundStyle(OokoTheme.reefInk)
-                .padding(.top, 8)
+                // Room under the grab handle.
+                .padding(.top, 22)
 
             caseSwitch
                 .padding(.horizontal, 18)
 
-            LazyVGrid(columns: columns, spacing: 12) {
+            LazyVGrid(columns: columns, spacing: gap) {
                 ForEach(LetterRound.characters(for: caseMode), id: \.self) { base in
                     let item = caseMode.text(for: base)
                     let isSelected = base == selected && !randomMode
@@ -669,15 +780,13 @@ private struct LetterPickerSheet: View {
                 .accessibilityLabel(voiceEnabled ? "Turn off Ooko’s voice" : "Turn on Ooko’s voice")
             }
             .padding(.horizontal, 18)
-
-            Spacer(minLength: 8)
         }
-        .background(OokoTheme.pool.ignoresSafeArea())
+        .padding(.bottom, 24)
     }
 
     /// Big ABC / abc / Aa / 123 toy switch — picks what the grid, Random, and Next use.
     private var caseSwitch: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: gap) {
             ForEach(LetterCaseMode.allCases) { mode in
                 caseButton(mode)
             }
@@ -694,7 +803,7 @@ private struct LetterPickerSheet: View {
                 .font(Font(LetterGuideFont.uiFont(size: 26)))
                 .foregroundStyle(isOn ? OokoTheme.foam : OokoTheme.reefInk)
                 .frame(maxWidth: .infinity)
-                .frame(height: 56)
+                .frame(height: compact ? 50 : 56)
                 .background {
                     gridTile(
                         fill: isOn ? OokoTheme.ookoPurple : OokoTheme.foam,

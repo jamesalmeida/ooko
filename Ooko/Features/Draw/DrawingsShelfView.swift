@@ -15,8 +15,6 @@ struct DrawingsShelfView: View {
     @State private var showSavedToast = false
     @State private var exportError: (title: String, message: String)?
 
-    private let chromeSize: CGFloat = 54
-
     var body: some View {
         ZStack {
             OokoTheme.pool.ignoresSafeArea()
@@ -25,8 +23,8 @@ struct DrawingsShelfView: View {
                 HStack(spacing: 12) {
                     SoftReefChromeIconButton(
                         systemImage: "chevron.left",
-                        diameter: chromeSize,
-                        font: .body.weight(.bold),
+                        diameter: OokoTheme.backButtonSize,
+                        font: .system(size: OokoTheme.backIconSize, weight: .bold),
                         accessibilityLabel: "Back to drawing",
                         action: onClose
                     )

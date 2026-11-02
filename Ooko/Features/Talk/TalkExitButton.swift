@@ -4,7 +4,7 @@ import SwiftUI
 struct TalkExitButton: View {
     let action: () -> Void
 
-    private let size: CGFloat = 54
+    private let size: CGFloat = OokoTheme.backButtonSize
 
     var body: some View {
         Button(action: action) {
@@ -16,7 +16,7 @@ struct TalkExitButton: View {
                 )
 
                 Image(systemName: "xmark")
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .font(.system(size: OokoTheme.backIconSize, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .offset(y: -1)
             }
