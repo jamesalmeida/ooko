@@ -20,6 +20,9 @@ struct DrawView: View {
     @State private var showingDrawings = false
     /// Saved drawing currently on the pad (re-opened from My Drawings).
     @State private var editingDrawingID = DrawingDraftStore.editingDrawingID
+    /// iPhone Duo half-folded like a laptop: page on the top half, big buttons
+    /// and the PencilKit tray on the bottom half.
+    @State private var isLaptopPosture = false
 
     private enum TearPhase: Equatable {
         case idle
@@ -39,6 +42,10 @@ struct DrawView: View {
                 let pad = padRect(in: geo.size)
 
                 ZStack {
+                    if isLaptopPosture {
+                        laptopDeck(in: geo.size)
+                    }
+
                     notepadStack(pad: pad)
 
                     topSheet(pad: pad)
@@ -78,6 +85,15 @@ struct DrawView: View {
                 .onDisappear {
                     canvas.flushDraft()
                     OrientationLock.setLandscapeAllowed(false)
+                }
+            }
+            // Laptop posture splits at the hinge, so measure the whole screen.
+            .ignoresSafeArea(edges: isLaptopPosture ? .all : [])
+            .background {
+                LaptopPostureReader { isLaptop in
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        isLaptopPosture = isLaptop
+                    }
                 }
             }
 
@@ -164,18 +180,29 @@ struct DrawView: View {
         .accessibilityHint("Two-finger tap to undo. Green check saves to My Drawings and starts a new page.")
     }
 
+    /// Bottom half of the half-folded Duo: a soft desk under the buttons and tray.
+    private func laptopDeck(in size: CGSize) -> some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: size.height / 2)
+            OokoTheme.foamDeep.opacity(0.5)
+        }
+        .allowsHitTesting(false)
+    }
+
     @ViewBuilder
     private func drawChrome(in size: CGSize) -> some View {
+        let buttonSize = isLaptopPosture ? Self.laptopButtonSize : DrawChromeButton.diameter
         let back = DrawChromeButton(
             systemImage: "chevron.left",
             role: .neutral,
             enabled: true,
+            diameter: buttonSize,
             accessibilityLabel: "Back"
         ) {
             canvas.flushDraft()
             dismiss()
         }
-        let shelf = DrawingsShelfButton(diameter: DrawChromeButton.diameter) {
+        let shelf = DrawingsShelfButton(diameter: buttonSize) {
             openDrawings()
         }
         .disabled(!canAct)
@@ -186,6 +213,7 @@ struct DrawView: View {
             role: .erase,
             enabled: canAct,
             fadesWhenDisabled: false,
+            diameter: buttonSize,
             accessibilityLabel: "Start over"
         ) {
             eraseAll()
@@ -195,12 +223,31 @@ struct DrawView: View {
             role: .save,
             enabled: canAct,
             fadesWhenDisabled: false,
+            diameter: buttonSize,
             accessibilityLabel: "Save and new page"
         ) {
             handlePageAction(save: true, in: size)
         }
 
-        if size.width > size.height {
+        if isLaptopPosture {
+            // Bottom half, above the PencilKit tray, with bigger buttons.
+            VStack(spacing: 0) {
+                Color.clear
+                    .frame(height: size.height / 2)
+                    .allowsHitTesting(false)
+
+                HStack(spacing: 28) {
+                    back
+                    shelf
+                    Spacer(minLength: 8)
+                    eraser
+                    save
+                }
+                .padding(.horizontal, 32)
+                .frame(maxHeight: .infinity)
+                .padding(.bottom, canvas.toolPickerInsets.bottom + 16)
+            }
+        } else if size.width > size.height {
             // Landscape: height is scarce, so chrome moves to a leading sidebar
             // and the pad takes the full height.
             HStack {
@@ -234,10 +281,21 @@ struct DrawView: View {
     }
 
     private static let chromeInset: CGFloat = 16
+    private static let laptopButtonSize: CGFloat = 76
     /// Leading sidebar width in landscape: inset + button + gap to the pad.
     private static let sidebarWidth: CGFloat = chromeInset + DrawChromeButton.diameter + 14
 
     private func padRect(in size: CGSize) -> CGRect {
+        if isLaptopPosture {
+            // Top (standing) half only; the stack peeks out above the hinge.
+            let inset: CGFloat = 20
+            return CGRect(
+                x: inset,
+                y: inset,
+                width: max(120, size.width - inset - 30),
+                height: max(120, size.height / 2 - inset - 22)
+            )
+        }
         let landscape = size.width > size.height
         let picker = canvas.toolPickerInsets
         let chromeLeading: CGFloat = landscape ? Self.sidebarWidth : Self.chromeInset
@@ -414,11 +472,12 @@ private struct DrawChromeButton: View {
     var enabled: Bool = true
     /// Eraser/check stay full strength even while an animation is running.
     var fadesWhenDisabled: Bool = true
+    var diameter: CGFloat = DrawChromeButton.diameter
     let accessibilityLabel: String
     let action: () -> Void
 
     static let diameter: CGFloat = 54
-    private var size: CGFloat { Self.diameter }
+    private var size: CGFloat { diameter }
 
     var body: some View {
         Button(action: action) {
@@ -430,7 +489,7 @@ private struct DrawChromeButton: View {
                 )
 
                 Image(systemName: systemImage)
-                    .font(.system(size: iconSize, weight: .bold))
+                    .font(.system(size: iconSize * diameter / Self.diameter, weight: .bold))
                     .foregroundStyle(foreground)
                     .offset(y: -1)
             }

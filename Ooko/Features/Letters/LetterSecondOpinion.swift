@@ -62,9 +62,12 @@ enum LetterSecondOpinion {
     }
 
     static func matches(_ reading: String, target: String) -> Bool {
-        let letters = reading.filter(\.isLetter)
+        let letters = reading.filter { $0.isLetter || $0.isNumber }
         guard letters.count == 1, let read = letters.first, let want = target.first else { return false }
         if read == want { return true }
+        // A kid's zero is the letter O's circle; a plain-stick one is an I or l.
+        if want == "0", read == "O" || read == "o" { return true }
+        if want == "1", read == "I" || read == "l" { return true }
         let lower = Character(read.lowercased())
         return lower == Character(want.lowercased()) && sameShapeLetters.contains(lower)
     }
@@ -73,22 +76,23 @@ enum LetterSecondOpinion {
 
     @Generable
     struct Reading {
-        @Guide(description: "The one letter drawn, uppercase or lowercase exactly as written, or none if it is not a letter")
+        @Guide(description: "The one letter or digit drawn, uppercase or lowercase exactly as written, or none if it is neither")
         let letter: String
     }
 
     private static let instructions = """
         You read young children's handwriting. Each image shows one hand-drawn letter \
-        of the English alphabet in dark ink on white. Children's letters are wobbly and \
-        may have a small extra or overlapping stroke. Say which letter it is, keeping \
-        its case. If it is a scribble, a picture, or not a letter, say none.
+        of the English alphabet or one digit 0–9, in dark ink on white. Children's \
+        writing is wobbly and may have a small extra or overlapping stroke. Say which \
+        letter or digit it is, keeping a letter's case. If it is a scribble, a picture, \
+        or neither, say none.
         """
 
     @available(iOS 27.0, *)
     private static func read(_ image: CGImage) async throws -> String {
         let session = LanguageModelSession(instructions: instructions)
         let response = try await session.respond(generating: Reading.self) {
-            "Which letter is this?"
+            "Which letter or digit is this?"
             Attachment(image)
         }
         return response.content.letter

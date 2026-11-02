@@ -1,27 +1,43 @@
 import Foundation
 
-/// A–Z practice rounds for Letters. Rounds always track the uppercase base
-/// letter; `LetterCaseMode` decides what the kid actually draws.
+/// A–Z (and 0–9) practice rounds for Letters. Letter rounds track the uppercase
+/// base letter; `LetterCaseMode` decides what the kid actually draws. Number
+/// rounds track the digit.
 enum LetterRound {
     static let alphabet: [Character] = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+    static let digits: [Character] = Array("0123456789")
 
-    static func index(of letter: Character) -> Int {
-        alphabet.firstIndex(of: upper(letter)) ?? 0
+    /// What a round walks through: digits for numbers, otherwise the alphabet.
+    static func characters(for mode: LetterCaseMode) -> [Character] {
+        mode == .numbers ? digits : alphabet
     }
 
-    static func letter(after letter: Character) -> Character {
-        alphabet[(index(of: letter) + 1) % alphabet.count]
+    /// `letter` if this mode has it, else the mode's first (switching ABC ↔ 123).
+    static func normalized(_ letter: Character, for mode: LetterCaseMode) -> Character {
+        let set = characters(for: mode)
+        return set.contains(upper(letter)) ? upper(letter) : set[0]
     }
 
-    static func letter(before letter: Character) -> Character {
-        alphabet[(index(of: letter) - 1 + alphabet.count) % alphabet.count]
+    static func index(of letter: Character, in mode: LetterCaseMode = .upper) -> Int {
+        characters(for: mode).firstIndex(of: upper(letter)) ?? 0
     }
 
-    static func randomLetter(excluding current: Character? = nil) -> Character {
-        var pick = alphabet.randomElement() ?? "A"
-        if let current, alphabet.count > 1 {
+    static func letter(after letter: Character, in mode: LetterCaseMode = .upper) -> Character {
+        let set = characters(for: mode)
+        return set[(index(of: letter, in: mode) + 1) % set.count]
+    }
+
+    static func letter(before letter: Character, in mode: LetterCaseMode = .upper) -> Character {
+        let set = characters(for: mode)
+        return set[(index(of: letter, in: mode) - 1 + set.count) % set.count]
+    }
+
+    static func randomLetter(excluding current: Character? = nil, in mode: LetterCaseMode = .upper) -> Character {
+        let set = characters(for: mode)
+        var pick = set.randomElement() ?? set[0]
+        if let current, set.count > 1 {
             while pick == upper(current) {
-                pick = alphabet.randomElement() ?? "A"
+                pick = set.randomElement() ?? set[0]
             }
         }
         return pick
@@ -31,11 +47,12 @@ enum LetterRound {
     static func lower(_ letter: Character) -> Character { Character(letter.lowercased()) }
 }
 
-/// Big letters, little letters, or both side by side ("Aa").
+/// Big letters, little letters, both side by side ("Aa"), or numbers 0–9.
 enum LetterCaseMode: String, CaseIterable, Identifiable {
     case upper
     case lower
     case both
+    case numbers
 
     var id: String { rawValue }
 
@@ -43,7 +60,7 @@ enum LetterCaseMode: String, CaseIterable, Identifiable {
     func glyphs(for letter: Character) -> [String] {
         let base = LetterRound.upper(letter)
         switch self {
-        case .upper: return [String(base)]
+        case .upper, .numbers: return [String(base)]
         case .lower: return [String(LetterRound.lower(base))]
         case .both: return [String(base), String(LetterRound.lower(base))]
         }
@@ -58,6 +75,7 @@ enum LetterCaseMode: String, CaseIterable, Identifiable {
         case .upper: "ABC"
         case .lower: "abc"
         case .both: "Aa"
+        case .numbers: "123"
         }
     }
 
@@ -66,6 +84,7 @@ enum LetterCaseMode: String, CaseIterable, Identifiable {
         case .upper: "Big letters"
         case .lower: "Little letters"
         case .both: "Big and little letters"
+        case .numbers: "Numbers"
         }
     }
 }
@@ -82,10 +101,13 @@ enum LetterCoachLines {
     // say the letter name the same either way, so they reuse uppercase clips.
 
     static func introduce(_ letter: Character, mode: LetterCaseMode) -> CoachLine {
+        if letter.isNumber {
+            return CoachLine(text: "Let’s draw the number \(letter)!", clip: "introduce_num_\(letter)")
+        }
         let l = LetterRound.upper(letter)
         let lo = LetterRound.lower(l)
         switch mode {
-        case .upper:
+        case .upper, .numbers:
             return CoachLine(text: "Let’s draw the letter \(l)!", clip: "introduce_\(l)")
         case .lower:
             return CoachLine(text: "Let’s draw lowercase \(lo)!", clip: "introduce_lower_\(l)")
@@ -95,10 +117,13 @@ enum LetterCoachLines {
     }
 
     static func showGuide(_ letter: Character, mode: LetterCaseMode) -> CoachLine {
+        if letter.isNumber {
+            return CoachLine(text: "Here’s \(letter). Trace it with your crayon.", clip: "guide_num_\(letter)")
+        }
         let l = LetterRound.upper(letter)
         let lo = LetterRound.lower(l)
         switch mode {
-        case .upper:
+        case .upper, .numbers:
             return CoachLine(text: "Here’s \(l). Trace it with your crayon.", clip: "guide_\(l)")
         case .lower:
             return CoachLine(text: "Here’s lowercase \(lo). Trace it with your crayon.", clip: "guide_lower_\(l)")
@@ -111,10 +136,16 @@ enum LetterCoachLines {
     }
 
     static func blank(_ letter: Character, mode: LetterCaseMode) -> CoachLine {
+        if letter.isNumber {
+            return CoachLine(
+                text: "Draw \(article(for: letter)) \(letter) on the page, then tap the check.",
+                clip: "blank_num_\(letter)"
+            )
+        }
         let l = LetterRound.upper(letter)
         let lo = LetterRound.lower(l)
         switch mode {
-        case .upper:
+        case .upper, .numbers:
             return CoachLine(
                 text: "Draw \(article(for: l)) \(l) on the page, then tap the check.",
                 clip: "blank_\(l)"
@@ -141,6 +172,13 @@ enum LetterCoachLines {
     }
 
     static func practiceLines(_ letter: Character, mode: LetterCaseMode) -> [CoachLine] {
+        if letter.isNumber {
+            return [
+                CoachLine(text: "Nice try! Look at the \(letter) and draw it again.", clip: "practice1_num_\(letter)"),
+                CoachLine(text: "Almost! Trace the \(letter) with your crayon.", clip: "practice2_num_\(letter)"),
+                CoachLine(text: "Keep going — make your \(letter) match the guide.", clip: "practice3_num_\(letter)"),
+            ]
+        }
         let l = LetterRound.upper(letter)
         let lines = [
             CoachLine(text: "Nice try! Look at the \(l) and draw it again.", clip: "practice1_\(l)"),
@@ -152,6 +190,13 @@ enum LetterCoachLines {
     }
 
     static func greatLines(_ letter: Character) -> [CoachLine] {
+        if letter.isNumber {
+            return [
+                CoachLine(text: "Great \(letter)! Let’s try another number.", clip: "great1_num_\(letter)"),
+                CoachLine(text: "Yes! That looks like \(article(for: letter)) \(letter). Next one!", clip: "great2_num_\(letter)"),
+                CoachLine(text: "Awesome writing! Ready for the next number?", clip: "great3_num"),
+            ]
+        }
         let letter = LetterRound.upper(letter)
         return [
             CoachLine(text: "Great \(letter)! Let’s try another letter.", clip: "great1_\(letter)"),
@@ -164,7 +209,7 @@ enum LetterCoachLines {
     static var allLines: [CoachLine] {
         var lines: [CoachLine] = []
         for letter in LetterRound.alphabet {
-            for mode in LetterCaseMode.allCases {
+            for mode in LetterCaseMode.allCases where mode != .numbers {
                 lines.append(introduce(letter, mode: mode))
                 lines.append(showGuide(letter, mode: mode))
                 lines.append(blank(letter, mode: mode))
@@ -172,13 +217,20 @@ enum LetterCoachLines {
             }
             lines += greatLines(letter)
         }
+        for digit in LetterRound.digits {
+            lines.append(introduce(digit, mode: .numbers))
+            lines.append(showGuide(digit, mode: .numbers))
+            lines.append(blank(digit, mode: .numbers))
+            lines += practiceLines(digit, mode: .numbers)
+            lines += greatLines(digit)
+        }
         var seen = Set<String>()
         return lines.filter { seen.insert($0.clip).inserted }
     }
 
-    /// "an A", "an F", "a B" — letter names that start with a vowel sound take "an".
+    /// "an A", "an F", "a B", "an 8" — names that start with a vowel sound take "an".
     static func article(for letter: Character) -> String {
-        "AEFHILMNORSX".contains(letter) ? "an" : "a"
+        "AEFHILMNORSX8".contains(letter) ? "an" : "a"
     }
 
     // Short on-screen chips — voice still uses the full lines above.

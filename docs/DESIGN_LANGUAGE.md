@@ -88,6 +88,9 @@ is not the default fill for every button.
   gray deck (`OokoTheme.cameraDeck`) on the bottom half — Back, Photos,
   a bigger shutter, flip, flashlight. Detected with `UIHingeInteraction`
   (`LaptopPostureReader`); flat open or closed keeps the normal layout.
+  Draw does the same: the page sits on the top half, and Back, My Drawings,
+  Eraser and Check (76pt) sit on a soft desk on the bottom half above the
+  PencilKit tray.
 - Draw landscape (any device): chrome lives in a leading sidebar — Back and the
   My Drawings circle at the top, Eraser then Check at the bottom — so the pad gets the full height.
 - Photo grids: at least 3 columns; add columns as width allows (~160pt cells).
@@ -105,7 +108,11 @@ is not the default fill for every button.
   from on-device Apple Intelligence (iOS 27+ vision): it reads each failing
   letter without being told the answer, and a match passes. The chip says
   “Ooko is looking…” for the ~1s this takes; it never turns a pass into a fail.
-- Letters case switch is ABC / abc / Aa (big + little side by side).
+- Letters case switch is ABC / abc / Aa (big + little side by side) / 123
+  (numbers 0–9, same pad, checking and coach lines; switching between letters
+  and numbers starts at A or 0).
+- Letters show-letter (eye) off: a miss or blank check still shows the guide,
+  but only for that letter — the next letter starts hidden again.
 - Letters lowercase: ABC / abc toy switch atop the picker; guide letters use
   SF Rounded Bold with the one-storey “a” (`LetterGuideFont`). Avoid “big”
   wording in lowercase coaching.

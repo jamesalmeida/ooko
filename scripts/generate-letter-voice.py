@@ -49,8 +49,11 @@ LETTER_NAMES = {
 }
 
 
+DIGITS = "0123456789"
+
+
 def article(letter):
-    return "an" if letter in "AEFHILMNORSX" else "a"
+    return "an" if letter in "AEFHILMNORSX8" else "a"
 
 
 def build_lines():
@@ -75,6 +78,17 @@ def build_lines():
         lines[f"guide_both_{l}"] = (f"Here’s big {l} and little {lo}. Trace them with your crayon.", l)
         lines[f"blank_both_{l}"] = (f"Draw big {l} and little {lo}, then tap the check.", l)
     lines["great3"] = ("Awesome writing! Ready for the next letter?", None)
+    # Number rounds (0–9). Digits read naturally ("three"), so no letter rule.
+    for n in DIGITS:
+        lines[f"introduce_num_{n}"] = (f"Let’s draw the number {n}!", None)
+        lines[f"guide_num_{n}"] = (f"Here’s {n}. Trace it with your crayon.", None)
+        lines[f"blank_num_{n}"] = (f"Draw {article(n)} {n} on the page, then tap the check.", None)
+        lines[f"practice1_num_{n}"] = (f"Nice try! Look at the {n} and draw it again.", None)
+        lines[f"practice2_num_{n}"] = (f"Almost! Trace the {n} with your crayon.", None)
+        lines[f"practice3_num_{n}"] = (f"Keep going — make your {n} match the guide.", None)
+        lines[f"great1_num_{n}"] = (f"Great {n}! Let’s try another number.", None)
+        lines[f"great2_num_{n}"] = (f"Yes! That looks like {article(n)} {n}. Next one!", None)
+    lines["great3_num"] = ("Awesome writing! Ready for the next number?", None)
     return lines
 
 
@@ -127,7 +141,7 @@ def synthesize(text, letter, key):
     # Director's-notes layout: the model performs only the TRANSCRIPT section.
     prompt = (
         "# AUDIO PROFILE: Ooko\n"
-        "A gentle, cheerful cartoon octopus who helps little kids practice letters.\n\n"
+        "A gentle, cheerful cartoon octopus who helps little kids practice letters and numbers.\n\n"
         "### DIRECTOR'S NOTES\n" + notes + "\n"
         # Dashes made some TTS models return no audio; a comma reads the same.
         "#### TRANSCRIPT\n" + text.replace(" — ", ", ")
@@ -198,7 +212,8 @@ def check(wav_bytes, text, letter, key):
         "You are checking a recorded voice line for a kids app.\n"
         f"Expected line: {text}\n"
         "Return JSON with keys: transcript (what is spoken), "
-        '"exact": true only if the spoken words match the expected line (ignore punctuation/case) '
+        '"exact": true only if the spoken words match the expected line (ignore punctuation/case; '
+        'a digit and its number word are the same, e.g. 3 = three) '
         "with no extra or missing words, " + letter_rule
     )
     body = {

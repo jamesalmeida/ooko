@@ -22,7 +22,7 @@ enum LetterGuideFont {
 /// The on-screen guide and `LetterJudge` both use this, so judging matches what
 /// kids see. Everything scales with the pad, so a 2× ink bitmap lines up too.
 ///
-/// Font size depends on the mode (widest letter in the alphabet), not the
+/// Font size depends on the mode (widest letter or digit in its set), not the
 /// current letter, so the lines stay put from letter to letter.
 struct LetterGuideLayout {
     struct Glyph {
@@ -109,7 +109,7 @@ struct LetterGuideLayout {
     /// Widest target per mode, in ems, so size never jumps between letters.
     private static let widestEm: [LetterCaseMode: CGFloat] = Dictionary(
         uniqueKeysWithValues: LetterCaseMode.allCases.map { mode in
-            let widest = LetterRound.alphabet.map { base in
+            let widest = LetterRound.characters(for: mode).map { base in
                 rowWidth(mode.glyphs(for: base), font: referenceFont) / referenceFont.pointSize
             }.max() ?? 1
             return (mode, widest)

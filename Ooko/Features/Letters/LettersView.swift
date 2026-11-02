@@ -24,6 +24,9 @@ struct LettersView: View {
     /// Uppercase base letter; `caseMode` decides what's drawn.
     @State private var letter: Character = "A"
     @State private var guideVisible = true
+    /// Guide shown for this letter only (after a miss or a blank check) while
+    /// the show-letter setting is off. Cleared when the letter changes.
+    @State private var guidePeeking = false
     @State private var guideEmphasis = false
     /// When on, a good check jumps to a random letter instead of A→B→C.
     @State private var randomMode = false
@@ -65,6 +68,8 @@ struct LettersView: View {
                 .onAppear {
                     OrientationLock.setLandscapeAllowed(true)
                     LetterSecondOpinion.prewarm()
+                    // Saved mode may be 123 while the round starts on "A".
+                    letter = LetterRound.normalized(letter, for: caseMode)
                     DispatchQueue.main.async {
                         canvas.installToolPickerIfNeeded()
                         canvas.updateLayoutForCanvasSize(geo.size)
@@ -106,12 +111,12 @@ struct LettersView: View {
                 onRandomMode: {
                     showingLetterPicker = false
                     randomMode = true
-                    goTo(LetterRound.randomLetter(excluding: letter), announce: true)
+                    goTo(LetterRound.randomLetter(excluding: letter, in: caseMode), announce: true)
                 },
                 onSelectCase: { mode in
                     guard mode != caseMode else { return }
                     caseModeRaw = mode.rawValue
-                    goTo(letter, announce: true)
+                    goTo(LetterRound.normalized(letter, for: mode), announce: true)
                 },
                 onToggleLines: {
                     UIImpactFeedbackGenerator(style: .soft).impactOccurred()
@@ -174,7 +179,7 @@ struct LettersView: View {
             LetterGuideView(
                 letter: letter,
                 mode: caseMode,
-                showLetter: guideVisible,
+                showLetter: guideVisible || guidePeeking,
                 showLines: guideLinesOn,
                 emphasis: guideEmphasis
             )
@@ -345,6 +350,7 @@ struct LettersView: View {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         withAnimation(.easeInOut(duration: 0.2)) {
             guideVisible.toggle()
+            guidePeeking = false
             guideEmphasis = false
         }
         if guideVisible {
@@ -358,9 +364,11 @@ struct LettersView: View {
         }
     }
 
+    /// Show the guide to help after a miss. With the setting off it's a peek:
+    /// it stays up for this letter, and the next letter starts hidden again.
     private func flashGuide(for seconds: Double) {
         withAnimation(.easeInOut(duration: 0.2)) {
-            guideVisible = true
+            if !guideVisible { guidePeeking = true }
             guideEmphasis = true
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
@@ -373,6 +381,7 @@ struct LettersView: View {
         letter = next
         canvas.clearUndoably()
         guideEmphasis = false
+        guidePeeking = false
         if announce {
             introduceCurrentLetter()
         } else {
@@ -386,9 +395,9 @@ struct LettersView: View {
 
     private func advanceAfterSuccess() -> Character {
         if randomMode {
-            return LetterRound.randomLetter(excluding: letter)
+            return LetterRound.randomLetter(excluding: letter, in: caseMode)
         }
-        return LetterRound.letter(after: letter)
+        return LetterRound.letter(after: letter, in: caseMode)
     }
 
     /// Feedback is instant and never holds the pad: try-again / draw-first let
@@ -466,6 +475,7 @@ struct LettersView: View {
             letter = next
             canvas.clearUndoably()
             guideEmphasis = false
+            guidePeeking = false
             statusChip = LetterCoachLines.chipIntroduce(target)
             isBusy = false
         }
@@ -538,7 +548,7 @@ private struct LetterPickerSheet: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Text("Pick a letter")
+            Text(caseMode == .numbers ? "Pick a number" : "Pick a letter")
                 .font(.system(size: 22, weight: .bold, design: .rounded))
                 .foregroundStyle(OokoTheme.reefInk)
                 .padding(.top, 8)
@@ -547,7 +557,7 @@ private struct LetterPickerSheet: View {
                 .padding(.horizontal, 18)
 
             LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(LetterRound.alphabet, id: \.self) { base in
+                ForEach(LetterRound.characters(for: caseMode), id: \.self) { base in
                     let item = caseMode.text(for: base)
                     let isSelected = base == selected && !randomMode
                     Button {
@@ -567,7 +577,7 @@ private struct LetterPickerSheet: View {
                             }
                     }
                     .buttonStyle(SoftReefPressStyle())
-                    .accessibilityLabel("Letter \(item)")
+                    .accessibilityLabel(caseMode == .numbers ? "Number \(item)" : "Letter \(item)")
                     .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
                 }
 
@@ -652,7 +662,7 @@ private struct LetterPickerSheet: View {
         .background(OokoTheme.pool.ignoresSafeArea())
     }
 
-    /// Big ABC / abc / Aa toy switch — picks what the grid, Random, and Next use.
+    /// Big ABC / abc / Aa / 123 toy switch — picks what the grid, Random, and Next use.
     private var caseSwitch: some View {
         HStack(spacing: 12) {
             ForEach(LetterCaseMode.allCases) { mode in

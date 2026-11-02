@@ -2,6 +2,15 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.11.01.2 — 2026-11-01
+
+- Letters: numbers! Tap 123 in the letter picker to practice 0–9, with Ooko
+  saying each one
+- Letters: with the letter hidden, a miss still shows it to help — but only
+  for that letter; the next one starts hidden again
+- Draw on iPhone Duo: half-fold it like a laptop and the page sits on the top
+  half with big buttons and the crayons on the bottom half
+
 ## 2026.11.01.1 — 2026-11-01
 
 - Draw: the red trash is now the same pink eraser as Letters — it wipes the

@@ -44,7 +44,10 @@
 - [x] Draw landscape: leading sidebar (Back top, Eraser/Check bottom); pad uses full height
 - [x] Photos/Trash grids: column count from width (min 3, ~160pt cells)
 - [x] Talk model picker: Gemini 3.1 Flash Live (default), Gemini 3.8 Live, Gemini 2.5 Flash Native Audio, OpenAI Realtime (`gpt-realtime-2.1`, `OPENAI_API_KEY`), Grok Voice (`grok-voice-latest`, `XAI_API_KEY`), Apple Intelligence. OpenAI and Grok share `RealtimeVoiceSession` (OpenAI-style Realtime WebSocket); not yet tried on device
-- [x] iPhone Duo laptop posture: Camera viewfinder on the top half, big controls on a dark gray bottom deck (`UIHingeInteraction`, iOS 27.1+). Detects half-open + portrait (first version wrongly required landscape and never triggered); needs a re-check on a physical Duo
+- [x] iPhone Duo laptop posture: Camera viewfinder on the top half, big controls on a dark gray bottom deck (`UIHingeInteraction`, iOS 27.1+). Detects half-open + portrait (first version wrongly required landscape and never triggered); confirmed on a Duo
+- [x] Draw laptop posture: page on the top half; Back, My Drawings, Eraser, Check (76pt) and the PencilKit tray on the bottom half; needs a check on a physical Duo
+- [x] Letters numbers (123 mode): 0–9 rounds, picker, Random/Next, checking (judge tests cover digits), second look reads digits, 81 Ooko-voice number clips
+- [x] Letters show-letter off: the guide shown after a miss is a one-letter peek; the next letter starts hidden
 - [x] iPhone Duo: size-class layout (not idiom) for home tiles, orientation lock, and Draw/Letters picker insets; verified closed/open on Duo simulator (camera still needs a physical device)
 - [x] Draw app (PencilKit tray; draft persists on exit; green check saves + new page; pink eraser like Letters clears in place; two-finger tap undo)
 - [x] My Drawings: Draw saves to its own `DrawingStore` (not My Photos); latest-drawing circle beside Back opens the shelf; tapping a drawing reloads its strokes for editing and re-saving updates it in place

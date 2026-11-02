@@ -57,7 +57,8 @@ final class LetterJudgeTests: XCTestCase {
             cg.setFillColor(UIColor.red.cgColor)
             cg.setStrokeColor(UIColor.red.cgColor)
             for (glyph, text) in zip(layout.glyphs, texts) {
-                let top = text.first!.isUppercase || "bdfhklt".contains(text) ? layout.topLineY : layout.midLineY
+                let tall = text.first!.isUppercase || text.first!.isNumber || "bdfhklt".contains(text)
+                let top = tall ? layout.topLineY : layout.midLineY
                 let bottom = "gjpqy".contains(text) ? layout.descenderY : layout.baselineY
                 let rect = CGRect(x: glyph.x, y: top, width: glyph.width, height: bottom - top)
                 switch ink {
@@ -113,8 +114,9 @@ final class LetterJudgeTests: XCTestCase {
             ("slash", { _, _ in .slash }),
             ("speck", { _, _ in .speck }),
             ("wrong-letter", { layout, letter in
-                let i = LetterRound.index(of: letter)
-                return .letter(LetterRound.alphabet[(i + 13) % 26], roundedFont(.regular, size: layout.font.pointSize))
+                let set = letter.isNumber ? LetterRound.digits : LetterRound.alphabet
+                let i = set.firstIndex(of: letter) ?? 0
+                return .letter(set[(i + set.count / 2) % set.count], roundedFont(.regular, size: layout.font.pointSize))
             }),
         ]
     }
@@ -122,8 +124,8 @@ final class LetterJudgeTests: XCTestCase {
     func testPrintScoreTable() throws {
         var passFailures: [String] = []
         var badPasses: [String] = []
-        for mode in [LetterCaseMode.upper, .lower] {
-            for letter in LetterRound.alphabet {
+        for mode in [LetterCaseMode.upper, .lower, .numbers] {
+            for letter in LetterRound.characters(for: mode) {
                 let layout = LetterGuideLayout(letter: letter, mode: mode, size: Self.padSize)
                 for (name, make) in Self.goodInks {
                     let score = autoreleasepool {
@@ -151,12 +153,14 @@ final class LetterJudgeTests: XCTestCase {
         print("JUDGE bad-but-passed (\(badPasses.count)):\n" + badPasses.joined(separator: "\n"))
 
         // Real attempts should almost always pass…
-        XCTAssertLessThanOrEqual(passFailures.count, 8, "Too strict on good letters")
+        // 62 rounds (A–Z, a–z, 0–9) × 6 good inks; the misses are handwriting-font
+        // quirks (Chalkboard's "1" foot, Noteworthy's "a") that the second look covers.
+        XCTAssertLessThanOrEqual(passFailures.count, 10, "Too strict on good letters")
         // …and scribbles / blobs / slashes / specks never should.
         let junk = badPasses.filter { !$0.contains("wrong-letter") }
         XCTAssertTrue(junk.isEmpty, "Junk passed:\n" + junk.joined(separator: "\n"))
         // Look-alike letters (O for B, X for K) may slip through; most wrong letters must not.
-        XCTAssertLessThanOrEqual(badPasses.count - junk.count, 8)
+        XCTAssertLessThanOrEqual(badPasses.count - junk.count, 10)
     }
 
     /// Big + little: both halves must be real letters, not one letter and a scribble.

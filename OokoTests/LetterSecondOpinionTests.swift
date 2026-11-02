@@ -14,6 +14,11 @@ final class LetterSecondOpinionTests: XCTestCase {
         // Same shape, only size differs: either case is fine.
         XCTAssertTrue(LetterSecondOpinion.matches("O", target: "o"))
         XCTAssertTrue(LetterSecondOpinion.matches("s", target: "S"))
+        // Digits.
+        XCTAssertTrue(LetterSecondOpinion.matches("7", target: "7"))
+        XCTAssertTrue(LetterSecondOpinion.matches("O", target: "0"))
+        XCTAssertTrue(LetterSecondOpinion.matches("l", target: "1"))
+        XCTAssertFalse(LetterSecondOpinion.matches("8", target: "3"))
     }
 
     func testNearMissNeedsInkOnEveryLetterAndMostOfTheShape() {

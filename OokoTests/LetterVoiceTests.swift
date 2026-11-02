@@ -14,8 +14,9 @@ final class LetterVoiceTests: XCTestCase {
         let manifest = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
         let lines = LetterCoachLines.allLines
 
-        // 26 × (8 uppercase + 3 lowercase-only + 3 big-and-little) + 1 shared praise line.
-        XCTAssertEqual(lines.count, 26 * 14 + 1)
+        // 26 × (8 uppercase + 3 lowercase-only + 3 big-and-little) + 1 shared praise line,
+        // plus 10 digits × 8 + 1 shared number praise line.
+        XCTAssertEqual(lines.count, 26 * 14 + 1 + 10 * 8 + 1)
         for line in lines {
             XCTAssertEqual(manifest[line.clip], line.text, "Clip text drifted: \(line.clip)")
             XCTAssertNotNil(LetterVoicePlayer.url(for: line.clip), "Missing clip: \(line.clip)")
@@ -27,6 +28,8 @@ final class LetterVoiceTests: XCTestCase {
         XCTAssertEqual(LetterCoachLines.article(for: "F"), "an")
         XCTAssertEqual(LetterCoachLines.article(for: "B"), "a")
         XCTAssertEqual(LetterCoachLines.article(for: "U"), "a")
+        XCTAssertEqual(LetterCoachLines.article(for: "8"), "an")
+        XCTAssertEqual(LetterCoachLines.article(for: "7"), "a")
     }
 }
 
@@ -38,6 +41,12 @@ final class LetterRoundTests: XCTestCase {
         for _ in 0..<20 {
             XCTAssertNotEqual(LetterRound.randomLetter(excluding: "Q"), "Q")
         }
+        XCTAssertEqual(LetterRound.letter(after: "9", in: .numbers), "0")
+        XCTAssertEqual(LetterRound.letter(before: "0", in: .numbers), "9")
+        XCTAssertTrue(LetterRound.digits.contains(LetterRound.randomLetter(excluding: "3", in: .numbers)))
+        XCTAssertEqual(LetterRound.normalized("Q", for: .numbers), "0")
+        XCTAssertEqual(LetterRound.normalized("7", for: .upper), "A")
+        XCTAssertEqual(LetterRound.normalized("q", for: .lower), "Q")
     }
 
     func testModesDescribeWhatIsDrawn() {
