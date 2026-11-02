@@ -36,6 +36,8 @@ struct LettersView: View {
     @State private var speaker = LetterVoicePlayer()
     @State private var isBusy = false
     @State private var celebrate = false
+    /// Letters/numbers right this visit — every few, Ooko praises the effort.
+    @State private var successes = 0
     @State private var feedback: LetterFeedback?
     @State private var feedbackToken = 0
     @State private var shakeCount = 0
@@ -456,6 +458,15 @@ struct LettersView: View {
             withAnimation(.linear(duration: 0.4)) { shakeCount += 1 }
         }
         speak(LetterCoachLines.needsPractice(letter, mode: caseMode), chip: LetterCoachLines.chipTryAgain)
+
+        // Wipe the miss once the shake lands so they can go again on a clean page
+        // (two-finger tap brings it back). Skip if they've already started over.
+        let missed = letter
+        let strokes = canvas.drawing.strokes.count
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            guard letter == missed, canvas.drawing.strokes.count == strokes else { return }
+            canvas.clearUndoably()
+        }
     }
 
     private func celebrateAndAdvance() {
@@ -465,8 +476,10 @@ struct LettersView: View {
         showFeedback(.success, hold: 0.6)
         let next = advanceAfterSuccess()
         let mode = caseMode
+        successes += 1
+        let praise = LetterCoachLines.milestone(after: successes) ?? LetterCoachLines.lookingGood(letter)
         // Praise, then the next letter's name — audio only; the pad moves on now.
-        speak(LetterCoachLines.lookingGood(letter), chip: LetterCoachLines.chipGreat) {
+        speak(praise, chip: LetterCoachLines.chipGreat) {
             guard letter == next, caseMode == mode else { return }
             speak(LetterCoachLines.introduce(next, mode: mode), chip: nil)
         }
@@ -766,7 +779,7 @@ enum LetterFeedback: Equatable {
 
     var accessibilityLabel: String {
         switch self {
-        case .success: "Great job!"
+        case .success: "You did it!"
         case .tryAgain: "Try again"
         case .drawFirst: "Draw first"
         }

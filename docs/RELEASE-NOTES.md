@@ -3,6 +3,17 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.11.02.1 — 2026-11-02
+
+- Letters: after “try again”, the page clears itself so kids can draw it
+  again right away (two-finger tap brings the old try back)
+- Letters: Ooko's voice is re-recorded to sound warm and encouraging rather
+  than over-the-top excited, with a softer "try again". Praise names what
+  your child did ("You made an A! You took your time with that one.")
+  instead of a blanket "Great!". Numbers now match the letters' voice.
+- Letters: every 20th letter or number they get right, Ooko notices the
+  effort instead ("Wow, you really like learning!")
+
 ## 2026.11.01.2 — 2026-11-01
 
 - Letters: numbers! Tap 123 in the letter picker to practice 0–9, with Ooko

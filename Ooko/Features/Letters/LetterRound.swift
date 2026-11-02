@@ -192,17 +192,35 @@ enum LetterCoachLines {
     static func greatLines(_ letter: Character) -> [CoachLine] {
         if letter.isNumber {
             return [
-                CoachLine(text: "Great \(letter)! Let’s try another number.", clip: "great1_num_\(letter)"),
+                CoachLine(text: "You made \(article(for: letter)) \(letter)! You took your time with that one.", clip: "great1_num_\(letter)"),
                 CoachLine(text: "Yes! That looks like \(article(for: letter)) \(letter). Next one!", clip: "great2_num_\(letter)"),
-                CoachLine(text: "Awesome writing! Ready for the next number?", clip: "great3_num"),
+                CoachLine(text: "You worked hard on that. Ready for the next number?", clip: "great3_num"),
             ]
         }
         let letter = LetterRound.upper(letter)
         return [
-            CoachLine(text: "Great \(letter)! Let’s try another letter.", clip: "great1_\(letter)"),
+            CoachLine(text: "You made \(article(for: letter)) \(letter)! You took your time with that one.", clip: "great1_\(letter)"),
             CoachLine(text: "Yes! That looks like \(article(for: letter)) \(letter). Next one!", clip: "great2_\(letter)"),
-            CoachLine(text: "Awesome writing! Ready for the next letter?", clip: "great3"),
+            CoachLine(text: "You worked hard on that. Ready for the next letter?", clip: "great3"),
         ]
+    }
+
+    /// Every few letters or numbers they get right, Ooko notices the effort
+    /// instead of the usual praise.
+    static let milestoneEvery = 20
+
+    static let milestoneLines: [CoachLine] = [
+        CoachLine(text: "Wow, you really like learning!", clip: "milestone1"),
+        CoachLine(text: "You’ve practiced a whole bunch today. You’re really putting in the effort.", clip: "milestone2"),
+        CoachLine(text: "You keep going and going. I love how hard you’re working.", clip: "milestone3"),
+        CoachLine(text: "Look at all that practice! You’re getting better every time.", clip: "milestone4"),
+    ]
+
+    /// The effort line for this many successes this visit, or nil between
+    /// milestones. Walks the lines in order so none repeats back to back.
+    static func milestone(after successes: Int) -> CoachLine? {
+        guard successes > 0, successes % milestoneEvery == 0 else { return nil }
+        return milestoneLines[(successes / milestoneEvery - 1) % milestoneLines.count]
     }
 
     /// Every line Letters can speak — the voice generator and tests walk this.
@@ -224,6 +242,7 @@ enum LetterCoachLines {
             lines += practiceLines(digit, mode: .numbers)
             lines += greatLines(digit)
         }
+        lines += milestoneLines
         var seen = Set<String>()
         return lines.filter { seen.insert($0.clip).inserted }
     }
@@ -238,6 +257,6 @@ enum LetterCoachLines {
     static func chipTrace(_ target: String) -> String { "Trace \(target)" }
     static let chipDrawFirst = "Draw first"
     static let chipTryAgain = "Try again"
-    static let chipGreat = "Great!"
+    static let chipGreat = "You did it!"
     static let chipLookingCloser = "Ooko is looking…"
 }

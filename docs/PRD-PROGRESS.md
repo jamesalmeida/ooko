@@ -47,6 +47,9 @@
 - [x] iPhone Duo laptop posture: Camera viewfinder on the top half, big controls on a dark gray bottom deck (`UIHingeInteraction`, iOS 27.1+). Detects half-open + portrait (first version wrongly required landscape and never triggered); confirmed on a Duo
 - [x] Draw laptop posture: page on the top half; Back, My Drawings, Eraser, Check (76pt) and the PencilKit tray on the bottom half; needs a check on a physical Duo
 - [x] Letters numbers (123 mode): 0–9 rounds, picker, Random/Next, checking (judge tests cover digits), second look reads digits, 81 Ooko-voice number clips
+- [x] Letters try again auto-clears the miss (undoable) so kids retry on a clean page
+- [x] Letters voice re-recorded (all clips, one model): warm and encouraging instead of over-excited, softer try-again, effort-based praise instead of "Great!" (closes #6)
+- [x] Letters effort lines: every 20th success in a visit, Ooko praises the effort (4 lines, cycling)
 - [x] Letters show-letter off: the guide shown after a miss is a one-letter peek; the next letter starts hidden
 - [x] iPhone Duo: size-class layout (not idiom) for home tiles, orientation lock, and Draw/Letters picker insets; verified closed/open on Duo simulator (camera still needs a physical device)
 - [x] Draw app (PencilKit tray; draft persists on exit; green check saves + new page; pink eraser like Letters clears in place; two-finger tap undo)

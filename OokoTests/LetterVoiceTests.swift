@@ -15,11 +15,26 @@ final class LetterVoiceTests: XCTestCase {
         let lines = LetterCoachLines.allLines
 
         // 26 × (8 uppercase + 3 lowercase-only + 3 big-and-little) + 1 shared praise line,
-        // plus 10 digits × 8 + 1 shared number praise line.
-        XCTAssertEqual(lines.count, 26 * 14 + 1 + 10 * 8 + 1)
+        // plus 10 digits × 8 + 1 shared number praise line, plus the effort lines.
+        XCTAssertEqual(lines.count, 26 * 14 + 1 + 10 * 8 + 1 + LetterCoachLines.milestoneLines.count)
         for line in lines {
             XCTAssertEqual(manifest[line.clip], line.text, "Clip text drifted: \(line.clip)")
             XCTAssertNotNil(LetterVoicePlayer.url(for: line.clip), "Missing clip: \(line.clip)")
+        }
+    }
+
+    func testEffortLineEveryFewSuccessesWithoutRepeats() {
+        let every = LetterCoachLines.milestoneEvery
+        XCTAssertNil(LetterCoachLines.milestone(after: 0))
+        XCTAssertNil(LetterCoachLines.milestone(after: every - 1))
+        XCTAssertEqual(LetterCoachLines.milestone(after: every)?.clip, "milestone1")
+        XCTAssertNil(LetterCoachLines.milestone(after: every + 1))
+        var last: String?
+        for n in 1...12 {
+            let clip = LetterCoachLines.milestone(after: n * every)?.clip
+            XCTAssertNotNil(clip)
+            XCTAssertNotEqual(clip, last)
+            last = clip
         }
     }
 

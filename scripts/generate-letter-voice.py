@@ -10,6 +10,11 @@ Usage:
   python3 scripts/generate-letter-voice.py            # render missing/changed clips
   python3 scripts/generate-letter-voice.py --force    # re-render everything
   python3 scripts/generate-letter-voice.py --only great3 introduce_A
+  python3 scripts/generate-letter-voice.py --force --since /tmp/start  # resume a stopped --force run
+
+Requests are paced (--rpm per model) and back off on 429s, so a full run
+takes a while but doesn't get blocked. A daily-quota 429 stops the run; the
+manifest is saved after every clip, so rerunning picks up where it left off.
 
 Keep LINES in sync with LetterCoachLines in Ooko/Features/Letters/LetterRound.swift.
 The API key comes from GEMINI_API_KEY or .env.local and is never printed.
@@ -21,8 +26,10 @@ import json
 import os
 import struct
 import subprocess
+import re
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -56,6 +63,14 @@ def article(letter):
     return "an" if letter in "AEFHILMNORSX8" else "a"
 
 
+MILESTONES = [
+    "Wow, you really like learning!",
+    "You’ve practiced a whole bunch today. You’re really putting in the effort.",
+    "You keep going and going. I love how hard you’re working.",
+    "Look at all that practice! You’re getting better every time.",
+]
+
+
 def build_lines():
     """clip -> (text, letter or None). Mirrors LetterCoachLines.allLines."""
     lines = {}
@@ -66,7 +81,7 @@ def build_lines():
         lines[f"practice1_{l}"] = (f"Nice try! Look at the {l} and draw it again.", l)
         lines[f"practice2_{l}"] = (f"Almost! Trace the big {l} with your crayon.", l)
         lines[f"practice3_{l}"] = (f"Keep going — make your {l} match the guide.", l)
-        lines[f"great1_{l}"] = (f"Great {l}! Let’s try another letter.", l)
+        lines[f"great1_{l}"] = (f"You made {article(l)} {l}! You took your time with that one.", l)
         lines[f"great2_{l}"] = (f"Yes! That looks like {article(l)} {l}. Next one!", l)
         # Lowercase rounds: only intro/guide/blank differ; praise/practice clips are shared.
         lo = l.lower()
@@ -77,7 +92,7 @@ def build_lines():
         lines[f"introduce_both_{l}"] = (f"Let’s draw big {l} and little {lo}!", l)
         lines[f"guide_both_{l}"] = (f"Here’s big {l} and little {lo}. Trace them with your crayon.", l)
         lines[f"blank_both_{l}"] = (f"Draw big {l} and little {lo}, then tap the check.", l)
-    lines["great3"] = ("Awesome writing! Ready for the next letter?", None)
+    lines["great3"] = ("You worked hard on that. Ready for the next letter?", None)
     # Number rounds (0–9). Digits read naturally ("three"), so no letter rule.
     for n in DIGITS:
         lines[f"introduce_num_{n}"] = (f"Let’s draw the number {n}!", None)
@@ -86,9 +101,12 @@ def build_lines():
         lines[f"practice1_num_{n}"] = (f"Nice try! Look at the {n} and draw it again.", None)
         lines[f"practice2_num_{n}"] = (f"Almost! Trace the {n} with your crayon.", None)
         lines[f"practice3_num_{n}"] = (f"Keep going — make your {n} match the guide.", None)
-        lines[f"great1_num_{n}"] = (f"Great {n}! Let’s try another number.", None)
+        lines[f"great1_num_{n}"] = (f"You made {article(n)} {n}! You took your time with that one.", None)
         lines[f"great2_num_{n}"] = (f"Yes! That looks like {article(n)} {n}. Next one!", None)
-    lines["great3_num"] = ("Awesome writing! Ready for the next number?", None)
+    lines["great3_num"] = ("You worked hard on that. Ready for the next number?", None)
+    # Every few successes, Ooko notices the effort instead (letters and numbers).
+    for i, text in enumerate(MILESTONES, 1):
+        lines[f"milestone{i}"] = (text, None)
     return lines
 
 
@@ -114,7 +132,35 @@ def api_key():
     return key
 
 
+RPM = [8]
+_pace_lock = threading.Lock()
+_next_slot = {}
+_stopped = threading.Event()
+
+
+class RateLimited(RuntimeError):
+    def __init__(self, message, retry_after):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+class DailyQuota(RuntimeError):
+    pass
+
+
+def pace(model):
+    """Space requests to each model evenly across threads (RPM[0] per minute)."""
+    with _pace_lock:
+        now = time.monotonic()
+        slot = max(now, _next_slot.get(model, now))
+        _next_slot[model] = slot + 60.0 / RPM[0]
+    time.sleep(max(0.0, slot - now))
+
+
 def post(model, body, key, timeout=90):
+    if _stopped.is_set():
+        raise DailyQuota("stopped: daily quota already hit")
+    pace(model)
     req = urllib.request.Request(
         f"{API}/{model}:generateContent",
         data=json.dumps(body).encode(),
@@ -125,14 +171,34 @@ def post(model, body, key, timeout=90):
             return json.load(resp)
     except urllib.error.HTTPError as e:
         # Body only — never echo the request (it carries the key header).
-        raise RuntimeError(f"HTTP {e.code}: {e.read()[:200].decode(errors='replace')}") from None
+        text = e.read().decode(errors="replace")
+        if e.code == 429:
+            if "PerDay" in text:
+                _stopped.set()
+                raise DailyQuota(f"daily quota used up for {model}") from None
+            delay = re.search(r'"retryDelay":\s*"(\d+)', text)
+            raise RateLimited(f"429 on {model}", int(delay.group(1)) if delay else 30) from None
+        raise RuntimeError(f"HTTP {e.code}: {text[:200]}") from None
 
 
-def synthesize(text, letter, key):
+def synthesize(text, letter, key, clip=""):
     notes = (
-        "Style: warm, bright and playful, smiling while speaking, encouraging a four-year-old.\n"
+        "Style: warm and encouraging, like a kind teacher who is genuinely glad to help a "
+        "child and talks with them as a real person. A natural, friendly speaking voice with "
+        "a smile in it, upbeat but grounded. Never over the top: no squealing, no sing-song, "
+        "no exaggerated cheer, no baby talk.\n"
         "Pace: natural and clear, not slow.\n"
+        "Say the transcript exactly as written: no added words before or after it (no "
+        "\u201cOkay\u201d, \u201cOh\u201d, names or extra praise).\n"
     )
+    if clip.startswith("practice"):
+        # The calm style alone made "draw it again" sound like an order.
+        notes += (
+            "This is after a try that didn't quite work: soft, reassuring and on the child's "
+            "side, a gentle smile in the voice, like it's no big deal. An easy invitation to "
+            "have another go, never firm, corrective or bossy, and the end of the line stays "
+            "light and warm, not falling flat.\n"
+        )
     if letter:
         notes += (
             f"Pronunciation: the letter {letter.upper()} / {letter.lower()} is always said as its "
@@ -141,7 +207,7 @@ def synthesize(text, letter, key):
     # Director's-notes layout: the model performs only the TRANSCRIPT section.
     prompt = (
         "# AUDIO PROFILE: Ooko\n"
-        "A gentle, cheerful cartoon octopus who helps little kids practice letters and numbers.\n\n"
+        "A friendly, easygoing octopus who helps kids practice letters and numbers.\n\n"
         "### DIRECTOR'S NOTES\n" + notes + "\n"
         # Dashes made some TTS models return no audio; a comma reads the same.
         "#### TRANSCRIPT\n" + text.replace(" — ", ", ")
@@ -243,9 +309,12 @@ def to_m4a(wav_bytes, dest):
 
 def render(clip, text, letter, key, attempts=4):
     last = "no attempt"
-    for attempt in range(1, attempts + 1):
+    attempt = 0
+    rate_waits = 0
+    while attempt < attempts:
+        attempt += 1
         try:
-            wav_bytes, seconds = trim_silence(synthesize(text, letter, key))
+            wav_bytes, seconds = trim_silence(synthesize(text, letter, key, clip))
             if seconds > max(6.0, len(text.split()) * 0.75):
                 last = f"too long ({seconds:.1f}s) — likely read extra text"
                 continue
@@ -254,6 +323,16 @@ def render(clip, text, letter, key, attempts=4):
                 to_m4a(wav_bytes, OUT_DIR / f"{clip}.m4a")
                 return clip, True, f"{seconds:.1f}s (attempt {attempt})"
             last = f"check failed: {verdict}"
+        except DailyQuota as e:
+            return clip, False, str(e)
+        except RateLimited as e:
+            # Not the clip's fault: wait it out without using up an attempt.
+            last = str(e)
+            rate_waits += 1
+            if rate_waits > 6:
+                break
+            attempt -= 1
+            time.sleep(e.retry_after + 5)
         except Exception as e:  # noqa: BLE001 — report and retry
             last = str(e)
             time.sleep(2 * attempt)
@@ -264,28 +343,41 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--only", nargs="*")
-    parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--rpm", type=int, default=8,
+                        help="Requests per minute per model (TTS and check are paced separately).")
+    parser.add_argument("--since", type=Path,
+                        help="With --force: skip clips written after this file's mtime (resume).")
     parser.add_argument("--tts-model", default=TTS_MODEL,
                         help="Override when the default model hits its daily quota (same Leda voice).")
     args = parser.parse_args()
     _TTS_MODEL[0] = args.tts_model
+    RPM[0] = max(1, args.rpm)
+    since = args.since.stat().st_mtime if args.since else None
 
     key = api_key()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     lines = build_lines()
     old = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
 
+    manifest = {c: t for c, t in old.items() if c in lines}
     todo = []
     for clip, (text, letter) in lines.items():
         if args.only and clip not in args.only:
             continue
-        exists = (OUT_DIR / f"{clip}.m4a").exists()
+        path = OUT_DIR / f"{clip}.m4a"
+        exists = path.exists()
+        if since is not None and exists and path.stat().st_mtime > since:
+            manifest[clip] = text  # Rendered (and checked) by the run being resumed.
+            continue
         if args.force or args.only or not exists or old.get(clip) != text:
             todo.append((clip, text, letter))
 
-    print(f"{len(lines)} lines, {len(todo)} to render with {args.tts_model}/{VOICE}")
+    def save_manifest():
+        MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=2, ensure_ascii=False) + "\n")
+
+    print(f"{len(lines)} lines, {len(todo)} to render with {args.tts_model}/{VOICE} at {RPM[0]} rpm")
     failures = []
-    manifest = {c: t for c, t in old.items() if c in lines}
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futures = [pool.submit(render, c, t, l, key) for c, t, l in todo]
         for done, fut in enumerate(as_completed(futures), 1):
@@ -296,15 +388,18 @@ def main():
             else:
                 failures.append(clip)
                 manifest.pop(clip, None)
+            save_manifest()
 
     # Drop clips for lines that no longer exist.
     for path in OUT_DIR.glob("*.m4a"):
         if path.stem not in lines:
             path.unlink()
-    MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=2, ensure_ascii=False) + "\n")
+    save_manifest()
 
     if failures:
         print(f"{len(failures)} failed: {' '.join(sorted(failures))}")
+        if _stopped.is_set():
+            print("Stopped on the daily quota; rerun the same command tomorrow to finish.")
         sys.exit(1)
     print("All clips rendered and checked.")
 

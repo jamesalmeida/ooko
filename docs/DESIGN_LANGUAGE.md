@@ -111,6 +111,9 @@ is not the default fill for every button.
 - Letters case switch is ABC / abc / Aa (big + little side by side) / 123
   (numbers 0–9, same pad, checking and coach lines; switching between letters
   and numbers starts at A or 0).
+- Letters try again: the pad shakes, then the miss is wiped (~0.5s) so kids
+  retry on a clean page; skipped if they've already added strokes; two-finger
+  tap brings it back.
 - Letters show-letter (eye) off: a miss or blank check still shows the guide,
   but only for that letter — the next letter starts hidden again.
 - Letters lowercase: ABC / abc toy switch atop the picker; guide letters use
@@ -121,6 +124,13 @@ is not the default fill for every button.
   drawing hand (draw first). The picker speaker tile can mute Ooko entirely.
 - Letters speaks with bundled Ooko-voice clips (offline); regenerate with
   `scripts/generate-letter-voice.py` whenever coach lines change.
+- Ooko's Letters voice is warm and encouraging, like a kind teacher talking
+  with a real person: upbeat but grounded, never squealing, sing-song or baby
+  talk. Try-again lines are soft and on the kid's side, never bossy. Praise
+  says what they did and notices effort ("You made an A! You took your time
+  with that one.", "You worked hard on that.") rather than "Great job!".
+  Every 20th success in a visit, an effort line replaces the praise ("Wow,
+  you really like learning!"), cycling so none repeats back to back.
 
 ## Kid home (MVP)
 
