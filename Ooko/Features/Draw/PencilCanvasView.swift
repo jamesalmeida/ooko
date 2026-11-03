@@ -14,6 +14,9 @@ final class PencilCanvasController: NSObject, ObservableObject {
     var persistsDrawDraft = true
     /// Letters uses thicker starting widths (kid letter-tracing).
     var inkWidthProfile: KidInkWidthProfile = .draw
+    /// Crayon width notch (1…5) that replaces the profile's default. Letters sets
+    /// 3 for one glyph and 2 for the smaller Aa pair; see `setCrayonWidthNotch`.
+    private var crayonNotchOverride: Int?
 
     let canvasView = PKCanvasView()
     private var toolPicker: PKToolPicker?
@@ -119,11 +122,6 @@ final class PencilCanvasController: NSObject, ObservableObject {
 
         if toolPicker == nil {
             let picker = makeToolPicker()
-            picker.showsDrawingPolicyControls = false
-            picker.stateAutosaveName = nil
-            applyMaximumContentVersion(to: picker)
-            picker.colorUserInterfaceStyle = .light
-            picker.overrideUserInterfaceStyle = .light
             picker.addObserver(canvasView)
             // Do NOT add self as PKToolPickerObserver — frame callbacks republished
             // insets every tick and killed device performance (SIGKILL / crawl).
@@ -144,6 +142,46 @@ final class PencilCanvasController: NSObject, ObservableObject {
         }
     }
 
+    /// Moves the crayon to a width notch (1 = thinnest … 5 = thickest). Kids can
+    /// still pick another width afterward; the next call moves it again. The
+    /// tray's items are read-only, so an installed picker is rebuilt with the
+    /// current tools (colors, widths, selection) and only the crayon changed.
+    func setCrayonWidthNotch(_ notch: Int) {
+        crayonNotchOverride = notch
+        guard let old = toolPicker else { return }
+
+        let crayonWidth = KidInkDefaults.width(notch: notch, for: .crayon)
+        var changed = false
+        let items: [PKToolPickerItem] = old.toolItems.map { item in
+            guard
+                let ink = item as? PKToolPickerInkingItem,
+                ink.inkingTool.inkType == .crayon
+            else { return item.copy() as? PKToolPickerItem ?? item }
+            if abs(ink.inkingTool.width - crayonWidth) > 0.01 { changed = true }
+            return PKToolPickerInkingItem(
+                type: .crayon,
+                color: ink.inkingTool.color,
+                width: crayonWidth,
+                identifier: ink.identifier
+            )
+        }
+        guard changed, !items.isEmpty else { return }
+
+        let selectedID = old.selectedToolItemIdentifier
+        let picker = configuredToolPicker(items: items)
+        picker.selectedToolItemIdentifier = selectedID
+
+        old.setVisible(false, forFirstResponder: canvasView)
+        old.removeObserver(canvasView)
+        // Adding the canvas as an observer also hands it the selected tool.
+        picker.addObserver(canvasView)
+        toolPicker = picker
+        picker.setVisible(wantsToolPickerVisible, forFirstResponder: canvasView)
+        if wantsToolPickerVisible {
+            _ = canvasView.becomeFirstResponder()
+        }
+    }
+
     /// Short-edge insets only when orientation actually changes.
     func updateLayoutForCanvasSize(_ size: CGSize) {
         guard size.width > 1, size.height > 1 else { return }
@@ -158,9 +196,11 @@ final class PencilCanvasController: NSObject, ObservableObject {
         // (iPad, iPhone Duo inner display) floats it along the bottom in every orientation.
         let traits = canvasView.window?.windowScene?.traitCollection ?? canvasView.traitCollection
         let isRegular = traits.horizontalSizeClass == .regular && traits.verticalSizeClass == .regular
+        // The iPad tray floats taller than the phone's (about 120pt from the bottom).
+        let bottomTray: CGFloat = traits.userInterfaceIdiom == .pad ? 128 : 86
         let next = landscape && !isRegular
             ? EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 108)
-            : EdgeInsets(top: 0, leading: 0, bottom: 86, trailing: 0)
+            : EdgeInsets(top: 0, leading: 0, bottom: bottomTray, trailing: 0)
 
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
@@ -262,11 +302,20 @@ final class PencilCanvasController: NSObject, ObservableObject {
         }
     }
 
-    private func makeToolPicker() -> PKToolPicker {
-        let items = KidInkDefaults.toolItems(for: inkWidthProfile)
+    private func configuredToolPicker(items: [PKToolPickerItem]) -> PKToolPicker {
         let picker = PKToolPicker(toolItems: items)
         // Avoid restoring a smaller eraser (or other tools) from a prior session.
         picker.stateAutosaveName = nil
+        picker.showsDrawingPolicyControls = false
+        applyMaximumContentVersion(to: picker)
+        picker.colorUserInterfaceStyle = .light
+        picker.overrideUserInterfaceStyle = .light
+        return picker
+    }
+
+    private func makeToolPicker() -> PKToolPicker {
+        let items = KidInkDefaults.toolItems(for: inkWidthProfile, crayonNotch: crayonNotchOverride)
+        let picker = configuredToolPicker(items: items)
         // Default selection: red crayon (first item).
         if let crayon = items.first {
             picker.selectedToolItem = crayon
@@ -299,8 +348,9 @@ private enum KidInkDefaults {
     private static let markerSun = UIColor(OokoTheme.sun).withAlphaComponent(0.75)
 
     @available(iOS 18.0, *)
-    static func toolItems(for profile: KidInkWidthProfile) -> [PKToolPickerItem] {
-        let w = widthNotches(for: profile)
+    static func toolItems(for profile: KidInkWidthProfile, crayonNotch: Int? = nil) -> [PKToolPickerItem] {
+        var w = widthNotches(for: profile)
+        if let crayonNotch { w.crayon = crayonNotch }
         var items: [PKToolPickerItem] = [
             inkingItem(type: .crayon, color: crayonRed, notch: w.crayon),
             inkingItem(type: .pencil, color: pencilBlue, notch: w.pencil),
@@ -374,8 +424,13 @@ private enum KidInkDefaults {
         )
     }
 
+    /// Width of a 1-based notch for an ink type (what the picker's width buttons pick).
+    static func width(notch: Int, for type: PKInkingTool.InkType) -> CGFloat {
+        width(notch: notch, in: type.validWidthRange)
+    }
+
     /// `notch` is 1-based across `widthNotches` equal steps in the tool’s range.
-    private static func width(notch: Int, in range: ClosedRange<CGFloat>) -> CGFloat {
+    static func width(notch: Int, in range: ClosedRange<CGFloat>) -> CGFloat {
         let clamped = min(max(notch, 1), widthNotches)
         if widthNotches <= 1 { return range.lowerBound }
         let t = CGFloat(clamped - 1) / CGFloat(widthNotches - 1)

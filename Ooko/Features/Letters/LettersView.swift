@@ -84,6 +84,7 @@ struct LettersView: View {
                     // Saved mode may be 123 while the round starts on "A".
                     letter = LetterRound.normalized(letter, for: caseMode)
                     containerHeight = geo.size.height
+                    canvas.setCrayonWidthNotch(crayonNotch(for: caseMode))
                     DispatchQueue.main.async {
                         canvas.installToolPickerIfNeeded()
                         canvas.updateLayoutForCanvasSize(geo.size)
@@ -117,6 +118,11 @@ struct LettersView: View {
         // PKToolPicker floats above sheets; hide it so it can't cover the picker grid.
         .onChange(of: showingLetterPicker) { _, showing in
             canvas.setToolPickerVisible(!showing)
+        }
+        // Aa letters are smaller, so the crayon steps down a width; it steps
+        // back up for one letter or a number. Kids can still change it.
+        .onChange(of: caseModeRaw) { _, _ in
+            canvas.setCrayonWidthNotch(crayonNotch(for: caseMode))
         }
         .sheet(isPresented: $showingLetterPicker) {
             LetterPickerSheet(
@@ -162,6 +168,11 @@ struct LettersView: View {
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(28)
         }
+    }
+
+    /// Crayon width notch (1…5): 2 for the smaller Aa pair, 3 for one glyph.
+    private func crayonNotch(for mode: LetterCaseMode) -> Int {
+        mode == .both ? 2 : 3
     }
 
     private var pickerSheetHeight: CGFloat {
@@ -260,28 +271,11 @@ struct LettersView: View {
 
     /// Back sits on the paper's top-left corner; the letter pill sits between
     /// Eraser and Check at the bottom of the pad. Laptop posture: all of it on
-    /// the bottom-half deck, bigger.
+    /// the bottom-half deck, bigger (see `laptopChrome`).
     @ViewBuilder
     private func lettersChrome(pad: CGRect, canvasSize: CGSize) -> some View {
         if isLaptopPosture {
-            let size = OokoTheme.laptopButtonSize
-            VStack(spacing: 0) {
-                Color.clear
-                    .frame(height: canvasSize.height / 2)
-                    .allowsHitTesting(false)
-
-                HStack(spacing: 24) {
-                    backButton(diameter: size)
-                    Spacer(minLength: 8)
-                    letterPill(large: true)
-                    Spacer(minLength: 8)
-                    eraserButton(diameter: size)
-                    checkButton(diameter: size, canvasSize: canvasSize)
-                }
-                .padding(.horizontal, 32)
-                .frame(maxHeight: .infinity)
-                .padding(.bottom, canvas.toolPickerInsets.bottom + 16)
-            }
+            laptopChrome(in: canvasSize)
         } else {
             backButton(diameter: OokoTheme.backButtonSize)
                 .position(
@@ -289,6 +283,48 @@ struct LettersView: View {
                     y: pad.minY + Self.cornerInset + OokoTheme.backButtonSize / 2
                 )
         }
+    }
+
+    /// Bottom half of the half-folded Duo, above the tray: Back in the top-left
+    /// corner, the letter pill centered along the top, and a game-controller
+    /// pair on the right — a big Check with a half-size Eraser above it and
+    /// nudged right.
+    private func laptopChrome(in size: CGSize) -> some View {
+        let margin: CGFloat = 24
+        let back = OokoTheme.laptopButtonSize
+        let eraser = OokoTheme.laptopButtonSize
+        let depth = OokoTheme.toyDepth
+        let deckTop = size.height / 2
+        let deckBottom = size.height - canvas.toolPickerInsets.bottom - 16
+        let topRowY = deckTop + margin + back / 2
+        let topRowBottom = deckTop + margin + back + depth
+        // Check is twice the eraser, unless the deck is too short for that.
+        let room = deckBottom - topRowBottom - 16 - (eraser + depth + 8) - depth
+        let check = max(eraser, min(eraser * 2, room))
+        let checkCenter = CGPoint(
+            x: size.width - margin - 12 - check / 2,
+            y: deckBottom - depth - check / 2
+        )
+        let eraserCenter = CGPoint(
+            x: size.width - margin - eraser / 2,
+            y: checkCenter.y - check / 2 - 8 - eraser / 2
+        )
+
+        return ZStack {
+            backButton(diameter: back)
+                .position(x: margin + back / 2, y: topRowY)
+
+            letterPill(large: true)
+                .frame(maxWidth: max(160, size.width - 2 * (margin + back + 24)))
+                .position(x: size.width / 2, y: topRowY)
+
+            eraserButton(diameter: eraser)
+                .position(eraserCenter)
+
+            checkButton(diameter: check, canvasSize: size)
+                .position(checkCenter)
+        }
+        .frame(width: size.width, height: size.height)
     }
 
     /// Bottom half of the half-folded Duo: a soft desk under the buttons and tray.

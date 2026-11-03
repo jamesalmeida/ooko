@@ -3,6 +3,21 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.11.02.3 — 2026-11-02
+
+- Letters: the crayon picks the right thickness by itself: a bit thinner for
+  big and little letters together (Aa), back to normal for one letter or a
+  number. Kids can still change it
+- Draw: the page now reaches the top of the screen with Back on its corner.
+  My Drawings, the eraser and the check sit just above the crayons; on a
+  sideways iPad or iPhone Duo the page is full width and those buttons sit
+  beside the crayons
+- Camera on iPhone Duo: half-folded like a laptop, the buttons are now a tidy
+  grid around a bigger shutter, and the flashlight button is back
+- Letters on iPhone Duo: half-folded like a laptop, Back is in the corner,
+  the letter button is centered, and a big check sits under a smaller eraser,
+  like buttons on a game controller
+
 ## 2026.11.02.2 — 2026-11-02
 
 - Letters: the letter picker no longer slides all the way to the top of the

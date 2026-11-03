@@ -218,7 +218,7 @@ struct DrawingsShelfButton: View {
                         .offset(y: -1)
                 } else {
                     Image(systemName: "square.grid.2x2.fill")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.system(size: 18 * diameter / 54, weight: .bold))
                         .foregroundStyle(OokoTheme.aqua)
                         .offset(y: -1)
                 }

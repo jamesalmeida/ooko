@@ -22,8 +22,13 @@ struct OokoCameraView: View {
     /// iPhone Duo half-folded like a laptop: viewfinder on top, control deck below.
     @State private var isLaptopPosture = false
 
-    private var thumbnailSize: CGFloat { isLaptopPosture ? 108 : 70 }
+    private var thumbnailSize: CGFloat { isLaptopPosture ? Self.laptopControlSize : 70 }
     private var thumbCorner: CGFloat { isLaptopPosture ? 26 : 18 }
+
+    /// Laptop deck: Back, Flashlight, My Photos, and Flip share one size; only
+    /// the shutter is bigger.
+    private static let laptopControlSize: CGFloat = 100
+    private static let laptopShutterSize: CGFloat = 132
 
     var body: some View {
         GeometryReader { geometry in
@@ -190,42 +195,49 @@ struct OokoCameraView: View {
         }
     }
 
-    /// Bottom half of the half-folded Duo: big controls on a dark gray deck.
+    /// Bottom half of the half-folded Duo, on a dark gray deck: Back top-left,
+    /// Flashlight top-right, My Photos bottom-left, Flip bottom-right, and the
+    /// bigger shutter in the middle. Every control but the shutter is one size.
     private func laptopDeck(in geometry: GeometryProxy) -> some View {
         let insets = geometry.safeAreaInsets
+        let size = Self.laptopControlSize
 
         return VStack(spacing: 0) {
             Color.clear
                 .frame(height: geometry.size.height / 2)
                 .allowsHitTesting(false)
 
-            HStack(alignment: .center, spacing: 36) {
-                chromeButton(
-                    systemImage: "chevron.left",
-                    accessibilityLabel: "Back",
-                    diameter: 76
-                ) {
-                    dismiss()
+            ZStack {
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        chromeButton(
+                            systemImage: "chevron.left",
+                            accessibilityLabel: "Back",
+                            diameter: size
+                        ) {
+                            dismiss()
+                        }
+                        Spacer(minLength: 0).allowsHitTesting(false)
+                        // Always shown so the corner never empties; dimmed
+                        // when this camera has no light (selfie side).
+                        torchButton
+                    }
+
+                    Spacer(minLength: 0).allowsHitTesting(false)
+
+                    HStack(spacing: 0) {
+                        galleryButton
+                        Spacer(minLength: 0).allowsHitTesting(false)
+                        flipCameraButton
+                    }
                 }
 
-                Spacer(minLength: 0).allowsHitTesting(false)
-
-                galleryButton
                 captureButton
-                flipCameraButton
-
-                Spacer(minLength: 0).allowsHitTesting(false)
-
-                if camera.isTorchAvailable {
-                    torchButton
-                } else {
-                    Color.clear.frame(width: 76, height: 76 + OokoTheme.toyDepth)
-                        .allowsHitTesting(false)
-                }
             }
+            .padding(.top, 28)
+            .padding(.bottom, insets.bottom + 28)
             .padding(.leading, insets.leading + OokoTheme.screenMargin + 12)
             .padding(.trailing, insets.trailing + OokoTheme.screenMargin + 12)
-            .padding(.bottom, insets.bottom)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(OokoTheme.cameraDeck)
         }
@@ -278,7 +290,10 @@ struct OokoCameraView: View {
 
     private var captureButton: some View {
         Button(action: capture) {
-            SoftReefShutter(isBusy: camera.isCapturing, diameter: isLaptopPosture ? 136 : 88)
+            SoftReefShutter(
+                isBusy: camera.isCapturing,
+                diameter: isLaptopPosture ? Self.laptopShutterSize : 88
+            )
         }
         .buttonStyle(SoftReefPressStyle())
         .disabled(camera.state != .ready || camera.isCapturing || isCaptureAnimating)
@@ -295,16 +310,18 @@ struct OokoCameraView: View {
                 SoftReefToyCircle(
                     fill: camera.isTorchOn ? OokoTheme.sun : OokoTheme.foam,
                     depth: camera.isTorchOn ? OokoTheme.sunDeep : OokoTheme.foamDeep,
-                    diameter: isLaptopPosture ? 76 : 54
+                    diameter: isLaptopPosture ? Self.laptopControlSize : 54
                 )
 
                 Image(systemName: camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill")
-                    .font(isLaptopPosture ? .title.bold() : .title3.bold())
+                    .font(isLaptopPosture ? .largeTitle.bold() : .title3.bold())
                     .foregroundStyle(OokoTheme.reefInk)
                     .offset(y: -1)
             }
         }
         .buttonStyle(SoftReefPressStyle())
+        .disabled(!camera.isTorchAvailable)
+        .opacity(camera.isTorchAvailable ? 1 : 0.45)
         .accessibilityLabel(camera.isTorchOn ? "Turn off flashlight" : "Turn on flashlight")
         .accessibilityAddTraits(camera.isTorchOn ? .isSelected : [])
     }
@@ -357,6 +374,7 @@ struct OokoCameraView: View {
     }
 
     private func iconFont(for systemImage: String, diameter: CGFloat) -> Font {
+        if diameter >= Self.laptopControlSize { return .largeTitle.bold() }
         if diameter >= OokoTheme.laptopButtonSize { return .title.bold() }
         return systemImage == "chevron.left"
             ? .system(size: OokoTheme.backIconSize, weight: .bold)

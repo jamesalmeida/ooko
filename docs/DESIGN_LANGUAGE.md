@@ -85,13 +85,17 @@ is not the default fill for every button.
 - iPhone Duo laptop posture (hinge partly open, inner display in portrait — the
   hinge then runs across the middle; half-open in landscape is a book):
   Camera puts the viewfinder on the top half only and every control on a dark
-  gray deck (`OokoTheme.cameraDeck`) on the bottom half — Back, Photos,
-  a bigger shutter, flip, flashlight. Detected with `UIHingeInteraction`
+  gray deck (`OokoTheme.cameraDeck`) on the bottom half, in a grid: Back
+  top-left, flashlight top-right (always there; dimmed when the camera has no
+  light), My Photos bottom-left, flip bottom-right, all 100pt, with the 132pt
+  shutter in the middle. Detected with `UIHingeInteraction`
   (`LaptopPostureReader`); flat open or closed keeps the normal layout.
   Draw does the same: the page sits on the top half, and Back, My Drawings,
   Eraser and Check (76pt) sit on a soft desk on the bottom half above the
-  PencilKit tray. Letters matches it: pad on the top half; Back, the letter
-  pill, Eraser and Check (76pt) on the desk.
+  PencilKit tray. Letters: pad on the top half; on the desk, Back in the
+  top-left corner, the letter pill centered along the top, and a
+  game-controller pair on the right — a big Check (twice the eraser) with the
+  76pt Eraser above it, nudged right.
 - Back / Close circles are 64pt (`OokoTheme.backButtonSize`, above the 60pt
   kid minimum) on every kid screen; 76pt on the laptop-posture deck.
 - Letters layout: the pad runs to the top of the screen with Back on its
@@ -100,8 +104,18 @@ is not the default fill for every button.
   its grid (at most 85% of the screen) so its grab handle never sits at the
   top edge, where pulling it down opens system Search; tapping above the sheet
   also closes it.
-- Draw landscape (any device): chrome lives in a leading sidebar — Back and the
-  My Drawings circle at the top, Eraser then Check at the bottom — so the pad gets the full height.
+- Draw: the paper runs to the top with Back on its top-left corner, the same
+  spot in every orientation. Portrait: My Drawings (left-aligned with the paper)
+  and Eraser + Check (right-aligned) sit in a row between the paper and the
+  tray, all 64pt like Back. Landscape: the paper is full width; with the tray
+  floating along the bottom (iPad, iPhone Duo inner display) My Drawings sits
+  left of it and Eraser + Check right of it, up to 64pt and shrinking (to 48pt)
+  if the sides are narrow. Phone landscape docks the tray on the trailing edge,
+  so the buttons get a 54pt row under the paper instead. The iPad tray floats
+  taller than the phone's, so its bottom inset is bigger (128pt vs 86pt).
+- Letters crayon width: notch 3 of 5 for one letter or number; notch 2 for
+  big + little (Aa), which are drawn smaller. Switching modes moves it again;
+  kids can still pick another width in between.
 - Photo grids: at least 3 columns; add columns as width allows (~160pt cells).
 - Letters pace: never make kids wait on speech. Feedback badges are brief
   and don't block the pad; a good letter advances in ~0.7s.

@@ -191,8 +191,9 @@ struct DrawView: View {
 
     @ViewBuilder
     private func drawChrome(in size: CGSize) -> some View {
-        let buttonSize = isLaptopPosture ? Self.laptopButtonSize : DrawChromeButton.diameter
-        let back = DrawChromeButton(
+        let metrics = chromeMetrics(in: size)
+        let buttonSize = isLaptopPosture ? Self.laptopButtonSize : metrics.buttonSize
+        let backButton = DrawChromeButton(
             systemImage: "chevron.left",
             role: .neutral,
             enabled: true,
@@ -237,7 +238,7 @@ struct DrawView: View {
                     .allowsHitTesting(false)
 
                 HStack(spacing: 28) {
-                    back
+                    backButton
                     shelf
                     Spacer(minLength: 8)
                     eraser
@@ -247,43 +248,76 @@ struct DrawView: View {
                 .frame(maxHeight: .infinity)
                 .padding(.bottom, canvas.toolPickerInsets.bottom + 16)
             }
-        } else if size.width > size.height {
-            // Landscape: height is scarce, so chrome moves to a leading sidebar
-            // and the pad takes the full height.
-            HStack {
-                VStack(spacing: 14) {
-                    back
-                    shelf
-                    Spacer(minLength: 8)
-                    eraser
-                    save
-                }
-                .padding(.leading, Self.chromeInset)
-                .padding(.vertical, 12)
-
-                Spacer()
-            }
         } else {
-            VStack {
-                HStack(spacing: 12) {
-                    back
-                    shelf
-                    Spacer(minLength: 8)
-                    eraser
-                    save
-                }
-                .padding(.horizontal, Self.chromeInset)
-                .padding(.top, 8)
+            // The paper runs to the top with Back on its top-left corner (same
+            // spot in every orientation). My Drawings sits under the paper's
+            // left edge, Eraser + Check under its right edge: in a row between
+            // the paper and the tray, or beside the floating tray in landscape.
+            let pad = padRect(in: size)
+            let back = OokoTheme.backButtonSize
+            let rowY = metrics.besideTray
+                ? size.height - canvas.toolPickerInsets.bottom / 2 - 4
+                : pad.maxY + Self.stackPeek + Self.rowGap + buttonSize / 2
+            let checkX = pad.maxX - buttonSize / 2
 
-                Spacer()
+            ZStack {
+                backButton
+                    .position(
+                        x: pad.minX + Self.backCornerInset + back / 2,
+                        y: pad.minY + Self.backCornerInset + back / 2
+                    )
+                shelf
+                    .position(x: pad.minX + buttonSize / 2, y: rowY)
+                eraser
+                    .position(x: checkX - buttonSize - Self.rowSpacing, y: rowY)
+                save
+                    .position(x: checkX, y: rowY)
             }
+            .frame(width: size.width, height: size.height)
         }
     }
 
     private static let chromeInset: CGFloat = 16
     private static let laptopButtonSize: CGFloat = OokoTheme.laptopButtonSize
-    /// Leading sidebar width in landscape: inset + widest button (Back) + gap to the pad.
-    private static let sidebarWidth: CGFloat = chromeInset + OokoTheme.backButtonSize + 14
+    /// Back's inset from the paper's top-left corner (matches Letters).
+    private static let backCornerInset: CGFloat = 14
+    /// How far the notepad sheets peek out under the page.
+    private static let stackPeek: CGFloat = 10
+    /// Gap above and below the button row between the paper and the tray.
+    private static let rowGap: CGFloat = 8
+    private static let rowSpacing: CGFloat = 12
+    /// Rough width of the floating PencilKit tray (it doesn't report its frame
+    /// while it floats), to fit buttons beside it in landscape.
+    private static let floatingTrayWidth: CGFloat = 620
+
+    private struct ChromeMetrics {
+        /// My Drawings / Eraser / Check diameter.
+        var buttonSize: CGFloat
+        /// Landscape with the tray floating along the bottom: the buttons share
+        /// its band instead of taking a row of their own.
+        var besideTray: Bool
+    }
+
+    /// Bottom buttons match Back where there's room. Landscape iPad / iPhone Duo
+    /// fit them beside the floating tray (shrinking if the sides are narrow);
+    /// a phone in landscape docks the tray on the trailing edge, so they get a
+    /// smaller row under the paper.
+    private func chromeMetrics(in size: CGSize) -> ChromeMetrics {
+        let full = OokoTheme.backButtonSize
+        guard size.width > size.height else {
+            return ChromeMetrics(buttonSize: full, besideTray: false)
+        }
+        guard canvas.toolPickerInsets.trailing == 0 else {
+            return ChromeMetrics(buttonSize: DrawChromeButton.diameter, besideTray: false)
+        }
+        let side = (size.width - Self.floatingTrayWidth) / 2
+        // Eraser + Check, plus the margin and a gap to the tray.
+        let fit = ((side - Self.chromeInset - 2 * Self.rowSpacing) / 2).rounded(.down)
+        return ChromeMetrics(
+            buttonSize: min(full, max(DrawChromeButton.minDiameter, fit)),
+            besideTray: true
+        )
+    }
 
     private func padRect(in size: CGSize) -> CGRect {
         if isLaptopPosture {
@@ -296,15 +330,19 @@ struct DrawView: View {
                 height: max(120, size.height / 2 - inset - 22)
             )
         }
-        let landscape = size.width > size.height
         let picker = canvas.toolPickerInsets
-        let chromeLeading: CGFloat = landscape ? Self.sidebarWidth : Self.chromeInset
-        let chromeTop: CGFloat = landscape ? 16 : 82
+        let metrics = chromeMetrics(in: size)
+        // Paper runs to the top; Back floats on its top-left corner.
+        let chromeTop: CGFloat = 12
         // Extra room on trailing/bottom so the notepad stack peeks.
         let trailingPad: CGFloat = 22
-        let bottomPad: CGFloat = 18
+        // Beside the tray: just room for the stack to peek. Otherwise a row of
+        // buttons sits between the paper and the tray.
+        let bottomPad: CGFloat = metrics.besideTray
+            ? 18
+            : Self.stackPeek + 2 * Self.rowGap + metrics.buttonSize + OokoTheme.toyDepth
 
-        let x = chromeLeading + picker.leading
+        let x = Self.chromeInset + picker.leading
         let y = chromeTop + picker.top
         let width = size.width - x - trailingPad - picker.trailing
         let height = size.height - y - bottomPad - picker.bottom
@@ -477,6 +515,8 @@ private struct DrawChromeButton: View {
     let action: () -> Void
 
     static let diameter: CGFloat = 54
+    /// Smallest the bottom buttons shrink to when a narrow screen needs it.
+    static let minDiameter: CGFloat = 48
     private var size: CGFloat { diameter }
 
     var body: some View {

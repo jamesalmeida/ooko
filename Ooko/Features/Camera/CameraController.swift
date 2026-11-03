@@ -35,6 +35,9 @@ final class CameraController: NSObject, ObservableObject {
     private var currentInput: AVCaptureDeviceInput?
     private var cameraPosition: AVCaptureDevice.Position = .back
     private var torchOn = false
+    /// The light can come and go (it reads unavailable before the session runs,
+    /// or while the phone is hot), so the button follows the device.
+    private var torchAvailabilityObservation: NSKeyValueObservation?
 
     func start() {
         updateState(.configuring)
@@ -117,6 +120,20 @@ final class CameraController: NSObject, ObservableObject {
         } catch {
             torchOn = false
             publishTorchState(on: false, available: device.hasTorch && device.isTorchAvailable)
+        }
+    }
+
+    private func observeTorchAvailability(for device: AVCaptureDevice) {
+        torchAvailabilityObservation = device.observe(
+            \.isTorchAvailable,
+            options: [.new]
+        ) { [weak self] device, _ in
+            let available = device.hasTorch && device.isTorchAvailable
+            DispatchQueue.main.async {
+                guard let self, self.videoDevice === device else { return }
+                self.isTorchAvailable = available
+                if !available { self.isTorchOn = false }
+            }
         }
     }
 
@@ -254,6 +271,7 @@ final class CameraController: NSObject, ObservableObject {
         currentInput = input
         videoDevice = camera
         observeSubjectAreaChanges(for: camera)
+        observeTorchAvailability(for: camera)
 
         guard session.canAddOutput(photoOutput) else {
             throw CameraError.cannotAddOutput
@@ -294,6 +312,7 @@ final class CameraController: NSObject, ObservableObject {
         videoDevice = camera
         cameraPosition = position
         observeSubjectAreaChanges(for: camera)
+        observeTorchAvailability(for: camera)
 
         // Force RotationCoordinator to rebind to the new device.
         rotationBoundDeviceID = nil

@@ -41,10 +41,13 @@
 - [x] Letters voice toggle (picker speaker tile, `lettersVoiceEnabled`) + visual feedback badges (success / try again with pad wiggle / draw first); voice-off rounds advance on a timer; badges respect Reduce Motion and post VoiceOver announcements
 - [x] Letters lowercase: ABC/abc switch in picker; rounds, Random and Next keep the case; one-storey “a” guide (SF Rounded ss “One storey a”) shared with LetterJudge; 78 lowercase voice clips (intro/guide/blank), praise/practice clips shared
 - [x] Letters voice: 209 pre-rendered Ooko-voice clips (Gemini TTS “Leda”, checked by transcription) bundled offline; `scripts/generate-letter-voice.py` regenerates; system voice fallback
-- [x] Draw landscape: leading sidebar (Back top, Eraser/Check bottom); pad uses full height
+- [x] Draw layout: paper runs to the top with Back on its corner in every orientation; portrait puts My Drawings (left) and Eraser + Check (right) in a row between paper and tray; landscape paper is full width with My Drawings left of the floating tray and Eraser + Check right of it (64pt, shrinking to fit); phone landscape gets a 54pt row under the paper
 - [x] Photos/Trash grids: column count from width (min 3, ~160pt cells)
 - [x] Talk model picker: Gemini 3.1 Flash Live (default), Gemini 3.8 Live, Gemini 2.5 Flash Native Audio, OpenAI Realtime (`gpt-realtime-2.1`, `OPENAI_API_KEY`), Grok Voice (`grok-voice-latest`, `XAI_API_KEY`), Apple Intelligence. OpenAI and Grok share `RealtimeVoiceSession` (OpenAI-style Realtime WebSocket); not yet tried on device
 - [x] iPhone Duo laptop posture: Camera viewfinder on the top half, big controls on a dark gray bottom deck (`UIHingeInteraction`, iOS 27.1+). Detects half-open + portrait (first version wrongly required landscape and never triggered); confirmed on a Duo
+- [x] Camera laptop deck as a grid: Back top-left, flashlight top-right (always shown, dimmed without a light), My Photos bottom-left, flip bottom-right (all 100pt), 132pt shutter in the middle. Flashlight availability now follows the camera live (KVO) instead of a one-time read; needs a check on a physical Duo
+- [x] Letters crayon width follows the mode: notch 3 for one letter/number, notch 2 for Aa; kids can still change it
+- [x] Letters laptop deck: Back top-left, letter pill centered at the top, big Check with a half-size Eraser above and to the right; needs a check on a physical Duo
 - [x] Draw laptop posture: page on the top half; Back, My Drawings, Eraser, Check (76pt) and the PencilKit tray on the bottom half; needs a check on a physical Duo
 - [x] Letters numbers (123 mode): 0–9 rounds, picker, Random/Next, checking (judge tests cover digits), second look reads digits, 81 Ooko-voice number clips
 - [x] Letters try again auto-clears the miss (undoable) so kids retry on a clean page
