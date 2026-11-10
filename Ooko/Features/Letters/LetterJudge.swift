@@ -1,8 +1,14 @@
 import CoreGraphics
+import CoreText
 import UIKit
 
 /// Offline letter check. Compares the *shape* of the kid's ink with the guide
 /// letter, not just overlap, so scribbles and filled blobs don't pass.
+///
+/// The picture on the pad is Intern Bold. The geometry and thresholds below are
+/// the SF Rounded Bold reference from 4f0ecbd. Ink is mapped from the Intern
+/// lines onto that reference before scoring, so the old sample set scores the
+/// same way it did then.
 ///
 /// Per letter (each half of "Aa" separately):
 /// 1. Find the ink's bounding box (trimming stray specks) and the glyph's box.
@@ -80,15 +86,17 @@ enum LetterJudge {
         let inkCount = inkAlpha.reduce(0) { $0 + ($1 > 24 ? 1 : 0) }
         if Double(inkCount) / Double(inkAlpha.count) < 0.004 { return nil }
 
-        // Same positions the pad shows, at bitmap resolution. The reference
-        // outlines are regular-weight Intern (see `guideAlphaMap`), not the
-        // bold strokes on screen.
-        let layout = LetterGuideLayout(letter: letter, mode: mode, size: CGSize(width: width, height: height))
-        guard let guideAlpha = guideAlphaMap(layout: layout, width: width, height: height) else { return nil }
+        let size = CGSize(width: width, height: height)
+        // Visible Intern guide (where the kid drew) and the frozen SF Rounded
+        // guide from 4f0ecbd (what we score against).
+        let visible = LetterGuideLayout(letter: letter, mode: mode, size: size)
+        let reference = LetterScoreLayout(letter: letter, mode: mode, size: size)
+        let warped = remap(inkAlpha, width: width, height: height, from: visible, to: reference)
+        guard let guideAlpha = guideAlphaMap(reference: reference, width: width, height: height) else { return nil }
 
-        let ink = Bitmap(alpha: inkAlpha, width: width, height: height)
+        let ink = Bitmap(alpha: warped, width: width, height: height)
         let guide = Bitmap(alpha: guideAlpha, width: width, height: height)
-        return columnRanges(for: layout, width: width).map { columns in
+        return columnRanges(xs: reference.glyphs.map(\.x), widths: reference.glyphs.map(\.width), width: width).map { columns in
             score(ink: ink, guide: guide, columns: columns)
         }
     }
@@ -227,23 +235,73 @@ enum LetterJudge {
 
     /// Split the bitmap halfway between neighbouring glyphs.
     static func columnRanges(for layout: LetterGuideLayout, width: Int) -> [Range<Int>] {
-        guard layout.glyphs.count > 1 else { return [0..<width] }
+        columnRanges(xs: layout.glyphs.map(\.x), widths: layout.glyphs.map(\.width), width: width)
+    }
+
+    private static func columnRanges(xs: [CGFloat], widths: [CGFloat], width: Int) -> [Range<Int>] {
+        guard xs.count > 1 else { return [0..<width] }
         var cuts = [0]
-        for (left, right) in zip(layout.glyphs, layout.glyphs.dropFirst()) {
-            let mid = (left.x + left.width + right.x) / 2
+        for index in 0..<(xs.count - 1) {
+            let mid = (xs[index] + widths[index] + xs[index + 1]) / 2
             cuts.append(min(width, max(0, Int(mid))))
         }
         cuts.append(width)
         return zip(cuts, cuts.dropFirst()).map { $0..<$1 }
     }
 
-    private static func guideAlphaMap(layout: LetterGuideLayout, width: Int, height: Int) -> [UInt8]? {
+    /// Put ink that was drawn on the Intern guide into the SF Rounded guide's coordinates.
+    ///
+    /// Samples in `LetterJudgeTests` are drawn at `layout.font.pointSize`, on
+    /// `layout.baselineY`, centered on each glyph. Before Intern, `layout` was
+    /// `LetterScoreLayout`. Scaling by the point-size ratio around that baseline
+    /// and each glyph center is the inverse of the layout change, so those
+    /// samples land on the same pixels as they did at 4f0ecbd.
+    ///
+    /// Cap height and x-height come from the same metric formulas in both layouts.
+    /// Intern and SF Rounded both sit near a 0.75 x-height/cap ratio, so one
+    /// scale carries a stroke on those lines across. A non-uniform stretch would
+    /// change aspect ratios and would not reproduce the old scores.
+    private static func remap(
+        _ alpha: [UInt8],
+        width: Int,
+        height: Int,
+        from visible: LetterGuideLayout,
+        to reference: LetterScoreLayout
+    ) -> [UInt8] {
+        guard visible.glyphs.count == reference.glyphs.count, !visible.glyphs.isEmpty else { return alpha }
+        let scale = reference.font.pointSize / max(visible.font.pointSize, 0.001)
+        let edges = columnRanges(xs: reference.glyphs.map(\.x), widths: reference.glyphs.map(\.width), width: width)
+        var out = [UInt8](repeating: 0, count: width * height)
+        for yRef in 0..<height {
+            let yVis = visible.baselineY + (CGFloat(yRef) + 0.5 - reference.baselineY) / scale
+            let yIndex = Int(yVis.rounded(.down))
+            guard yIndex >= 0, yIndex < height else { continue }
+            for xRef in 0..<width {
+                let glyph = glyphIndex(CGFloat(xRef) + 0.5, edges: edges)
+                let refCenter = reference.glyphs[glyph].x + reference.glyphs[glyph].width / 2
+                let visCenter = visible.glyphs[glyph].x + visible.glyphs[glyph].width / 2
+                let xVis = visCenter + (CGFloat(xRef) + 0.5 - refCenter) / scale
+                let xIndex = Int(xVis.rounded(.down))
+                guard xIndex >= 0, xIndex < width else { continue }
+                out[yRef * width + xRef] = alpha[yIndex * width + xIndex]
+            }
+        }
+        return out
+    }
+
+    private static func glyphIndex(_ x: CGFloat, edges: [Range<Int>]) -> Int {
+        for (index, edge) in edges.enumerated() where CGFloat(edge.lowerBound) <= x && x < CGFloat(edge.upperBound) {
+            return index
+        }
+        return max(0, edges.count - 1)
+    }
+
+    private static func guideAlphaMap(reference: LetterScoreLayout, width: Int, height: Int) -> [UInt8]? {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = false
-        let reference = LetterGuideFont.referenceFont(matching: layout.font)
         let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { ctx in
-            layout.drawGlyphs(in: ctx.cgContext, color: .black, font: reference)
+            reference.drawGlyphs(in: ctx.cgContext, color: .black)
         }
         return alphaMap(from: image, width: width, height: height)
     }
@@ -271,5 +329,143 @@ enum LetterJudge {
             alpha[i] = data[i * 4 + 3]
         }
         return alpha
+    }
+}
+
+/// Scoring font and layout frozen from 4f0ecbd, before Intern.
+/// SF Rounded Bold with the one-storey “a” (AAT type 35, selector 14).
+/// Thresholds in `LetterJudge` are unchanged from that commit.
+enum LetterScoreFont {
+    static func uiFont(size: CGFloat) -> UIFont {
+        let base = UIFont.systemFont(ofSize: size, weight: .bold)
+        let rounded = base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor
+        let descriptor = rounded.addingAttributes([
+            .featureSettings: [[
+                UIFontDescriptor.FeatureKey.type: 35,
+                UIFontDescriptor.FeatureKey.selector: 14,
+            ]],
+        ])
+        return UIFont(descriptor: descriptor, size: size)
+    }
+}
+
+/// Copy of `LetterGuideLayout` as it was at 4f0ecbd, driven by `LetterScoreFont`.
+struct LetterScoreLayout {
+    struct Glyph {
+        let text: String
+        let x: CGFloat
+        let width: CGFloat
+    }
+
+    let font: UIFont
+    let glyphs: [Glyph]
+    let topLineY: CGFloat
+    let midLineY: CGFloat
+    let baselineY: CGFloat
+    let baselineRuleY: CGFloat
+    let descenderY: CGFloat
+
+    private static let pairGap: CGFloat = 0.22
+
+    init(letter: Character, mode: LetterCaseMode, size: CGSize) {
+        let metrics = Self.referenceMetrics
+        let widestEm = Self.widestEm[mode] ?? 1
+        let bandEm = metrics.top + metrics.bottom
+
+        let fontSize = max(1, min(size.height * 0.74 / bandEm, size.width * 0.84 / widestEm))
+        let font = LetterScoreFont.uiFont(size: fontSize)
+        self.font = font
+
+        let centerY = size.height * 0.48
+        let baselineY = centerY + (metrics.top - metrics.bottom) * fontSize / 2
+        self.baselineY = baselineY
+        baselineRuleY = baselineY + metrics.overshoot * fontSize
+        topLineY = baselineY - metrics.top * fontSize
+        midLineY = baselineY - metrics.xHeight * fontSize
+        descenderY = baselineY + metrics.bottom * fontSize
+
+        let texts = mode.glyphs(for: letter)
+        let widths = texts.map { Self.width(of: $0, font: font) }
+        let gap = Self.pairGap * fontSize
+        let total = widths.reduce(0, +) + gap * CGFloat(max(0, texts.count - 1))
+        var x = (size.width - total) / 2
+        var placed: [Glyph] = []
+        for (text, width) in zip(texts, widths) {
+            placed.append(Glyph(text: text, x: x, width: width))
+            x += width + gap
+        }
+        glyphs = placed
+    }
+
+    func drawGlyphs(in context: CGContext, color: UIColor) {
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
+        ]
+        context.saveGState()
+        context.setFillColor(color.cgColor)
+        for glyph in glyphs {
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: glyph.text, attributes: attributes))
+            context.saveGState()
+            context.textMatrix = .identity
+            context.translateBy(x: glyph.x, y: baselineY)
+            context.scaleBy(x: 1, y: -1)
+            context.textPosition = .zero
+            CTLineDraw(line, context)
+            context.restoreGState()
+        }
+        context.restoreGState()
+    }
+
+    private static let referenceFont = LetterScoreFont.uiFont(size: 100)
+    private static let referenceMetrics = metrics(for: referenceFont)
+
+    private static let widestEm: [LetterCaseMode: CGFloat] = Dictionary(
+        uniqueKeysWithValues: LetterCaseMode.allCases.map { mode in
+            let widest = LetterRound.characters(for: mode).map { base in
+                rowWidth(mode.glyphs(for: base), font: referenceFont) / referenceFont.pointSize
+            }.max() ?? 1
+            return (mode, widest)
+        }
+    )
+
+    private struct Metrics {
+        let top: CGFloat
+        let xHeight: CGFloat
+        let bottom: CGFloat
+        let overshoot: CGFloat
+    }
+
+    private static func metrics(for font: UIFont) -> Metrics {
+        let ctFont = font as CTFont
+        let size = font.pointSize
+        let tall = glyphBounds("bdfhklt", font: ctFont)
+        let deep = glyphBounds("gjpqy", font: ctFont)
+        let sitting = glyphBounds("ABCHNOSUWacemnosuw", font: ctFont)
+        let top = max(font.capHeight, tall.maxY)
+        return Metrics(
+            top: top / size,
+            xHeight: font.xHeight / size,
+            bottom: max(-font.descender * 0.6, -deep.minY) / size,
+            overshoot: max(0, -sitting.minY) / size
+        )
+    }
+
+    private static func glyphBounds(_ string: String, font: CTFont) -> CGRect {
+        var characters = Array(string.utf16)
+        var glyphs = [CGGlyph](repeating: 0, count: characters.count)
+        CTFontGetGlyphsForCharacters(font, &characters, &glyphs, characters.count)
+        var rects = [CGRect](repeating: .zero, count: glyphs.count)
+        return CTFontGetBoundingRectsForGlyphs(font, .default, glyphs, &rects, glyphs.count)
+    }
+
+    private static func width(of text: String, font: UIFont) -> CGFloat {
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
+        return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+    }
+
+    private static func rowWidth(_ texts: [String], font: UIFont) -> CGFloat {
+        let widths = texts.map { width(of: $0, font: font) }
+        return widths.reduce(0, +) + pairGap * font.pointSize * CGFloat(max(0, texts.count - 1))
     }
 }

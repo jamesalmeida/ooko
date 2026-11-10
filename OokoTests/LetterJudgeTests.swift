@@ -162,8 +162,8 @@ final class LetterJudgeTests: XCTestCase {
         XCTAssertLessThanOrEqual(badPasses.count - junk.count, 10)
     }
 
-    /// Ink that is the on-screen guide itself must pass for every letter, digit, and Aa pair.
-    /// Scoring uses a thinner copy of those outlines; a bold trace of them still has to pass.
+    /// Ink that is the on-screen Intern guide must pass for every letter, digit, and Aa pair.
+    /// It is mapped onto the SF Rounded reference (one-storey a) before scoring.
     func testInternGuideTracePasses() {
         var misses: [String] = []
         for mode in LetterCaseMode.allCases {

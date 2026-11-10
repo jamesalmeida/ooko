@@ -28,8 +28,6 @@ final class OokoTypographyTests: XCTestCase {
         XCTAssertNotEqual(singleStory, doubleStory, "a.1 should not be the default double-story a")
         // What the pad paints, not CTFontGetGlyphsForCharacters (that API skips cv11).
         XCTAssertEqual(GuideDrawing.drawnGlyph("a", font: guide), singleStory)
-        let reference = LetterGuideFont.referenceFont(matching: guide)
-        XCTAssertEqual(GuideDrawing.drawnGlyph("a", font: reference), GuideDrawing.singleStoryAGlyph(in: reference))
     }
 
     func testNonLatinFallsBackOffIntern() {

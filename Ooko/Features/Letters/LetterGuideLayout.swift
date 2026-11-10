@@ -4,22 +4,11 @@ import UIKit
 /// Guide-letter font shared by the pad, the picker, and `LetterJudge`.
 /// Sized to the pad — not Dynamic Type.
 ///
-/// The on-screen guide is Intern Bold. `LetterJudge` compares ink to a regular-weight
-/// copy of the same outlines: Bold’s thick strokes close the counters (a scribble in
-/// the letter’s box can look like a V), and Regular keeps those counters open.
+/// The on-screen guide is Intern Bold. Scoring does not use this font; it uses the
+/// frozen SF Rounded layout in `LetterJudge`.
 enum LetterGuideFont {
     static func uiFont(size: CGFloat) -> UIFont {
         OokoTypography.uiFont(size: size, weight: .bold, singleStoryA: true)
-    }
-
-    /// Same optical size and single-story “a”, lighter strokes for scoring only.
-    static func referenceFont(matching guide: UIFont) -> UIFont {
-        OokoTypography.uiFont(
-            size: guide.pointSize,
-            weight: .regular,
-            opticalSize: OokoTypography.opticalSize(for: guide.pointSize),
-            singleStoryA: true
-        )
     }
 }
 
@@ -105,10 +94,10 @@ enum GuideDrawing {
     }
 }
 
-/// Where guide letters and handwriting lines sit on a pad of a given size.
-/// The on-screen guide and `LetterJudge` share these positions. Judging paints a
-/// regular-weight copy into them so the counters stay open. Everything scales
-/// with the pad, so a 2× ink bitmap lines up too.
+/// Where the on-screen guide letters and handwriting lines sit.
+/// `LetterJudge` keeps a separate SF Rounded layout (the one that passed before
+/// Intern) and maps ink from these lines onto that one. Everything scales with
+/// the pad, so a 2× ink bitmap lines up too.
 ///
 /// Font size depends on the mode (widest letter or digit in its set), not the
 /// current letter, so the lines stay put from letter to letter.
@@ -169,8 +158,7 @@ struct LetterGuideLayout {
     }
 
     /// Draw the guide letters in a y-down context (UIKit renderer or SwiftUI Canvas).
-    func drawGlyphs(in context: CGContext, color: UIColor, only indices: Set<Int>? = nil, font drawingFont: UIFont? = nil) {
-        let face = drawingFont ?? font
+    func drawGlyphs(in context: CGContext, color: UIColor, only indices: Set<Int>? = nil) {
         context.saveGState()
         context.setFillColor(color.cgColor)
         for (index, glyph) in glyphs.enumerated() where indices?.contains(index) ?? true {
@@ -178,7 +166,7 @@ struct LetterGuideLayout {
             context.textMatrix = .identity
             context.translateBy(x: glyph.x, y: baselineY)
             context.scaleBy(x: 1, y: -1)
-            GuideDrawing.draw(glyph.text, font: face, in: context)
+            GuideDrawing.draw(glyph.text, font: font, in: context)
             context.restoreGState()
         }
         context.restoreGState()
