@@ -46,7 +46,8 @@ targets:
           # Letters voice clips ship as one folder reference (below).
           - "Resources/LetterVoice"
           - "Resources/LetterVoice/**"
-          # Intern variable font + OFL are explicit resources (below).
+          # Intern + OFL are their own source entry (below), same as LetterVoice.
+          # A target-level `resources:` list is not read by XcodeGen 2.45.4.
           - "Resources/Fonts"
           - "Resources/Fonts/**"
       - path: Ooko/AppIcon.icon
@@ -54,12 +55,12 @@ targets:
       - path: Ooko/Resources/LetterVoice
         type: folder
         buildPhase: resources
+      - path: Ooko/Resources/Fonts
+        buildPhase: resources
     resources:
       - path: Ooko/Resources/Assets.xcassets
       - path: Ooko/Resources/RELEASE-NOTES.md
       - path: Ooko/Resources/ooko_idle.riv
-      - path: Ooko/Resources/Fonts/Intern.ttf
-      - path: Ooko/Resources/Fonts/OFL.txt
     dependencies:
       - package: RiveRuntime
         product: RiveRuntime

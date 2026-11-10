@@ -50,21 +50,22 @@ enum OokoTypography {
     }
 
     /// Same font, scaled with Dynamic Type for `textStyle` (tracing glyphs should not use this).
+    /// `textStyle` is SwiftUI’s `Font.TextStyle` (including `.title`) so call sites cannot pass a UIKit-only name.
     static func scaledFont(
         size: CGFloat,
         weight: UIFont.Weight = .bold,
-        relativeTo textStyle: UIFont.TextStyle = .body,
+        relativeTo textStyle: Font.TextStyle = .body,
         compatibleWith traits: UITraitCollection? = nil,
         singleStoryA: Bool = false
     ) -> UIFont {
-        let scaled = UIFontMetrics(forTextStyle: textStyle).scaledValue(for: size, compatibleWith: traits)
+        let scaled = UIFontMetrics(forTextStyle: textStyle.uiKit).scaledValue(for: size, compatibleWith: traits)
         return uiFont(size: scaled, weight: weight, singleStoryA: singleStoryA)
     }
 
     static func font(
         size: CGFloat,
         weight: UIFont.Weight = .bold,
-        relativeTo textStyle: UIFont.TextStyle = .body,
+        relativeTo textStyle: Font.TextStyle = .body,
         compatibleWith traits: UITraitCollection? = nil,
         singleStoryA: Bool = false
     ) -> Font {
@@ -242,7 +243,7 @@ struct OokoKidFont: ViewModifier {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var size: CGFloat
     var weight: UIFont.Weight = .bold
-    var textStyle: UIFont.TextStyle = .body
+    var textStyle: Font.TextStyle = .body
     var singleStoryA = false
 
     func body(content: Content) -> some View {
@@ -261,10 +262,28 @@ extension View {
     func ookoFont(
         _ size: CGFloat,
         weight: UIFont.Weight = .bold,
-        relativeTo textStyle: UIFont.TextStyle = .body,
+        relativeTo textStyle: Font.TextStyle = .body,
         singleStoryA: Bool = false
     ) -> some View {
         modifier(OokoKidFont(size: size, weight: weight, textStyle: textStyle, singleStoryA: singleStoryA))
+    }
+}
+
+extension Font.TextStyle {
+    /// UIKit’s text styles have `.title1`, not `.title`. SwiftUI’s `.title` is that style.
+    var uiKit: UIFont.TextStyle {
+        if self == .largeTitle { return .largeTitle }
+        if self == .title { return .title1 }
+        if self == .title2 { return .title2 }
+        if self == .title3 { return .title3 }
+        if self == .headline { return .headline }
+        if self == .subheadline { return .subheadline }
+        if self == .body { return .body }
+        if self == .callout { return .callout }
+        if self == .footnote { return .footnote }
+        if self == .caption { return .caption1 }
+        if self == .caption2 { return .caption2 }
+        return .body
     }
 }
 
