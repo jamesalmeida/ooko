@@ -1,1 +1,1 @@
-Build 2026.11.10.1: Letter guides are now Intern, a soft rounded font, and the words kids see on home, photos, drawings, and Talk use it too. Tracing still checks the shape on the page.
+Build 2026.11.10.2: Tracing I and i on the lines counts again. Schoolbook extras count too, like bars on I and J, a crossbar on 7 or z, and the other way of writing a or g. Scribbles still don't.

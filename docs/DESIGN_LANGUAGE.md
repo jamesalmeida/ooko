@@ -143,9 +143,9 @@ is not the default fill for every button.
   Intern Bold. The schoolbook “a” is Intern’s glyph `a.1` (OpenType `cv11`),
   drawn by name because the character map does not apply that feature.
   Avoid “big” wording in lowercase coaching. Intern’s “g” is the double-story
-  print form. Scoring still uses the pre-Intern SF Rounded Bold reference
-  (one-storey a) and the same thresholds; ink drawn on the Intern lines is
-  mapped onto that reference by baseline and point size.
+  print form. Checking compares the crayon to that Intern guide, and also to
+  the other common forms (bars on I and J, a crossbar on 7 or z, one or two
+  stories of a and g, open or closed 4). A scribble still fails.
 - Letters feedback is always visual too: a 132pt toy badge on the pad —
   kelp check + sun stars (success), sun ↺ + gentle wiggle (try again), aqua
   drawing hand (draw first). The picker speaker tile can mute Ooko entirely.

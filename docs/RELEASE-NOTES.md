@@ -3,6 +3,14 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.11.10.2 — 2026-11-10
+
+- Letters: a careful I or i on the lines counts again, and Ooko still takes a
+  second look when a try is close
+- Letters: other real ways of writing count too — bars on I or J, a crossbar
+  on 7 or z, a 1 with a base, one or two stories of a and g, an open or closed 4
+- Scribbles still don't pass
+
 ## 2026.11.10.1 — 2026-11-10
 
 - Letters: the letter on the page is now Intern, a soft rounded font, including

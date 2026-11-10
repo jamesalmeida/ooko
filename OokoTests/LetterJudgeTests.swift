@@ -163,7 +163,6 @@ final class LetterJudgeTests: XCTestCase {
     }
 
     /// Ink that is the on-screen Intern guide must pass for every letter, digit, and Aa pair.
-    /// It is mapped onto the SF Rounded reference (one-storey a) before scoring.
     func testInternGuideTracePasses() {
         var misses: [String] = []
         for mode in LetterCaseMode.allCases {
@@ -198,6 +197,95 @@ final class LetterJudgeTests: XCTestCase {
             ctx.cgContext.fillEllipse(in: CGRect(x: o.x, y: layout.midLineY, width: o.width, height: layout.baselineY - layout.midLineY))
         }
         XCTAssertEqual(LetterJudge.evaluate(inkImage: image, letter: "O", mode: .both), .needsPractice)
+    }
+
+    /// A slightly wobbly stick on the I, and an i made of a stem plus a dot.
+    func testWobblyThinLettersPass() {
+        XCTAssertEqual(judgeDrawn("I") { layout, glyph, cg in
+            let em = layout.font.pointSize
+            let x = glyph.x + glyph.width / 2
+            var points: [CGPoint] = []
+            for step in 0...12 {
+                let t = CGFloat(step) / 12
+                points.append(CGPoint(
+                    x: x + CGFloat(sin(Double(t) * 7)) * em * 0.035,
+                    y: layout.topLineY + t * (layout.baselineY - layout.topLineY)
+                ))
+            }
+            cg.setLineWidth(em * 0.12)
+            cg.setLineCap(.round)
+            cg.setStrokeColor(UIColor.red.cgColor)
+            cg.addLines(between: points)
+            cg.strokePath()
+        }, .lookingGood)
+        XCTAssertEqual(judgeDrawn("i") { layout, glyph, cg in
+            let em = layout.font.pointSize
+            let x = glyph.x + glyph.width / 2
+            cg.setFillColor(UIColor.red.cgColor)
+            cg.setStrokeColor(UIColor.red.cgColor)
+            cg.setLineWidth(em * 0.12)
+            cg.setLineCap(.round)
+            cg.move(to: CGPoint(x: x, y: layout.midLineY))
+            cg.addLine(to: CGPoint(x: x, y: layout.baselineY))
+            cg.strokePath()
+            let dot = em * 0.16
+            cg.fillEllipse(in: CGRect(x: x - dot / 2, y: layout.topLineY, width: dot, height: dot))
+        }, .lookingGood)
+    }
+
+    /// Schoolbook extras and the other common form of a, g, y, and 4.
+    func testAcceptedLetterVariantsPass() {
+        let cases: [(Character, LetterVariants.Form)] = [
+            ("I", .marks(.serifs)),
+            ("J", .marks(.topBar)),
+            ("1", .marks(.oneWithBase)),
+            ("7", .marks(.midBar)),
+            ("z", .marks(.midBar)),
+            ("Z", .marks(.midBar)),
+            ("t", .marks(.hook)),
+            ("q", .marks(.flick)),
+            ("a", .doubleStoryA),
+            ("g", .singleStoryG),
+            ("y", .curvedY),
+            ("Y", .straightY),
+            ("4", .alternateFour),
+        ]
+        for (letter, form) in cases {
+            let mode: LetterCaseMode = letter.isNumber ? .numbers : (letter.isUppercase ? .upper : .lower)
+            let image = renderForm(letter, mode: mode, form: form)
+            XCTAssertEqual(
+                LetterJudge.evaluate(inkImage: image, letter: letter, mode: mode),
+                .lookingGood,
+                "\(letter) \(form)"
+            )
+        }
+    }
+
+    @discardableResult
+    private func judgeDrawn(
+        _ letter: Character,
+        _ draw: (LetterGuideLayout, LetterGuideLayout.Glyph, CGContext) -> Void
+    ) -> LetterJudge.Result {
+        let mode: LetterCaseMode = letter.isNumber ? .numbers : (letter.isUppercase ? .upper : .lower)
+        let layout = LetterGuideLayout(letter: letter, mode: mode, size: Self.padSize)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: Self.padSize, format: format).image { ctx in
+            draw(layout, layout.glyphs[0], ctx.cgContext)
+        }
+        return LetterJudge.evaluate(inkImage: image, letter: letter, mode: mode)
+    }
+
+    private func renderForm(_ letter: Character, mode: LetterCaseMode, form: LetterVariants.Form) -> UIImage {
+        let layout = LetterGuideLayout(letter: letter, mode: mode, size: Self.padSize)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: Self.padSize, format: format).image { ctx in
+            let cg = ctx.cgContext
+            cg.setFillColor(UIColor.red.cgColor)
+            cg.setStrokeColor(UIColor.red.cgColor)
+            LetterVariants.draw(form, glyph: 0, layout: layout, in: cg)
+        }
     }
 
     static func csv(_ s: LetterJudge.Score?) -> String {

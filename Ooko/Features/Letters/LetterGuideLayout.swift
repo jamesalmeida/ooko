@@ -28,8 +28,33 @@ enum GuideDrawing {
         return shaped.glyphs.first ?? 0
     }
 
-    static func draw(_ text: String, font: UIFont, in context: CGContext) {
-        let shaped = glyphs(for: text, font: font)
+    static func draw(_ text: String, font: UIFont, in context: CGContext, singleStoryA: Bool = true) {
+        let shaped = glyphs(for: text, font: font, singleStoryA: singleStoryA)
+        draw(shaped, font: font, in: context)
+    }
+
+    /// A named outline such as `four.ss01`, drawn from the same origin as `draw`.
+    static func drawNamed(_ name: String, font: UIFont, in context: CGContext) {
+        let ctFont = font as CTFont
+        var glyph = CTFontGetGlyphWithName(ctFont, name as CFString)
+        guard glyph != 0 else { return }
+        var advance = CGSize.zero
+        CTFontGetAdvancesForGlyphs(ctFont, .horizontal, &glyph, &advance, 1)
+        let shaped = (glyphs: [glyph], positions: [CGPoint.zero])
+        _ = advance
+        draw(shaped, font: font, in: context)
+    }
+
+    static func advance(ofNamed name: String, font: UIFont) -> CGFloat {
+        let ctFont = font as CTFont
+        var glyph = CTFontGetGlyphWithName(ctFont, name as CFString)
+        guard glyph != 0 else { return 0 }
+        var advance = CGSize.zero
+        CTFontGetAdvancesForGlyphs(ctFont, .horizontal, &glyph, &advance, 1)
+        return advance.width
+    }
+
+    private static func draw(_ shaped: (glyphs: [CGGlyph], positions: [CGPoint]), font: UIFont, in context: CGContext) {
         guard !shaped.glyphs.isEmpty else { return }
         shaped.glyphs.withUnsafeBufferPointer { glyphBuffer in
             shaped.positions.withUnsafeBufferPointer { positionBuffer in
@@ -39,9 +64,9 @@ enum GuideDrawing {
         }
     }
 
-    private static func glyphs(for text: String, font: UIFont) -> (glyphs: [CGGlyph], positions: [CGPoint]) {
+    private static func glyphs(for text: String, font: UIFont, singleStoryA: Bool = true) -> (glyphs: [CGGlyph], positions: [CGPoint]) {
         let ctFont = font as CTFont
-        let altA = singleStoryAGlyph(in: font)
+        let altA = singleStoryA ? singleStoryAGlyph(in: font) : 0
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
         let runs = CTLineGetGlyphRuns(line) as NSArray
         let characters = Array(text.utf16)
@@ -84,8 +109,8 @@ enum GuideDrawing {
         return (glyphs, positions)
     }
 
-    static func typographicWidth(_ text: String, font: UIFont) -> CGFloat {
-        let shaped = glyphs(for: text, font: font)
+    static func typographicWidth(_ text: String, font: UIFont, singleStoryA: Bool = true) -> CGFloat {
+        let shaped = glyphs(for: text, font: font, singleStoryA: singleStoryA)
         guard let last = shaped.glyphs.indices.last else { return 0 }
         var glyph = shaped.glyphs[last]
         var advance = CGSize.zero

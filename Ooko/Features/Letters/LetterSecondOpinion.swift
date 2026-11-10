@@ -30,13 +30,15 @@ enum LetterSecondOpinion {
         LanguageModelSession(instructions: instructions).prewarm()
     }
 
-    /// Worth a second look only if every letter has ink and each failing one still
-    /// traces most of the letter — scribbles and half-finished tries skip straight
-    /// to "try again".
+    /// Worth a second look when every letter has ink and each failing one still
+    /// covers most of a real stroke. A thin I that only misses on proportion
+    /// still qualifies. A blank half, a speck, or a slash does not.
     static func isNearMiss(_ scores: [LetterJudge.Score?]) -> Bool {
         scores.allSatisfy { score in
             guard let score else { return false }
-            return score.passes || (score.recall >= 0.6 && score.size >= LetterJudge.Thresholds.minSize)
+            if score.passes { return true }
+            // Most of the stroke is there. A slash sits under 0.6 recall and skips this.
+            return score.recall >= 0.6 && score.size >= LetterJudge.Thresholds.minSize
         }
     }
 
@@ -83,9 +85,12 @@ enum LetterSecondOpinion {
     private static let instructions = """
         You read young children's handwriting. Each image shows one hand-drawn letter \
         of the English alphabet or one digit 0–9, in dark ink on white. Children's \
-        writing is wobbly and may have a small extra or overlapping stroke. Say which \
-        letter or digit it is, keeping a letter's case. If it is a scribble, a picture, \
-        or neither, say none.
+        writing is wobbly. These are still the right letter, not a different one: \
+        I or 1 with top and bottom bars, J with a top bar, 7 or z or Z with a middle \
+        bar, 4 open or closed, a or g with one story or two, y with a straight or \
+        curved tail, t with or without a hook, q with or without a small flick. \
+        Say which letter or digit it is, keeping a letter's case. If it is a scribble, \
+        a picture, or neither, say none.
         """
 
     @available(iOS 27.0, *)
