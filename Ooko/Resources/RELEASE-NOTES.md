@@ -2,6 +2,13 @@
 
 Newest first. Bundled with the app for future parent-facing build information.
 
+## 2026.11.10.1 — 2026-11-10
+
+- Letters: the letter on the page is now Intern, a soft rounded font, including
+  the schoolbook “a”. Checking still looks at that shape
+- Home, My Photos, My Drawings, and Talk use the same rounded letters. Settings
+  stays the usual iPhone text
+
 ## 2026.11.02.3 — 2026-11-02
 
 - Letters: the crayon picks the right thickness by itself: a bit thinner for

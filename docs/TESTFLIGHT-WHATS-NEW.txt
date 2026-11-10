@@ -1,0 +1,1 @@
+Build 2026.11.10.1: Letter guides are now Intern, a soft rounded font, and the words kids see on home, photos, drawings, and Talk use it too. Tracing still checks the shape on the page.
