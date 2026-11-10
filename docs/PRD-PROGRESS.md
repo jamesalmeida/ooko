@@ -1,6 +1,6 @@
 # Ooko progress tracker
 
-> **Last updated:** 2026-10-30  
+> **Last updated:** 2026-11-10  
 > **Bundle ID:** `com.gsv.ooko`
 
 ## Milestones
@@ -39,7 +39,8 @@
 - [x] Letters writing line: faint baseline under the letters (top / dashed middle removed until a school-proportioned font; SF Rounded x-height is ~75% of cap) from `LetterGuideLayout` font metrics, toggle tile (`lettersGuideLines`)
 - [x] Letters Aa mode (`lettersCaseMode`): big + little side by side; `LetterJudge` checks each glyph; 78 big+little voice clips
 - [x] Letters voice toggle (picker speaker tile, `lettersVoiceEnabled`) + visual feedback badges (success / try again with pad wiggle / draw first); voice-off rounds advance on a timer; badges respect Reduce Motion and post VoiceOver announcements
-- [x] Letters lowercase: ABC/abc switch in picker; rounds, Random and Next keep the case; one-storey “a” guide (SF Rounded ss “One storey a”) shared with LetterJudge; 78 lowercase voice clips (intro/guide/blank), praise/practice clips shared
+- [x] Letters lowercase: ABC/abc switch in picker; rounds, Random and Next keep the case; one-storey “a” guide (Intern `cv11`, shared with LetterJudge); 78 lowercase voice clips (intro/guide/blank), praise/practice clips shared
+- [x] Intern variable font (wght 100–900, opsz 14–32) for letter guides and kid-facing text (`OokoTypography`); OFL bundled; parent Settings / setup / Trash stay on the system font. Needs a device check that variable axes and tracing still feel right
 - [x] Letters voice: 209 pre-rendered Ooko-voice clips (Gemini TTS “Leda”, checked by transcription) bundled offline; `scripts/generate-letter-voice.py` regenerates; system voice fallback
 - [x] Draw layout: paper runs to the top with Back on its corner in every orientation; portrait puts My Drawings (left) and Eraser + Check (right) in a row between paper and tray; landscape paper is full width with My Drawings left of the floating tray and Eraser + Check right of it (64pt, shrinking to fit); phone landscape gets a 54pt row under the paper
 - [x] Photos/Trash grids: column count from width (min 3, ~160pt cells)

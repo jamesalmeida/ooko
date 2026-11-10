@@ -6,6 +6,7 @@
 - `Ooko/App/OokoApp.swift` — composition root (+ cold-launch splash)
 - `Ooko/Components/Mascot.swift` — Rive octopus (`ooko_idle.riv`)
 - `Ooko/Design/OokoTheme.swift` — Soft Reef tokens
+- `Ooko/Design/OokoTypography.swift` — Intern for kid text; `LetterGuideFont` for tracing glyphs
 - `Ooko/Design/SoftReefChrome.swift` — kid home background, toy tiles, press
 - `docs/MASCOT-STATES.md` — Rive state machine for animators / eng
 - `Ooko/Features/Settings/SettingsView.swift` — `GSVBuildSection` (kit)

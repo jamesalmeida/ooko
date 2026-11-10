@@ -46,6 +46,9 @@ targets:
           # Letters voice clips ship as one folder reference (below).
           - "Resources/LetterVoice"
           - "Resources/LetterVoice/**"
+          # Intern variable font + OFL are explicit resources (below).
+          - "Resources/Fonts"
+          - "Resources/Fonts/**"
       - path: Ooko/AppIcon.icon
         buildPhase: resources
       - path: Ooko/Resources/LetterVoice
@@ -55,6 +58,8 @@ targets:
       - path: Ooko/Resources/Assets.xcassets
       - path: Ooko/Resources/RELEASE-NOTES.md
       - path: Ooko/Resources/ooko_idle.riv
+      - path: Ooko/Resources/Fonts/Intern.ttf
+      - path: Ooko/Resources/Fonts/OFL.txt
     dependencies:
       - package: RiveRuntime
         product: RiveRuntime

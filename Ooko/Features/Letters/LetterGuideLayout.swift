@@ -2,19 +2,11 @@ import CoreText
 import UIKit
 
 /// Guide-letter font shared by the pad, the picker, and `LetterJudge`:
-/// SF Rounded Bold with the one-storey "a" kids learn to write.
+/// Intern Bold, with Inter’s single-story “a” (`cv11`) that kids learn to write.
+/// Sized to the pad — not Dynamic Type — so judging matches the shape on screen.
 enum LetterGuideFont {
     static func uiFont(size: CGFloat) -> UIFont {
-        let base = UIFont.systemFont(ofSize: size, weight: .bold)
-        let rounded = base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor
-        // Stylistic alternatives (type 35) selector 14 = "One storey a".
-        let descriptor = rounded.addingAttributes([
-            .featureSettings: [[
-                UIFontDescriptor.FeatureKey.type: 35,
-                UIFontDescriptor.FeatureKey.selector: 14,
-            ]],
-        ])
-        return UIFont(descriptor: descriptor, size: size)
+        OokoTypography.uiFont(size: size, weight: .bold, singleStoryA: true)
     }
 }
 
@@ -40,7 +32,7 @@ struct LetterGuideLayout {
     let midLineY: CGFloat
     let baselineY: CGFloat
     /// Where the baseline rule is drawn: just under the glyphs' rounded bottoms,
-    /// which overshoot the true baseline a little in SF Rounded.
+    /// which overshoot the true baseline a little in Intern.
     let baselineRuleY: CGFloat
     /// Bottom of descenders (g, j, p, q, y).
     let descenderY: CGFloat

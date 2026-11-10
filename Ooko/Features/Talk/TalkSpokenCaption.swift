@@ -10,7 +10,7 @@ struct TalkSpokenCaption: View {
 
     var body: some View {
         Text(attributed)
-            .font(.system(size: 24, weight: .bold, design: .rounded))
+            .ookoFont(24, weight: .bold, relativeTo: .title2)
             .multilineTextAlignment(.center)
             .lineSpacing(4)
             .frame(maxWidth: 360)

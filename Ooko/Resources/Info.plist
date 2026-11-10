@@ -36,6 +36,10 @@
 		<string>App-prefs</string>
 		<string>prefs</string>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Intern.ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

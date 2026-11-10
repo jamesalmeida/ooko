@@ -29,7 +29,7 @@ struct TalkChrome: View {
                 Button("Wave hello") {
                     session.sendDemoHello()
                 }
-                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .ookoFont(17, weight: .bold, relativeTo: .body)
                 .foregroundStyle(OokoTheme.foam.opacity(0.9))
                 .padding(.bottom, 10)
                 .disabled(session.phase == .thinking || session.phase == .preparing || isHolding)
@@ -42,14 +42,14 @@ struct TalkChrome: View {
     private var captionBlock: some View {
         VStack(spacing: 12) {
             Text(session.statusMessage)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .ookoFont(18, weight: .bold, relativeTo: .body)
                 .foregroundStyle(OokoTheme.foam)
                 .multilineTextAlignment(.center)
                 .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
 
             if !session.heardText.isEmpty {
                 Text(session.heardText)
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .ookoFont(18, weight: .semibold, relativeTo: .body)
                     .foregroundStyle(OokoTheme.foam.opacity(0.85))
                     .multilineTextAlignment(.center)
                     .lineLimit(4)

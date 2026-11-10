@@ -35,7 +35,7 @@ struct DrawingsShelfView: View {
                 .padding(.bottom, 4)
 
                 Text("My Drawings")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .ookoFont(34, weight: .bold, relativeTo: .largeTitle)
                     .foregroundStyle(OokoTheme.reefInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, OokoTheme.screenMargin)
@@ -111,7 +111,7 @@ struct DrawingsShelfView: View {
         .overlay(alignment: .bottom) {
             if showSavedToast {
                 Label("Saved to Photos", systemImage: "checkmark.circle.fill")
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .ookoFont(20, weight: .bold, relativeTo: .headline)
                     .foregroundStyle(OokoTheme.reefInk)
                     .padding(.horizontal, 22)
                     .padding(.vertical, 14)
@@ -151,10 +151,10 @@ struct DrawingsShelfView: View {
         VStack(spacing: 18) {
             OokoFace(size: 92)
             Text("No drawings yet")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .ookoFont(28, weight: .bold, relativeTo: .title)
                 .foregroundStyle(OokoTheme.reefInk)
             Text("Tap the green check to save one!")
-                .font(.headline)
+                .ookoFont(17, weight: .semibold, relativeTo: .headline)
                 .foregroundStyle(OokoTheme.reefInk.opacity(0.62))
         }
         .multilineTextAlignment(.center)

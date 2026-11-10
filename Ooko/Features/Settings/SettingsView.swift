@@ -113,6 +113,14 @@ struct SettingsView: View {
                 }
             }
 
+            Section {
+                Text("Letter guides and kid text use Intern, a fully rounded version of Inter. Intern is by Luke. Inter is by Rasmus Andersson. Both are under the SIL Open Font License 1.1, bundled with this app as OFL.txt.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Acknowledgements")
+            }
+
             GSVBuildSection()
         }
         .navigationTitle("Settings")

@@ -19,7 +19,7 @@ struct GalleryView: View {
                 photosChrome
 
                 Text("My Photos")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .ookoFont(34, weight: .bold, relativeTo: .largeTitle)
                     .foregroundStyle(OokoTheme.reefInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, OokoTheme.screenMargin)
@@ -101,10 +101,10 @@ struct GalleryView: View {
         VStack(spacing: 18) {
             OokoFace(size: 92)
             Text("No photos yet")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .ookoFont(28, weight: .bold, relativeTo: .title)
                 .foregroundStyle(OokoTheme.reefInk)
             Text("Go take a picture for Ooko!")
-                .font(.headline)
+                .ookoFont(17, weight: .semibold, relativeTo: .headline)
                 .foregroundStyle(OokoTheme.reefInk.opacity(0.62))
         }
         .multilineTextAlignment(.center)

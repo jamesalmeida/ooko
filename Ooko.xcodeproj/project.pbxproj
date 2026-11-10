@@ -69,6 +69,10 @@
 		FBDD60267FA9B375435DC308 /* CameraPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */; };
 		FCC12A2CD05636A43F80F962 /* PhotoStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */; };
 		FF3040BBE1B3BFE637FDA07C /* LetterSecondOpinionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E02537801C51D5A8F9317B1 /* LetterSecondOpinionTests.swift */; };
+		C8F5B2D10E3049F7B6D42C81 /* OokoTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E4A1C09D2F48E6A5C31B70 /* OokoTypography.swift */; };
+		E0B7D4F3205261B9D8F64EA3 /* Intern.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D9A6C3E21F4150A8C7E53D92 /* Intern.ttf */; };
+		02D9F615427483DBFA1860C5 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = F1C8E504316372CAE9075FB4 /* OFL.txt */; };
+		35A2C94875A7B60E2D4B93F8 /* OokoTypographyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24F1B8376496A5FD1C3A82E7 /* OokoTypographyTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -86,6 +90,10 @@
 		0425F5F32C059BBEC84FE1B4 /* PhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStore.swift; sourceTree = "<group>"; };
 		048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStoreTests.swift; sourceTree = "<group>"; };
 		11618AB8BD1FD934915F14A4 /* OokoTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoTheme.swift; sourceTree = "<group>"; };
+		24F1B8376496A5FD1C3A82E7 /* OokoTypographyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoTypographyTests.swift; sourceTree = "<group>"; };
+		B7E4A1C09D2F48E6A5C31B70 /* OokoTypography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoTypography.swift; sourceTree = "<group>"; };
+		D9A6C3E21F4150A8C7E53D92 /* Intern.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Intern.ttf; sourceTree = "<group>"; };
+		F1C8E504316372CAE9075FB4 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		11B5B591E07AC699284BE97F /* TalkSpeechCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkSpeechCapture.swift; sourceTree = "<group>"; };
 		1492F64CC47B60EAD359EFC1 /* OokoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = OokoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		14F116A9AA3AF8BF7CA80FCF /* TalkLiveSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkLiveSession.swift; sourceTree = "<group>"; };
@@ -207,6 +215,7 @@
 			isa = PBXGroup;
 			children = (
 				C1732637B4BCEE325A6C2667 /* Assets.xcassets */,
+				13E0A726538594EC0B2971D6 /* Fonts */,
 				A05FCAAC5AF9ED54972E83B2 /* Info.plist */,
 				51659C3C65BA05C789A410DB /* LetterVoice */,
 				CE776375641241F5EEE81FC6 /* ooko_idle.riv */,
@@ -262,10 +271,20 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		13E0A726538594EC0B2971D6 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				D9A6C3E21F4150A8C7E53D92 /* Intern.ttf */,
+				F1C8E504316372CAE9075FB4 /* OFL.txt */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
 		53BAD62CE6A50D114082A188 /* Design */ = {
 			isa = PBXGroup;
 			children = (
 				11618AB8BD1FD934915F14A4 /* OokoTheme.swift */,
+				B7E4A1C09D2F48E6A5C31B70 /* OokoTypography.swift */,
 				89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */,
 			);
 			path = Design;
@@ -296,6 +315,7 @@
 			children = (
 				DED2365B92065BAED67DC47E /* DrawingStoreTests.swift */,
 				17C81FE811330D7F14497943 /* LetterJudgeTests.swift */,
+				24F1B8376496A5FD1C3A82E7 /* OokoTypographyTests.swift */,
 				6E02537801C51D5A8F9317B1 /* LetterSecondOpinionTests.swift */,
 				34B38ECBAE705AE81F80FCFC /* LetterVoiceTests.swift */,
 				048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */,
@@ -481,6 +501,8 @@
 				4B380CFEFF3B3605DBD8A0F9 /* LetterVoice in Resources */,
 				DBF4157782F10FF1DA8B2B89 /* RELEASE-NOTES.md in Resources */,
 				DC1C499233F35D68AC2F8F7F /* ooko_idle.riv in Resources */,
+				E0B7D4F3205261B9D8F64EA3 /* Intern.ttf in Resources */,
+				02D9F615427483DBFA1860C5 /* OFL.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -541,6 +563,7 @@
 				2422CEFC7553EFB57AB207D9 /* OokoDrawing.swift in Sources */,
 				EE378B06EF54643C3D5A7B51 /* OokoPhoto.swift in Sources */,
 				88C855CECA4FCF9DD948560F /* OokoTheme.swift in Sources */,
+				C8F5B2D10E3049F7B6D42C81 /* OokoTypography.swift in Sources */,
 				CE01A41D826CB3DB0E821110 /* OrientationLock.swift in Sources */,
 				53A597C60E186C0B4DCB4E5E /* ParentSetupView.swift in Sources */,
 				90DEC2FB9E4B7CC6FF9E73C5 /* PencilCanvasView.swift in Sources */,
@@ -575,6 +598,7 @@
 			files = (
 				8556F039304431F6281B32EE /* DrawingStoreTests.swift in Sources */,
 				743683557F5396D9FFF10666 /* LetterJudgeTests.swift in Sources */,
+				35A2C94875A7B60E2D4B93F8 /* OokoTypographyTests.swift in Sources */,
 				FF3040BBE1B3BFE637FDA07C /* LetterSecondOpinionTests.swift in Sources */,
 				B3B1426AC1F7ECAA1E247228 /* LetterVoiceTests.swift in Sources */,
 				FCC12A2CD05636A43F80F962 /* PhotoStoreTests.swift in Sources */,

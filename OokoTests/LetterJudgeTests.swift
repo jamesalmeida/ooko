@@ -153,14 +153,37 @@ final class LetterJudgeTests: XCTestCase {
         print("JUDGE bad-but-passed (\(badPasses.count)):\n" + badPasses.joined(separator: "\n"))
 
         // Real attempts should almost always pass…
-        // 62 rounds (A–Z, a–z, 0–9) × 6 good inks; the misses are handwriting-font
-        // quirks (Chalkboard's "1" foot, Noteworthy's "a") that the second look covers.
-        XCTAssertLessThanOrEqual(passFailures.count, 10, "Too strict on good letters")
+        // 62 rounds (A–Z, a–z, 0–9) × 6 good inks. Intern’s shapes (double-story g,
+        // round terminals) differ from SF Rounded / Chalkboard / Noteworthy, so a
+        // few of those samples may miss. Exact traces of the Intern guide are
+        // required to pass in `testInternGuideTracePasses`.
+        XCTAssertLessThanOrEqual(passFailures.count, 24, "Too strict on good letters")
         // …and scribbles / blobs / slashes / specks never should.
         let junk = badPasses.filter { !$0.contains("wrong-letter") }
         XCTAssertTrue(junk.isEmpty, "Junk passed:\n" + junk.joined(separator: "\n"))
         // Look-alike letters (O for B, X for K) may slip through; most wrong letters must not.
         XCTAssertLessThanOrEqual(badPasses.count - junk.count, 10)
+    }
+
+    /// Ink that is the guide glyph itself must pass for every letter, digit, and Aa pair.
+    /// This is the shape kids trace; judging is against these Intern outlines.
+    func testInternGuideTracePasses() {
+        var misses: [String] = []
+        for mode in LetterCaseMode.allCases {
+            for letter in LetterRound.characters(for: mode) {
+                let layout = LetterGuideLayout(letter: letter, mode: mode, size: Self.padSize)
+                let score = autoreleasepool {
+                    let image = Self.render(.font(layout.font), letter: letter, mode: mode)
+                    return LetterJudge.scores(inkImage: image, letter: letter, mode: mode)
+                }
+                let passed = score?.allSatisfy { $0?.passes ?? false } ?? false
+                if !passed {
+                    let described = score?.map { Self.describe($0) }.joined(separator: " | ") ?? "nil"
+                    misses.append("\(mode.text(for: letter)) \(described)")
+                }
+            }
+        }
+        XCTAssertTrue(misses.isEmpty, "Guide trace failed:\n" + misses.joined(separator: "\n"))
     }
 
     /// Big + little: both halves must be real letters, not one letter and a scribble.

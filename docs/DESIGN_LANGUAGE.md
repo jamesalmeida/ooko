@@ -74,8 +74,8 @@ is not the default fill for every button.
 
 ## Type & layout
 
-- Kid-facing: SF Pro Rounded; short verb-first copy.
-- Parent: standard SF Pro + liquid glass / Form patterns.
+- Kid-facing: Intern (a rounded variable Inter — weight 100–900, optical size 14–32) via `OokoTypography`. Short verb-first copy. No italic. Text that is not a tracing glyph scales with Dynamic Type. Characters Intern does not cover (CJK, emoji, other scripts) fall back to the system font.
+- Parent: standard SF Pro + liquid glass / Form patterns (setup, Settings, Trash).
 - Kid targets ≥ 60pt; screen margin ~20pt.
 - Phone: portrait for home / photos / setup; Camera + Draw may rotate.
 - iPad: all orientations; home tiles size-to-fit (no landscape scroll).
@@ -123,8 +123,8 @@ is not the default fill for every button.
   under the letters' rounded bottoms so descenders clearly drop below it.
   Positioned from `LetterGuideLayout` (shared with `LetterJudge`). Size is fixed
   per mode so the line never jumps between letters. No top or dashed middle
-  line: SF Rounded's x-height sits ~75% up, so a middle line looks off-centre
-  next to school-paper habits. Revisit with a school-proportioned font.
+  line: Intern's x-height still sits ~75% of the cap, so a middle line looks
+  off-centre next to school-paper habits. Revisit with a school-proportioned font.
 - Letters checking favours real attempts: a messy but well-formed letter (even
   off-centre or small) passes; scribbles that fill the letter's gaps never do.
   A near miss (ink on every letter, most of the shape traced) gets a second look
@@ -140,8 +140,9 @@ is not the default fill for every button.
 - Letters show-letter (eye) off: a miss or blank check still shows the guide,
   but only for that letter — the next letter starts hidden again.
 - Letters lowercase: ABC / abc toy switch atop the picker; guide letters use
-  SF Rounded Bold with the one-storey “a” (`LetterGuideFont`). Avoid “big”
-  wording in lowercase coaching.
+  Intern Bold with the one-storey “a” (OpenType `cv11`, `LetterGuideFont`).
+  Avoid “big” wording in lowercase coaching. Intern’s “g” is the double-story
+  print form.
 - Letters feedback is always visual too: a 132pt toy badge on the pad —
   kelp check + sun stars (success), sun ↺ + gentle wiggle (try again), aqua
   drawing hand (draw first). The picker speaker tile can mute Ooko entirely.

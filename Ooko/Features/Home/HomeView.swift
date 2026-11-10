@@ -399,7 +399,7 @@ private struct KidAppIconView: View {
 
                 if app == .letters {
                     Text("ABC")
-                        .font(.system(size: 28 * symbolScale, weight: .heavy, design: .rounded))
+                        .font(Font(OokoTypography.uiFont(size: 28 * symbolScale, weight: .heavy)))
                         .foregroundStyle(app.symbolColor)
                         .offset(y: -OokoTheme.toyDepth * 0.35)
                 } else {
@@ -412,7 +412,7 @@ private struct KidAppIconView: View {
             .frame(width: tileSide, height: tileSide)
 
             Text(app.title)
-                .font(.system(size: labelSize, weight: .bold, design: .rounded))
+                .ookoFont(labelSize, weight: .bold, relativeTo: .headline)
                 .foregroundStyle(OokoTheme.reefInk)
                 .shadow(color: .white.opacity(0.55), radius: 0, y: 1)
         }

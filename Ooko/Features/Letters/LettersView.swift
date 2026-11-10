@@ -392,7 +392,7 @@ struct LettersView: View {
                         .font(.system(size: large ? 20 : 16, weight: .bold))
                 }
                 Text(statusChip)
-                    .font(.system(size: large ? 26 : 20, weight: .bold, design: .rounded))
+                    .ookoFont(large ? 26 : 20, weight: .bold, relativeTo: .title3, singleStoryA: true)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Image(systemName: "chevron.up")
@@ -708,7 +708,7 @@ private struct LetterPickerSheet: View {
     private var content: some View {
         VStack(spacing: compact ? 14 : 18) {
             Text(caseMode == .numbers ? "Pick a number" : "Pick a letter")
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .ookoFont(22, weight: .bold, relativeTo: .title3, singleStoryA: true)
                 .foregroundStyle(OokoTheme.reefInk)
                 // Room under the grab handle.
                 .padding(.top, 22)
@@ -896,8 +896,8 @@ private struct LetterGuideView: View {
     }
 
     /// Just a faint baseline, so descenders (g, j, p, q, y) clearly drop below it.
-    /// SF Rounded's x-height sits ~75% up, so a dashed middle and top line read as
-    /// off-centre; they're left out until the guide uses a school-proportioned font.
+    /// Intern's x-height still sits ~75% of the cap, so a dashed middle and top line
+    /// read as off-centre; they're left out until the guide uses a school-proportioned font.
     private func drawLines(in context: inout GraphicsContext, size: CGSize) {
         let layout = LetterGuideLayout(letter: letter, mode: mode, size: size)
         let inset: CGFloat = 22
