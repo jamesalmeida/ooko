@@ -121,9 +121,7 @@ final class TalkSessionController {
             statusMessage = "Getting ready…"
             do {
                 try TalkAudioSession.activateForTalk()
-                capture.onLiveTextChange = { [weak self] text in
-                    self?.handleTranscriptChange(text)
-                }
+                wireCaptureTranscript()
 
                 switch selectedModel.engine {
                 case .appleIntelligence:
@@ -351,12 +349,7 @@ final class TalkSessionController {
                 do {
                     try await ensureLiveConnected()
                     guard !Task.isCancelled, isHolding else { return }
-                    liveMic.onPCMChunk = { [weak self] data in
-                        Task { @MainActor in
-                            guard let self, self.isHolding, self.phase == .listening else { return }
-                            self.liveSession.sendAudioPCM(data)
-                        }
-                    }
+                    wireLivePCM()
                     try liveMic.startStreaming()
                     phase = .listening
                     statusMessage = "Listening… keep holding"
@@ -426,6 +419,25 @@ final class TalkSessionController {
     private func missingKeyMessage() -> String {
         let key = selectedModel.liveProvider?.keyName ?? "GEMINI_API_KEY"
         return "Add \(key) to .env.local, then rebuild."
+    }
+
+    /// Stored on the capture. Kept out of the prepare `Task` so a weak self
+    /// here is not nested inside that task’s strong self capture.
+    private func wireCaptureTranscript() {
+        capture.onLiveTextChange = { [weak self] text in
+            self?.handleTranscriptChange(text)
+        }
+    }
+
+    /// Stored on the mic. Same reason as `wireCaptureTranscript`: the hold
+    /// `Task` already captures self strongly.
+    private func wireLivePCM() {
+        liveMic.onPCMChunk = { [weak self] data in
+            Task { @MainActor in
+                guard let self, self.isHolding, self.phase == .listening else { return }
+                self.liveSession.sendAudioPCM(data)
+            }
+        }
     }
 
     private func wireLiveCallbacks() {

@@ -152,12 +152,9 @@ final class LetterJudgeTests: XCTestCase {
         print("JUDGE good-but-failed (\(passFailures.count)):\n" + passFailures.joined(separator: "\n"))
         print("JUDGE bad-but-passed (\(badPasses.count)):\n" + badPasses.joined(separator: "\n"))
 
-        // Real attempts should almost always pass…
-        // 62 rounds (A–Z, a–z, 0–9) × 6 good inks. Intern’s shapes (double-story g,
-        // round terminals) differ from SF Rounded / Chalkboard / Noteworthy, so a
-        // few of those samples may miss. Exact traces of the Intern guide are
-        // required to pass in `testInternGuideTracePasses`.
-        XCTAssertLessThanOrEqual(passFailures.count, 24, "Too strict on good letters")
+        // Real attempts should almost always pass, at the same bar as before Intern
+        // (4f0ecbd allowed 10 misses out of 372 handwriting samples).
+        XCTAssertLessThanOrEqual(passFailures.count, 10, "Too strict on good letters")
         // …and scribbles / blobs / slashes / specks never should.
         let junk = badPasses.filter { !$0.contains("wrong-letter") }
         XCTAssertTrue(junk.isEmpty, "Junk passed:\n" + junk.joined(separator: "\n"))
@@ -165,15 +162,19 @@ final class LetterJudgeTests: XCTestCase {
         XCTAssertLessThanOrEqual(badPasses.count - junk.count, 10)
     }
 
-    /// Ink that is the guide glyph itself must pass for every letter, digit, and Aa pair.
-    /// This is the shape kids trace; judging is against these Intern outlines.
+    /// Ink that is the on-screen guide itself must pass for every letter, digit, and Aa pair.
+    /// Scoring uses a thinner copy of those outlines; a bold trace of them still has to pass.
     func testInternGuideTracePasses() {
         var misses: [String] = []
         for mode in LetterCaseMode.allCases {
             for letter in LetterRound.characters(for: mode) {
                 let layout = LetterGuideLayout(letter: letter, mode: mode, size: Self.padSize)
                 let score = autoreleasepool {
-                    let image = Self.render(.font(layout.font), letter: letter, mode: mode)
+                    let format = UIGraphicsImageRendererFormat()
+                    format.scale = 1
+                    let image = UIGraphicsImageRenderer(size: Self.padSize, format: format).image { ctx in
+                        layout.drawGlyphs(in: ctx.cgContext, color: .red)
+                    }
                     return LetterJudge.scores(inkImage: image, letter: letter, mode: mode)
                 }
                 let passed = score?.allSatisfy { $0?.passes ?? false } ?? false

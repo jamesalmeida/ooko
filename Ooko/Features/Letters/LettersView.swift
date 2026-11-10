@@ -724,9 +724,11 @@ private struct LetterPickerSheet: View {
                         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
                         onSelect(base)
                     } label: {
-                        Text(item)
-                            .font(Font(LetterGuideFont.uiFont(size: 30)))
-                            .foregroundStyle(isSelected ? OokoTheme.foam : OokoTheme.reefInk)
+                        GuideLetterLabel(
+                            text: item,
+                            size: 30,
+                            color: isSelected ? OokoTheme.foam : OokoTheme.reefInk
+                        )
                             .frame(maxWidth: .infinity)
                             .frame(height: cellHeight)
                             .background {
@@ -835,9 +837,11 @@ private struct LetterPickerSheet: View {
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
             onSelectCase(mode)
         } label: {
-            Text(mode.switchTitle)
-                .font(Font(LetterGuideFont.uiFont(size: 26)))
-                .foregroundStyle(isOn ? OokoTheme.foam : OokoTheme.reefInk)
+            GuideLetterLabel(
+                text: mode.switchTitle,
+                size: 26,
+                color: isOn ? OokoTheme.foam : OokoTheme.reefInk
+            )
                 .frame(maxWidth: .infinity)
                 .frame(height: compact ? 50 : 56)
                 .background {
@@ -856,6 +860,32 @@ private struct LetterPickerSheet: View {
         RoundedRectangle(cornerRadius: 18, style: .continuous)
             .fill(fill)
             .shadow(color: depth.opacity(0.9), radius: 0, y: 3)
+    }
+}
+
+/// Picker and case-switch letters, drawn the same way as the pad guide (single-story a).
+private struct GuideLetterLabel: View {
+    let text: String
+    let size: CGFloat
+    let color: Color
+
+    var body: some View {
+        Canvas { context, canvasSize in
+            context.withCGContext { cg in
+                let font = LetterGuideFont.uiFont(size: size)
+                let width = GuideDrawing.typographicWidth(text, font: font)
+                let lineHeight = font.ascender - font.descender
+                let baseline = (canvasSize.height - lineHeight) / 2 + font.ascender
+                cg.saveGState()
+                cg.setFillColor(UIColor(color).cgColor)
+                cg.textMatrix = .identity
+                cg.translateBy(x: (canvasSize.width - width) / 2, y: baseline)
+                cg.scaleBy(x: 1, y: -1)
+                GuideDrawing.draw(text, font: font, in: cg)
+                cg.restoreGState()
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

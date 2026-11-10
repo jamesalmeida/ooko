@@ -1,18 +1,114 @@
 import CoreText
 import UIKit
 
-/// Guide-letter font shared by the pad, the picker, and `LetterJudge`:
-/// Intern Bold, with Inter’s single-story “a” (`cv11`) that kids learn to write.
-/// Sized to the pad — not Dynamic Type — so judging matches the shape on screen.
+/// Guide-letter font shared by the pad, the picker, and `LetterJudge`.
+/// Sized to the pad — not Dynamic Type.
+///
+/// The on-screen guide is Intern Bold. `LetterJudge` compares ink to a regular-weight
+/// copy of the same outlines: Bold’s thick strokes close the counters (a scribble in
+/// the letter’s box can look like a V), and Regular keeps those counters open.
 enum LetterGuideFont {
     static func uiFont(size: CGFloat) -> UIFont {
         OokoTypography.uiFont(size: size, weight: .bold, singleStoryA: true)
     }
+
+    /// Same optical size and single-story “a”, lighter strokes for scoring only.
+    static func referenceFont(matching guide: UIFont) -> UIFont {
+        OokoTypography.uiFont(
+            size: guide.pointSize,
+            weight: .regular,
+            opticalSize: OokoTypography.opticalSize(for: guide.pointSize),
+            singleStoryA: true
+        )
+    }
+}
+
+/// Draws Intern the way the letter guide does, including the schoolbook “a”.
+///
+/// `CTFontGetGlyphsForCharacters` ignores OpenType `cv11`, and UIFont feature-key
+/// dictionaries were not changing the shaped glyph on iOS 27. The single-story
+/// outline is glyph `a.1` in the font; drawing uses that glyph by name.
+enum GuideDrawing {
+    static func singleStoryAGlyph(in font: UIFont) -> CGGlyph {
+        CTFontGetGlyphWithName(font as CTFont, "a.1" as CFString)
+    }
+
+    /// Glyph that `draw` will paint for a one-character string.
+    static func drawnGlyph(_ text: String, font: UIFont) -> CGGlyph {
+        let shaped = glyphs(for: text, font: font)
+        return shaped.glyphs.first ?? 0
+    }
+
+    static func draw(_ text: String, font: UIFont, in context: CGContext) {
+        let shaped = glyphs(for: text, font: font)
+        guard !shaped.glyphs.isEmpty else { return }
+        shaped.glyphs.withUnsafeBufferPointer { glyphBuffer in
+            shaped.positions.withUnsafeBufferPointer { positionBuffer in
+                guard let glyphs = glyphBuffer.baseAddress, let positions = positionBuffer.baseAddress else { return }
+                CTFontDrawGlyphs(font as CTFont, glyphs, positions, shaped.glyphs.count, context)
+            }
+        }
+    }
+
+    private static func glyphs(for text: String, font: UIFont) -> (glyphs: [CGGlyph], positions: [CGPoint]) {
+        let ctFont = font as CTFont
+        let altA = singleStoryAGlyph(in: font)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
+        let runs = CTLineGetGlyphRuns(line) as NSArray
+        let characters = Array(text.utf16)
+        var glyphs: [CGGlyph] = []
+        var positions: [CGPoint] = []
+        var shift: CGFloat = 0
+
+        for index in 0..<runs.count {
+            let run = runs[index] as! CTRun
+            let count = CTRunGetGlyphCount(run)
+            guard count > 0 else { continue }
+            var runGlyphs = [CGGlyph](repeating: 0, count: count)
+            var runPositions = [CGPoint](repeating: .zero, count: count)
+            var stringIndices = [CFIndex](repeating: 0, count: count)
+            let range = CFRange(location: 0, length: 0)
+            CTRunGetGlyphs(run, range, &runGlyphs)
+            CTRunGetPositions(run, range, &runPositions)
+            CTRunGetStringIndices(run, range, &stringIndices)
+
+            for glyphIndex in 0..<count {
+                var glyph = runGlyphs[glyphIndex]
+                let stringIndex = stringIndices[glyphIndex]
+                if altA != 0, stringIndex >= 0, stringIndex < characters.count, characters[stringIndex] == 97 {
+                    var oldAdvance = CGSize.zero
+                    var newAdvance = CGSize.zero
+                    var previous = glyph
+                    var replacement = altA
+                    CTFontGetAdvancesForGlyphs(ctFont, .horizontal, &previous, &oldAdvance, 1)
+                    CTFontGetAdvancesForGlyphs(ctFont, .horizontal, &replacement, &newAdvance, 1)
+                    glyph = altA
+                    let delta = newAdvance.width - oldAdvance.width
+                    positions.append(CGPoint(x: runPositions[glyphIndex].x + shift, y: runPositions[glyphIndex].y))
+                    shift += delta
+                } else {
+                    positions.append(CGPoint(x: runPositions[glyphIndex].x + shift, y: runPositions[glyphIndex].y))
+                }
+                glyphs.append(glyph)
+            }
+        }
+        return (glyphs, positions)
+    }
+
+    static func typographicWidth(_ text: String, font: UIFont) -> CGFloat {
+        let shaped = glyphs(for: text, font: font)
+        guard let last = shaped.glyphs.indices.last else { return 0 }
+        var glyph = shaped.glyphs[last]
+        var advance = CGSize.zero
+        CTFontGetAdvancesForGlyphs(font as CTFont, .horizontal, &glyph, &advance, 1)
+        return shaped.positions[last].x + advance.width
+    }
 }
 
 /// Where guide letters and handwriting lines sit on a pad of a given size.
-/// The on-screen guide and `LetterJudge` both use this, so judging matches what
-/// kids see. Everything scales with the pad, so a 2× ink bitmap lines up too.
+/// The on-screen guide and `LetterJudge` share these positions. Judging paints a
+/// regular-weight copy into them so the counters stay open. Everything scales
+/// with the pad, so a 2× ink bitmap lines up too.
 ///
 /// Font size depends on the mode (widest letter or digit in its set), not the
 /// current letter, so the lines stay put from letter to letter.
@@ -73,21 +169,16 @@ struct LetterGuideLayout {
     }
 
     /// Draw the guide letters in a y-down context (UIKit renderer or SwiftUI Canvas).
-    func drawGlyphs(in context: CGContext, color: UIColor, only indices: Set<Int>? = nil) {
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
-        ]
+    func drawGlyphs(in context: CGContext, color: UIColor, only indices: Set<Int>? = nil, font drawingFont: UIFont? = nil) {
+        let face = drawingFont ?? font
         context.saveGState()
         context.setFillColor(color.cgColor)
         for (index, glyph) in glyphs.enumerated() where indices?.contains(index) ?? true {
-            let line = CTLineCreateWithAttributedString(NSAttributedString(string: glyph.text, attributes: attributes))
             context.saveGState()
             context.textMatrix = .identity
             context.translateBy(x: glyph.x, y: baselineY)
             context.scaleBy(x: 1, y: -1)
-            context.textPosition = .zero
-            CTLineDraw(line, context)
+            GuideDrawing.draw(glyph.text, font: face, in: context)
             context.restoreGState()
         }
         context.restoreGState()

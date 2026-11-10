@@ -80,7 +80,9 @@ enum LetterJudge {
         let inkCount = inkAlpha.reduce(0) { $0 + ($1 > 24 ? 1 : 0) }
         if Double(inkCount) / Double(inkAlpha.count) < 0.004 { return nil }
 
-        // Same layout the pad shows, at bitmap resolution.
+        // Same positions the pad shows, at bitmap resolution. The reference
+        // outlines are regular-weight Intern (see `guideAlphaMap`), not the
+        // bold strokes on screen.
         let layout = LetterGuideLayout(letter: letter, mode: mode, size: CGSize(width: width, height: height))
         guard let guideAlpha = guideAlphaMap(layout: layout, width: width, height: height) else { return nil }
 
@@ -239,8 +241,9 @@ enum LetterJudge {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = false
+        let reference = LetterGuideFont.referenceFont(matching: layout.font)
         let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { ctx in
-            layout.drawGlyphs(in: ctx.cgContext, color: .black)
+            layout.drawGlyphs(in: ctx.cgContext, color: .black, font: reference)
         }
         return alphaMap(from: image, width: width, height: height)
     }

@@ -19,14 +19,17 @@ final class OokoTypographyTests: XCTestCase {
         }
     }
 
-    func testGuideUsesSingleStoryA() {
+    func testGuideDrawsSingleStoryA() {
         let guide = LetterGuideFont.uiFont(size: 80)
         XCTAssertTrue(OokoTypography.isIntern(guide), "Guide fell back to \(guide.fontName)")
-        let plain = OokoTypography.uiFont(size: 80, weight: .bold, opticalSize: 32, singleStoryA: false)
-        let guideA = OokoTypography.glyphIdentifier("a", font: guide)
-        let plainA = OokoTypography.glyphIdentifier("a", font: plain)
-        XCTAssertNotEqual(guideA, 0)
-        XCTAssertNotEqual(guideA, plainA, "cv11 single-story a did not apply")
+        let singleStory = GuideDrawing.singleStoryAGlyph(in: guide)
+        let doubleStory = OokoTypography.glyphIdentifier("a", font: guide)
+        XCTAssertNotEqual(singleStory, 0, "Intern is missing glyph a.1")
+        XCTAssertNotEqual(singleStory, doubleStory, "a.1 should not be the default double-story a")
+        // What the pad paints, not CTFontGetGlyphsForCharacters (that API skips cv11).
+        XCTAssertEqual(GuideDrawing.drawnGlyph("a", font: guide), singleStory)
+        let reference = LetterGuideFont.referenceFont(matching: guide)
+        XCTAssertEqual(GuideDrawing.drawnGlyph("a", font: reference), GuideDrawing.singleStoryAGlyph(in: reference))
     }
 
     func testNonLatinFallsBackOffIntern() {

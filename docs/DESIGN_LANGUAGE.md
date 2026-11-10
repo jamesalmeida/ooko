@@ -140,9 +140,11 @@ is not the default fill for every button.
 - Letters show-letter (eye) off: a miss or blank check still shows the guide,
   but only for that letter — the next letter starts hidden again.
 - Letters lowercase: ABC / abc toy switch atop the picker; guide letters use
-  Intern Bold with the one-storey “a” (OpenType `cv11`, `LetterGuideFont`).
+  Intern Bold. The schoolbook “a” is Intern’s glyph `a.1` (OpenType `cv11`),
+  drawn by name because the character map does not apply that feature.
   Avoid “big” wording in lowercase coaching. Intern’s “g” is the double-story
-  print form.
+  print form. Scoring compares ink to regular-weight Intern in the same layout,
+  so a scribble cannot pass just because the bold guide is thick.
 - Letters feedback is always visual too: a 132pt toy badge on the pad —
   kelp check + sun stars (success), sun ↺ + gentle wiggle (try again), aqua
   drawing hand (draw first). The picker speaker tile can mute Ooko entirely.

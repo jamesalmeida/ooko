@@ -132,7 +132,8 @@ enum OokoTypography {
         }
         let descriptor = UIFontDescriptor(fontAttributes: attributes)
         let font = UIFont(descriptor: descriptor, size: size)
-        return isIntern(font) ? font : nil
+        guard isIntern(font) else { return nil }
+        return singleStoryA ? applyingSingleStoryA(font) : font
     }
 
     private static func namedInstance(size: CGFloat, weight: CGFloat, singleStoryA: Bool) -> UIFont? {
@@ -143,7 +144,8 @@ enum OokoTypography {
         if singleStoryA {
             attributes[.featureSettings] = [singleStoryAFeature]
         }
-        return UIFont(descriptor: face.fontDescriptor.addingAttributes(attributes), size: size)
+        let font = UIFont(descriptor: face.fontDescriptor.addingAttributes(attributes), size: size)
+        return singleStoryA ? applyingSingleStoryA(font) : font
     }
 
     /// SF Rounded, with the system “one storey a” when the guide needs it.
@@ -224,6 +226,28 @@ enum OokoTypography {
         UIFontDescriptor.FeatureKey(rawValue: kCTFontOpenTypeFeatureTag as String): "cv11",
         UIFontDescriptor.FeatureKey(rawValue: kCTFontOpenTypeFeatureValue as String): 1,
     ]
+
+    /// UIFont feature-key dictionaries did not change the shaped glyph on iOS 27.
+    /// Apply `cv11` on the CTFont itself so text layout can still opt into it.
+    /// Guide drawing does not depend on this: it paints glyph `a.1` by name.
+    private static func applyingSingleStoryA(_ font: UIFont) -> UIFont {
+        let settings: [[CFString: Any]] = [[
+            kCTFontOpenTypeFeatureTag: "cv11",
+            kCTFontOpenTypeFeatureValue: 1,
+        ]]
+        var attributes: [CFString: Any] = [
+            kCTFontFeatureSettingsAttribute: settings,
+        ]
+        // Keep the weight and optical size already chosen. A feature-only
+        // descriptor can otherwise drop the variation.
+        if let variation = CTFontCopyVariation(font as CTFont) {
+            attributes[kCTFontVariationAttribute] = variation
+        }
+        let descriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
+        let featured = CTFontCreateCopyWithAttributes(font as CTFont, font.pointSize, nil, descriptor)
+        let result = featured as UIFont
+        return isIntern(result) ? result : font
+    }
 
     private static func registerIfNeeded() {
         if UIFont(name: postScriptName, size: 12) != nil { return }
