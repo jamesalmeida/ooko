@@ -290,7 +290,10 @@ final class LetterJudgeTests: XCTestCase {
 
     static func csv(_ s: LetterJudge.Score?) -> String {
         guard let s else { return "nil,nil,nil,nil,nil" }
-        return String(format: "%.3f,%.3f,%.3f,%.3f,%.3f", s.precision, s.recall, s.fill, s.aspect, s.size)
+        return String(
+            format: "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d",
+            s.precision, s.recall, s.fill, s.aspect, s.size, s.counterFill, s.counterCount
+        )
     }
 
     static func describe(_ s: LetterJudge.Score?) -> String {

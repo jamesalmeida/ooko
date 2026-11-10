@@ -22,10 +22,13 @@ final class LetterSecondOpinionTests: XCTestCase {
     }
 
     func testNearMissNeedsInkOnEveryLetterAndMostOfTheShape() {
-        let pass = LetterJudge.Score(precision: 0.9, recall: 0.9, fill: 0, aspect: 1, size: 1, counterFill: 0)
-        let extraStroke = LetterJudge.Score(precision: 0.6, recall: 0.85, fill: 0.3, aspect: 1.2, size: 1, counterFill: 0)
-        let fragment = LetterJudge.Score(precision: 0.95, recall: 0.3, fill: 0, aspect: 1, size: 0.5, counterFill: 0)
-        let scribbleInTheWedge = LetterJudge.Score(precision: 0.82, recall: 0.81, fill: 0.15, aspect: 1.06, size: 1.18, counterFill: 0.37)
+        let pass = LetterJudge.Score(precision: 0.9, recall: 0.9, fill: 0, aspect: 1, size: 1, counterFill: 0, counterCount: 0)
+        let extraStroke = LetterJudge.Score(precision: 0.6, recall: 0.85, fill: 0.3, aspect: 1.2, size: 1, counterFill: 0, counterCount: 0)
+        let fragment = LetterJudge.Score(precision: 0.95, recall: 0.3, fill: 0, aspect: 1, size: 0.5, counterFill: 0, counterCount: 0)
+        let scribbleInTheWedge = LetterJudge.Score(
+            precision: 0.82, recall: 0.81, fill: 0.15, aspect: 1.06, size: 1.18,
+            counterFill: 0.41, counterCount: 349
+        )
 
         XCTAssertTrue(LetterSecondOpinion.isNearMiss([extraStroke]))
         XCTAssertTrue(LetterSecondOpinion.isNearMiss([pass, extraStroke]))

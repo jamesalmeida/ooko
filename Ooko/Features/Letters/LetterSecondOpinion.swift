@@ -37,8 +37,12 @@ enum LetterSecondOpinion {
         scores.allSatisfy { score in
             guard let score else { return false }
             if score.passes { return true }
-            // Ink sitting in the letter's interior is a scribble, not a near miss.
-            if score.counterFill > LetterJudge.Thresholds.counterFill { return false }
+            // A scribble parked in a real wedge (V) is not a near miss. The
+            // dot-stem gap is not a wedge, so a thin i still qualifies.
+            if score.counterCount >= LetterJudge.Thresholds.minCounterCount,
+               score.counterFill > LetterJudge.Thresholds.counterFill {
+                return false
+            }
             // Most of the stroke is there. A slash sits under 0.6 recall and skips this.
             return score.recall >= 0.6 && score.size >= LetterJudge.Thresholds.minSize
         }
