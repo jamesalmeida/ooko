@@ -35,6 +35,9 @@ enum LetterJudge {
         var aspect: Double
         /// Ink height ÷ glyph height.
         var size: Double
+        /// Share of the guide's closed-up interior (V's wedge, O's hole) covered by ink.
+        /// Zero when that interior is too small to judge, as on a plain I.
+        var counterFill: Double
 
         var passes: Bool {
             precision >= Thresholds.precision
@@ -46,6 +49,9 @@ enum LetterJudge {
                 // Scribbles land partly on the letter *and* spill into its gaps;
                 // real attempts are either clean on the strokes or leave gaps open.
                 && (precision >= Thresholds.cleanPrecision || fill <= Thresholds.cleanFill)
+                // Bold strokes swallow a V's wedge in the mask above, so a scribble
+                // can sit at fill 0.15. The closed-up interior stays empty for a trace.
+                && counterFill <= Thresholds.counterFill
         }
     }
 
@@ -59,6 +65,8 @@ enum LetterJudge {
         static let minSize = 0.4
         static let cleanPrecision = 0.88
         static let cleanFill = 0.15
+        /// V scribble-1 sits at about 0.37; an exact V and a thinner V sit at 0.
+        static let counterFill = 0.25
     }
 
     /// Grid cells per side for shape comparison.
@@ -147,6 +155,17 @@ enum LetterJudge {
             ? 0
             : Double(zip(inkCells, empty).filter { $0 && $1 }.count) / Double(emptyOn)
 
+        // Close the guide, then peel a one-cell shell. What remains is the
+        // interior a bold outline had swallowed: the wedge of V, the hole of O.
+        // A plain stem (I, l) leaves almost nothing, so the check stays quiet.
+        let closed = dilate(guideCells, radius: 4)
+        let shell = dilate(guideCells, radius: 1)
+        let counter = zip(closed, shell).map { $0 && !$1 }
+        let counterOn = counter.filter { $0 }.count
+        let counterFill = counterOn < grid * grid / 10
+            ? 0
+            : Double(zip(inkCells, counter).filter { $0 && $1 }.count) / Double(counterOn)
+
         let inkAspect = Double(inkBox.w) / Double(inkBox.h)
         let glyphAspect = Double(glyphBox.w) / Double(glyphBox.h)
 
@@ -155,7 +174,8 @@ enum LetterJudge {
             recall: recall,
             fill: fill,
             aspect: inkAspect / glyphAspect,
-            size: Double(inkBox.h) / Double(glyphBox.h)
+            size: Double(inkBox.h) / Double(glyphBox.h),
+            counterFill: counterFill
         )
     }
 
