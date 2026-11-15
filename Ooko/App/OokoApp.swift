@@ -27,6 +27,8 @@ struct OokoApp: App {
                         .zIndex(1)
                 }
             }
+            // Kid button sizes follow the window (phone, iPad, either Duo display).
+            .measuresKidControls()
             // Parent screens lock (and close) when the app has been away a while.
             .onChange(of: scenePhase) { _, phase in
                 switch phase {

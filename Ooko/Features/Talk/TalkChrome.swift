@@ -6,6 +6,12 @@ struct TalkChrome: View {
     @Bindable var session: TalkSessionController
     let onClose: () -> Void
     @State private var isHolding = false
+    @Environment(\.kidControls) private var kid
+
+    /// The hold-to-talk button: 96pt on a phone, bigger on big screens.
+    private var holdSize: CGFloat { max(96, (kid.primary * 1.2).rounded()) }
+    /// Captions grow with the button so they stay readable from a propped-up iPad.
+    private var captionSize: CGFloat { holdSize > 120 ? 24 : 18 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -55,14 +61,14 @@ struct TalkChrome: View {
             }
 
             Text(session.statusMessage)
-                .ookoFont(18, weight: .bold, relativeTo: .body)
+                .ookoFont(captionSize, weight: .bold, relativeTo: .body)
                 .foregroundStyle(OokoTheme.foam)
                 .multilineTextAlignment(.center)
                 .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
 
             if session.problem != nil {
                 Text(TalkDiagnostics.kidHint)
-                    .ookoFont(18, weight: .semibold, relativeTo: .body)
+                    .ookoFont(captionSize, weight: .semibold, relativeTo: .body)
                     .foregroundStyle(OokoTheme.foam.opacity(0.85))
             }
 
@@ -77,7 +83,7 @@ struct TalkChrome: View {
 
             if !session.heardText.isEmpty {
                 Text(session.heardText)
-                    .ookoFont(18, weight: .semibold, relativeTo: .body)
+                    .ookoFont(captionSize, weight: .semibold, relativeTo: .body)
                     .foregroundStyle(OokoTheme.foam.opacity(0.85))
                     .multilineTextAlignment(.center)
                     .lineLimit(4)
@@ -93,7 +99,7 @@ struct TalkChrome: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: 360)
+        .frame(maxWidth: holdSize > 120 ? 560 : 360)
         .frame(minHeight: 120, alignment: .top)
         .animation(.easeOut(duration: 0.2), value: session.statusMessage)
         .animation(.easeOut(duration: 0.2), value: session.problem)
@@ -112,16 +118,16 @@ struct TalkChrome: View {
             SoftReefToyCircle(
                 fill: holding ? accent : OokoTheme.foam,
                 depth: holding ? accentDeep : OokoTheme.foamDeep,
-                diameter: 96
+                diameter: holdSize
             )
             .scaleEffect(holding ? 1.08 : 1)
 
             Image(systemName: busy ? "ellipsis" : "hand.raised.fill")
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .font(.system(size: 34 * holdSize / 96, weight: .bold, design: .rounded))
                 .foregroundStyle(holding ? OokoTheme.foam : accent)
                 .offset(y: -1)
         }
-        .frame(width: 104, height: 104 + OokoTheme.toyDepth)
+        .frame(width: holdSize + 8, height: holdSize + 8 + OokoTheme.toyDepth)
         .contentShape(Circle())
         .opacity(busy ? 0.45 : 1)
         .gesture(

@@ -7,6 +7,10 @@
 - `Ooko/Components/Mascot.swift` — Rive octopus (`ooko_idle.riv`)
 - `Ooko/Design/OokoTheme.swift` — Soft Reef tokens
 - `Ooko/Design/OokoTypography.swift` — Intern for kid text; `LetterGuideFont` for tracing glyphs
+- `Ooko/Design/KidControlSize.swift` — round kid control sizes for the current
+  screen (`kidControls` in the environment), and the near-miss hit area
+- `Ooko/Features/Draw/PadChromeLayout.swift` — where the paper, Back, Eraser,
+  Check and the chooser go in Draw *and* Letters, for every screen shape
 - `Ooko/Design/SoftReefChrome.swift` — kid home background, toy tiles, press
 - `docs/MASCOT-STATES.md` — Rive state machine for animators / eng
 - `Ooko/Features/Settings/SettingsView.swift` — `GSVBuildSection` (kit)

@@ -2,9 +2,10 @@ import SwiftUI
 
 /// Red Soft Reef exit control — same toy language as Draw’s trash, with an X.
 struct TalkExitButton: View {
+    @Environment(\.kidControls) private var kid
     let action: () -> Void
 
-    private let size: CGFloat = OokoTheme.backButtonSize
+    private var size: CGFloat { kid.back }
 
     var body: some View {
         Button(action: action) {
@@ -16,7 +17,7 @@ struct TalkExitButton: View {
                 )
 
                 Image(systemName: "xmark")
-                    .font(.system(size: OokoTheme.backIconSize, weight: .bold, design: .rounded))
+                    .font(.system(size: KidControlSize.backIcon(for: size), weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .offset(y: -1)
             }

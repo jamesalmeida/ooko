@@ -7,6 +7,7 @@ struct PhotoDetailView: View {
     }
 
     @EnvironmentObject private var photoStore: PhotoStore
+    @Environment(\.kidControls) private var kid
     let photo: OokoPhoto
     var mode: Mode = .library
     var trashedPhoto: TrashedPhoto?
@@ -43,6 +44,8 @@ struct PhotoDetailView: View {
             HStack(spacing: 12) {
                 SoftReefChromeIconButton(
                     systemImage: "xmark",
+                    diameter: kid.back,
+                    font: .system(size: KidControlSize.backIcon(for: kid.back), weight: .bold),
                     accessibilityLabel: "Close photo",
                     action: onClose
                 )

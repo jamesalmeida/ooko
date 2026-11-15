@@ -3,6 +3,21 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.11.15.1 — 2026-11-15
+
+- Bigger buttons everywhere, sized to the screen. The green Check in Letters
+  was the same small size on every device; it is now about half again as big
+  on an iPhone and twice as big on iPad and iPhone Duo
+- A tap that lands just outside a button still counts, instead of leaving a
+  dot on the page
+- Draw and Letters now put every button in the same place: Back on the paper’s
+  top corner, Check bottom-right with the Eraser next to it, and My Drawings
+  or the letter picker at the other end
+- Turn the device sideways and the buttons move to the right of the paper.
+  Nothing hides under the crayon tray any more
+- iPhone Duo, half-folded: the big Check no longer slides under the tray
+- iPad: the home screen, Ooko, and Talk’s hold-to-talk button are much bigger
+
 ## 2026.11.14.1 — 2026-11-14
 
 - After updating, Talk needs your voice key once. Hold the gear, open

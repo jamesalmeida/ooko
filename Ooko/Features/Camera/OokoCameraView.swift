@@ -3,6 +3,7 @@ import UIKit
 
 struct OokoCameraView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.kidControls) private var kid
     @EnvironmentObject private var photoStore: PhotoStore
 
     @StateObject private var camera = CameraController()
@@ -22,7 +23,15 @@ struct OokoCameraView: View {
     /// iPhone Duo half-folded like a laptop: viewfinder on top, control deck below.
     @State private var isLaptopPosture = false
 
-    private var thumbnailSize: CGFloat { isLaptopPosture ? Self.laptopControlSize : 70 }
+    /// My Photos and Flip: 70pt on phones, bigger on big screens.
+    private var thumbnailSize: CGFloat {
+        isLaptopPosture ? Self.laptopControlSize : max(70, kid.standard)
+    }
+    /// Flashlight (and Back) outside laptop posture.
+    private var topControlSize: CGFloat { isLaptopPosture ? Self.laptopControlSize : kid.standard }
+    private var shutterSize: CGFloat {
+        isLaptopPosture ? Self.laptopShutterSize : max(88, kid.primary)
+    }
     private var thumbCorner: CGFloat { isLaptopPosture ? 26 : 18 }
 
     /// Laptop deck: Back, Flashlight, My Photos, and Flip share one size; only
@@ -148,7 +157,7 @@ struct OokoCameraView: View {
                 chromeButton(
                     systemImage: "chevron.left",
                     accessibilityLabel: "Back",
-                    diameter: OokoTheme.backButtonSize
+                    diameter: kid.back
                 ) {
                     dismiss()
                 }
@@ -158,7 +167,7 @@ struct OokoCameraView: View {
                 if camera.isTorchAvailable {
                     torchButton
                 } else {
-                    Color.clear.frame(width: 54, height: 54 + OokoTheme.toyDepth)
+                    Color.clear.frame(width: kid.standard, height: kid.standard + OokoTheme.toyDepth)
                         .allowsHitTesting(false)
                 }
             }
@@ -267,7 +276,7 @@ struct OokoCameraView: View {
                             .offset(y: -OokoTheme.toyDepth * 0.35)
                     } else {
                         Image(systemName: "photo.on.rectangle")
-                            .font(isLaptopPosture ? .largeTitle.bold() : .title2.bold())
+                            .font(sideIconFont)
                             .foregroundStyle(OokoTheme.aqua)
                             .offset(y: -OokoTheme.toyDepth * 0.35)
                     }
@@ -292,7 +301,7 @@ struct OokoCameraView: View {
         Button(action: capture) {
             SoftReefShutter(
                 isBusy: camera.isCapturing,
-                diameter: isLaptopPosture ? Self.laptopShutterSize : 88
+                diameter: shutterSize
             )
         }
         .buttonStyle(SoftReefPressStyle())
@@ -310,11 +319,11 @@ struct OokoCameraView: View {
                 SoftReefToyCircle(
                     fill: camera.isTorchOn ? OokoTheme.sun : OokoTheme.foam,
                     depth: camera.isTorchOn ? OokoTheme.sunDeep : OokoTheme.foamDeep,
-                    diameter: isLaptopPosture ? Self.laptopControlSize : 54
+                    diameter: topControlSize
                 )
 
                 Image(systemName: camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill")
-                    .font(isLaptopPosture ? .largeTitle.bold() : .title3.bold())
+                    .font(isLaptopPosture ? .largeTitle.bold() : .system(size: 20 * kid.standard / 54, weight: .bold))
                     .foregroundStyle(OokoTheme.reefInk)
                     .offset(y: -1)
             }
@@ -339,7 +348,7 @@ struct OokoCameraView: View {
                 )
 
                 Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
-                    .font(isLaptopPosture ? .largeTitle.bold() : .title2.bold())
+                    .font(sideIconFont)
                     .foregroundStyle(OokoTheme.reefInk)
                     .offset(y: -1)
             }
@@ -375,10 +384,14 @@ struct OokoCameraView: View {
 
     private func iconFont(for systemImage: String, diameter: CGFloat) -> Font {
         if diameter >= Self.laptopControlSize { return .largeTitle.bold() }
-        if diameter >= OokoTheme.laptopButtonSize { return .title.bold() }
         return systemImage == "chevron.left"
-            ? .system(size: OokoTheme.backIconSize, weight: .bold)
-            : .title3.bold()
+            ? .system(size: KidControlSize.backIcon(for: diameter), weight: .bold)
+            : .system(size: 20 * diameter / 54, weight: .bold)
+    }
+
+    /// My Photos / Flip glyphs, scaled with their buttons.
+    private var sideIconFont: Font {
+        isLaptopPosture ? .largeTitle.bold() : .system(size: 22 * thumbnailSize / 70, weight: .bold)
     }
 
     private func capture() {

@@ -10,9 +10,7 @@ struct GalleryView: View {
     @State private var askingParentGate = false
     @State private var showingMore = false
     @State private var gridWidth: CGFloat = 0
-
-
-    private let chromeSize: CGFloat = 54
+    @Environment(\.kidControls) private var kid
 
     var body: some View {
         ZStack {
@@ -86,8 +84,8 @@ struct GalleryView: View {
         HStack(spacing: 12) {
             SoftReefChromeIconButton(
                 systemImage: "chevron.left",
-                diameter: OokoTheme.backButtonSize,
-                font: .system(size: OokoTheme.backIconSize, weight: .bold),
+                diameter: kid.back,
+                font: .system(size: KidControlSize.backIcon(for: kid.back), weight: .bold),
                 accessibilityLabel: "Back"
             ) {
                 dismiss()
@@ -97,7 +95,7 @@ struct GalleryView: View {
 
             SoftReefChromeIconButton(
                 systemImage: "ellipsis",
-                diameter: chromeSize,
+                diameter: kid.standard,
                 font: .body.weight(.bold),
                 accessibilityLabel: "More"
             ) {

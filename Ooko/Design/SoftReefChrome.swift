@@ -153,9 +153,12 @@ struct SoftReefShutter: View {
 // MARK: - Compact chrome control
 
 /// Foam toy circle + SF Symbol — Camera / Photos / Draw kid chrome.
+/// With no `diameter` it takes the screen's standard kid size (`kidControls`).
 struct SoftReefChromeIconButton: View {
+    @Environment(\.kidControls) private var kid
+
     let systemImage: String
-    var diameter: CGFloat = 48
+    var diameter: CGFloat?
     var iconColor: Color = OokoTheme.reefInk
     var font: Font = .title3.bold()
     let accessibilityLabel: String
@@ -167,7 +170,7 @@ struct SoftReefChromeIconButton: View {
                 SoftReefToyCircle(
                     fill: OokoTheme.foam,
                     depth: OokoTheme.foamDeep,
-                    diameter: diameter
+                    diameter: diameter ?? kid.standard
                 )
 
                 Image(systemName: systemImage)
@@ -175,6 +178,7 @@ struct SoftReefChromeIconButton: View {
                     .foregroundStyle(iconColor)
                     .offset(y: -1)
             }
+            .kidHitSlop(6)
         }
         .buttonStyle(SoftReefPressStyle())
         .accessibilityLabel(accessibilityLabel)

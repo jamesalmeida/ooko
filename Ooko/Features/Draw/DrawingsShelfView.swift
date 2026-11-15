@@ -4,6 +4,7 @@ import SwiftUI
 /// Shown over the pad (not a new screen) so Draw keeps its tool picker and draft.
 struct DrawingsShelfView: View {
     @EnvironmentObject private var drawingStore: DrawingStore
+    @Environment(\.kidControls) private var kid
     /// Drawing currently on the pad, if it was re-opened from here.
     var editingDrawingID: UUID?
     let onPick: (OokoDrawing) -> Void
@@ -23,8 +24,8 @@ struct DrawingsShelfView: View {
                 HStack(spacing: 12) {
                     SoftReefChromeIconButton(
                         systemImage: "chevron.left",
-                        diameter: OokoTheme.backButtonSize,
-                        font: .system(size: OokoTheme.backIconSize, weight: .bold),
+                        diameter: kid.back,
+                        font: .system(size: KidControlSize.backIcon(for: kid.back), weight: .bold),
                         accessibilityLabel: "Back to drawing",
                         action: onClose
                     )

@@ -30,8 +30,10 @@ struct HomeView: View {
         NavigationStack {
             GeometryReader { geo in
                 let layout = HomeGridLayout(size: geo.size, isRegular: isRegularLayout)
-                let homeMascotSize: CGFloat = layout.isRegular ? 120 : 148
-                let talkScale: CGFloat = layout.isRegular ? 0.72 : 0.68
+                let homeMascotSize = layout.mascotSize
+                // Talk: Ooko shrinks to a perch on a phone, and stays big where
+                // there is room for him.
+                let talkScale: CGFloat = layout.isRegular ? 1 : 0.68
                 let talkMascotVisual = homeMascotSize * talkScale
                 let mascotHomeY = geo.size.height - homeMascotSize * 0.42
                 let mascotTalkY = geo.safeAreaInsets.top + talkMascotVisual * 0.55 + 6
@@ -45,7 +47,13 @@ struct HomeView: View {
                         .opacity(isTalkOpen ? 1 : 0)
 
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: layout.topReserve)
+                        // Big screens center the grid in the space above Ooko;
+                        // a phone keeps it at the top.
+                        if layout.isRegular {
+                            Spacer(minLength: layout.topReserve)
+                        } else {
+                            Color.clear.frame(height: layout.topReserve)
+                        }
 
                         LazyVGrid(
                             columns: [
@@ -64,6 +72,10 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity)
 
                         Spacer(minLength: 0)
+
+                        if layout.isRegular {
+                            Color.clear.frame(height: layout.mascotReserve)
+                        }
                     }
                     .padding(.horizontal, layout.horizontalPadding)
 
@@ -286,20 +298,34 @@ private struct HomeGridLayout {
 
     var topReserve: CGFloat { isRegular && isLandscape ? 40 : 52 }
 
+    private var shortSide: CGFloat { min(size.width, size.height) }
+
     var gap: CGFloat {
-        isRegular ? (isLandscape ? 14 : 18) : OokoTheme.gridGap + 6
+        isRegular ? max(isLandscape ? 14 : 18, (shortSide * 0.024).rounded()) : OokoTheme.gridGap + 6
+    }
+
+    /// Ooko on the home screen: a fixed size on phones, a share of the screen
+    /// on big ones (he was 120pt on every iPad).
+    var mascotSize: CGFloat {
+        guard isRegular else { return 148 }
+        return min(260, max(120, (shortSide * 0.2).rounded()))
     }
 
     var mascotReserve: CGFloat {
         guard Mascot.isBundled else { return 24 }
         if isRegular {
-            return isLandscape ? 110 : 140
+            return mascotSize * (isLandscape ? 0.95 : 1.15)
         }
         return 180
     }
 
+    /// Room for a tile's label under it.
+    private var labelBlock: CGFloat {
+        if isRegular, shortSide >= 900 { return 42 }
+        return isRegular && isLandscape ? 26 : 32
+    }
+
     var tileSide: CGFloat {
-        let labelBlock: CGFloat = isRegular && isLandscape ? 26 : 32
         let rows: CGFloat = 2
         let cols: CGFloat = 2
 
@@ -311,13 +337,12 @@ private struct HomeGridLayout {
 
         let fitted = min(byWidth, byHeight)
         let capped: CGFloat
-        if isRegular && UIDevice.current.userInterfaceIdiom == .pad {
-            capped = isLandscape
-                ? OokoTheme.homeTileMaxPadLandscape
-                : OokoTheme.homeTileMaxPadPortrait
-        } else if isRegular {
-            // iPhone Duo inner display: iPad-mini-sized, so keep big phone tiles (still fitted).
-            capped = OokoTheme.homeTileMaxPhone
+        if isRegular {
+            // Big screens: a quarter of the shorter side, so the tiles grow with
+            // the iPad (they were 112pt on every iPad in landscape). Never
+            // smaller than a phone's tiles: iPhone Duo's inner display keeps
+            // those. Still fitted to the height below, so nothing scrolls.
+            capped = max(OokoTheme.homeTileMaxPhone, (shortSide * 0.25).rounded())
         } else {
             capped = isLandscape
                 ? 120
@@ -400,11 +425,13 @@ private struct KidAppIconView: View {
 
     var body: some View {
         let symbolSize = (app == .camera ? 46 : 40) * symbolScale
-        let labelSize: CGFloat = tileSide < 120 ? 15 : 18
+        let labelSize: CGFloat = tileSide < 120 ? 15 : (tileSide < 200 ? 18 : 24)
+        // Corners grow with a big tile so it keeps its toy shape.
+        let corner = max(OokoTheme.tileRadius, tileSide * 0.19)
 
         VStack(spacing: tileSide < 120 ? 8 : 12) {
             ZStack {
-                SoftReefToyTile(fill: app.tileFill, depth: app.tileDepth)
+                SoftReefToyTile(fill: app.tileFill, depth: app.tileDepth, cornerRadius: corner)
 
                 if app == .letters {
                     Text("ABC")

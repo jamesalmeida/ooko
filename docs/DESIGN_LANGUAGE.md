@@ -77,11 +77,62 @@ is not the default fill for every button.
 - Kid-facing: Intern (a rounded variable Inter — weight 100–900, optical size 14–32) via `OokoTypography`. Short verb-first copy. No italic. Text that is not a tracing glyph scales with Dynamic Type. Characters Intern does not cover (CJK, emoji, other scripts) fall back to the system font.
 - Parent: standard SF Pro + liquid glass / Form patterns (setup, Settings, Trash).
 - Kid targets ≥ 60pt; screen margin ~20pt.
-- Phone: portrait for home / photos / setup; Camera + Draw may rotate.
-- iPad: all orientations; home tiles size-to-fit (no landscape scroll).
+- Round kid controls scale with the screen (`KidControlSize`, read from the
+  environment as `kidControls`; the app root measures the window). From the
+  screen's shorter side: standard controls (Eraser, My Drawings, flashlight,
+  More) are 16% of it, 60–88pt; the one main action (Check) is 20%, 72–116pt;
+  Back / Close is the standard size but never under 64pt. Past 800pt they keep
+  growing slowly (100 / 132 on a 13-inch iPad). That gives 60 / 75 on a 375pt
+  phone, 64 / 80 on a 402pt phone, and 88 / 116 on an 11-inch iPad and the
+  iPhone Duo's inner display. Never hard-code a diameter for a kid control.
+- Round kid controls take touches up to 6–10pt outside the circle
+  (`kidHitSlop`), so a near miss on Check does not leave a dot on the page.
+- Home scales with the screen too. Phones: tiles fitted to the width, up to
+  168pt, with a 148pt Ooko. Big screens (regular width and height): tiles are a
+  quarter of the shorter side (never under 168pt, so the iPhone Duo's inner
+  display keeps phone-sized tiles; about 245pt on a 13-inch iPad), Ooko is a
+  fifth of it (120–260pt), and the grid is centered in the space above him.
+  Tiles are always fitted to the height as well, so nothing scrolls.
+- Talk on big screens: Ooko keeps his home size instead of shrinking to a
+  perch, the hold-to-talk button is 1.2× Check (96pt on a phone, about 140pt on
+  iPad), and captions are 24pt.
+- Phone: portrait for home / photos / setup; Camera, Draw and Letters may rotate.
+- iPad: all orientations.
 - iPhone Duo: cover display follows phone rules; inner display (regular/regular)
-  rotates freely, uses big phone-sized home tiles, and floats the Draw picker at
-  the bottom. Branch on size classes, never on device idiom alone.
+  rotates freely. Branch on size classes, never on device idiom alone.
+- **Draw and Letters share one layout** (`PadChromeLayout`), so a child finds
+  every control in the same place in both apps:
+  - Back sits on the paper's top-left corner.
+  - Check is in the bottom-right corner and is the biggest button.
+  - Eraser is right next to Check.
+  - The app's own chooser is at the other end of the same line: My Drawings in
+    Draw, the letter pill in Letters (it opens the letter picker).
+
+  The line of controls turns with the screen, so the paper keeps the long side:
+  - Taller than wide (`row`): a row between the paper and the tray. Chooser on
+    the left, Eraser then Check on the right.
+  - Wider than tall (`rail`): a column right of the paper, at least 132pt wide
+    (150pt on big screens) in both apps. Chooser at the top, Eraser above Check
+    at the bottom. The tray floats under the paper.
+  - iPhone Duo half-folded (`deck`): see laptop posture below.
+
+  Nothing goes on the paper except Back, and nothing ever goes where the
+  PencilKit tray may be. The tray floats centered on the *screen* (not the safe
+  area) in every orientation, and its width changes with the device and iOS
+  version: about 390pt on a phone, 610pt on the Duo's inner display, up to
+  750pt on iPad. Its top edge is about 120pt above the screen's bottom on phones
+  and the Duo, up to 140pt on iPad; `PencilCanvasController` holds the figures
+  (`trayInset`, `trayWidth`). It no longer docks on a phone's trailing edge in
+  landscape, and a child can shrink it to a bubble in the bottom-left corner.
+  On a phone in landscape the rail stays inside the side safe area (the camera
+  housing may be on either side); on big screens it may use the empty strip
+  where the status bar would be.
+- Letters: Back is the only button on the pad. It takes the screen's size but
+  never covers a guide letter of the current mode
+  (`LetterGuideLayout.clearTopLeadingSide`) and never goes under 64pt. The
+  picker sheet is only as tall as its grid (at most 85% of the screen) so its
+  grab handle never sits at the top edge, where pulling it down opens system
+  Search; tapping above the sheet also closes it.
 - iPhone Duo laptop posture (hinge partly open, inner display in portrait — the
   hinge then runs across the middle; half-open in landscape is a book):
   Camera puts the viewfinder on the top half only and every control on a dark
@@ -90,29 +141,15 @@ is not the default fill for every button.
   light), My Photos bottom-left, flip bottom-right, all 100pt, with the 132pt
   shutter in the middle. Detected with `UIHingeInteraction`
   (`LaptopPostureReader`); flat open or closed keeps the normal layout.
-  Draw does the same: the page sits on the top half, and Back, My Drawings,
-  Eraser and Check (76pt) sit on a soft desk on the bottom half above the
-  PencilKit tray. Letters: pad on the top half; on the desk, Back in the
-  top-left corner, the letter pill centered along the top, and a
-  game-controller pair on the right — a big Check (twice the eraser) with the
-  76pt Eraser above it, nudged right.
-- Back / Close circles are 64pt (`OokoTheme.backButtonSize`, above the 60pt
-  kid minimum) on every kid screen; 76pt on the laptop-posture deck.
-- Letters layout: the pad runs to the top of the screen with Back on its
-  top-left corner. Eraser · letter pill · Check sit along the pad's bottom
-  edge; the pill opens the letter picker. The picker sheet is only as tall as
-  its grid (at most 85% of the screen) so its grab handle never sits at the
-  top edge, where pulling it down opens system Search; tapping above the sheet
-  also closes it.
-- Draw: the paper runs to the top with Back on its top-left corner, the same
-  spot in every orientation. Portrait: My Drawings (left-aligned with the paper)
-  and Eraser + Check (right-aligned) sit in a row between the paper and the
-  tray, all 64pt like Back. Landscape: the paper is full width; with the tray
-  floating along the bottom (iPad, iPhone Duo inner display) My Drawings sits
-  left of it and Eraser + Check right of it, up to 64pt and shrinking (to 48pt)
-  if the sides are narrow. Phone landscape docks the tray on the trailing edge,
-  so the buttons get a 54pt row under the paper instead. The iPad tray floats
-  taller than the phone's, so its bottom inset is bigger (128pt vs 86pt).
+  Draw and Letters put the paper on the top half and the controls on a soft
+  desk on the bottom half, the same in both: Back in the top-left corner, and a
+  game-controller pair on the right — a big Check (up to 152pt) with the 88pt
+  Eraser above it, nudged right. Letters centers its pill along the top; Draw
+  puts My Drawings beside Back. Everything stays between the hinge and the
+  tray: the tray's inset is measured from the safe area and this layout runs to
+  the screen's edge, so the bottom safe area is added first.
+- Back / Close circles are 64pt on phones (`OokoTheme.backButtonSize`, above
+  the 60pt kid minimum) and bigger on big screens (`kidControls.back`).
 - Letters crayon width: notch 3 of 5 for one letter or number; notch 2 for
   big + little (Aa), which are drawn smaller. Switching modes moves it again;
   kids can still pick another width in between.

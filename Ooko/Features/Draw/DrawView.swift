@@ -3,6 +3,9 @@ import SwiftUI
 
 struct DrawView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.kidControls) private var kid
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @EnvironmentObject private var drawingStore: DrawingStore
 
     @StateObject private var canvas = PencilCanvasController()
@@ -23,6 +26,7 @@ struct DrawView: View {
     /// iPhone Duo half-folded like a laptop: page on the top half, big buttons
     /// and the PencilKit tray on the bottom half.
     @State private var isLaptopPosture = false
+    @State private var screenSafeArea = EdgeInsets()
 
     private enum TearPhase: Equatable {
         case idle
@@ -114,6 +118,13 @@ struct DrawView: View {
                 .zIndex(10)
             }
         }
+        // The screen's real safe area: the laptop layout ignores it, and the
+        // tray's inset is measured from it.
+        .onGeometryChange(for: EdgeInsets.self) { proxy in
+            proxy.safeAreaInsets
+        } action: { insets in
+            screenSafeArea = insets
+        }
         .toolbar(.hidden, for: .navigationBar)
         .statusBarHidden(true)
     }
@@ -189,170 +200,75 @@ struct DrawView: View {
         .allowsHitTesting(false)
     }
 
-    @ViewBuilder
+    /// Back, My Drawings, Eraser and Check, placed by `PadChromeLayout` (shared
+    /// with Letters, so every control is where a child expects it).
     private func drawChrome(in size: CGSize) -> some View {
-        let metrics = chromeMetrics(in: size)
-        let buttonSize = isLaptopPosture ? Self.laptopButtonSize : metrics.buttonSize
-        let backButton = DrawChromeButton(
-            systemImage: "chevron.left",
-            role: .neutral,
-            enabled: true,
-            diameter: isLaptopPosture ? Self.laptopButtonSize : OokoTheme.backButtonSize,
-            accessibilityLabel: "Back"
-        ) {
-            canvas.flushDraft()
-            dismiss()
-        }
-        let shelf = DrawingsShelfButton(diameter: buttonSize) {
-            openDrawings()
-        }
-        .disabled(!canAct)
-        // Same pink eraser as Letters: wipes the page in place (two-finger tap
-        // undoes). The next save is a new drawing, so a re-opened one stays on the shelf.
-        let eraser = DrawChromeButton(
-            systemImage: "eraser.fill",
-            role: .erase,
-            enabled: canAct,
-            fadesWhenDisabled: false,
-            diameter: buttonSize,
-            accessibilityLabel: "Start over"
-        ) {
-            eraseAll()
-        }
-        let save = DrawChromeButton(
-            systemImage: "checkmark",
-            role: .save,
-            enabled: canAct,
-            fadesWhenDisabled: false,
-            diameter: buttonSize,
-            accessibilityLabel: "Save and new page"
-        ) {
-            handlePageAction(save: true, in: size)
-        }
+        let layout = chromeLayout(in: size)
 
-        if isLaptopPosture {
-            // Bottom half, above the PencilKit tray, with bigger buttons.
-            VStack(spacing: 0) {
-                Color.clear
-                    .frame(height: size.height / 2)
-                    .allowsHitTesting(false)
-
-                HStack(spacing: 28) {
-                    backButton
-                    shelf
-                    Spacer(minLength: 8)
-                    eraser
-                    save
-                }
-                .padding(.horizontal, 32)
-                .frame(maxHeight: .infinity)
-                .padding(.bottom, canvas.toolPickerInsets.bottom + 16)
+        return ZStack {
+            DrawChromeButton(
+                systemImage: "chevron.left",
+                role: .neutral,
+                enabled: true,
+                diameter: layout.backSize,
+                accessibilityLabel: "Back"
+            ) {
+                canvas.flushDraft()
+                dismiss()
             }
-        } else {
-            // The paper runs to the top with Back on its top-left corner (same
-            // spot in every orientation). My Drawings sits under the paper's
-            // left edge, Eraser + Check under its right edge: in a row between
-            // the paper and the tray, or beside the floating tray in landscape.
-            let pad = padRect(in: size)
-            let back = OokoTheme.backButtonSize
-            let rowY = metrics.besideTray
-                ? size.height - canvas.toolPickerInsets.bottom / 2 - 4
-                : pad.maxY + Self.stackPeek + Self.rowGap + buttonSize / 2
-            let checkX = pad.maxX - buttonSize / 2
+            .position(layout.backCenter)
 
-            ZStack {
-                backButton
-                    .position(
-                        x: pad.minX + Self.backCornerInset + back / 2,
-                        y: pad.minY + Self.backCornerInset + back / 2
-                    )
-                shelf
-                    .position(x: pad.minX + buttonSize / 2, y: rowY)
-                eraser
-                    .position(x: checkX - buttonSize - Self.rowSpacing, y: rowY)
-                save
-                    .position(x: checkX, y: rowY)
+            DrawingsShelfButton(diameter: layout.buttonSize) {
+                openDrawings()
             }
-            .frame(width: size.width, height: size.height)
+            .disabled(!canAct)
+            .placed(in: layout.chooserSlot, alignment: layout.chooserAlignment)
+
+            // Same pink eraser as Letters: wipes the page in place (two-finger
+            // tap undoes). The next save is a new drawing, so a re-opened one
+            // stays on the shelf.
+            DrawChromeButton(
+                systemImage: "eraser.fill",
+                role: .erase,
+                enabled: canAct,
+                fadesWhenDisabled: false,
+                diameter: layout.buttonSize,
+                accessibilityLabel: "Start over"
+            ) {
+                eraseAll()
+            }
+            .position(layout.eraserCenter)
+
+            DrawChromeButton(
+                systemImage: "checkmark",
+                role: .save,
+                enabled: canAct,
+                fadesWhenDisabled: false,
+                diameter: layout.checkSize,
+                accessibilityLabel: "Save and new page"
+            ) {
+                handlePageAction(save: true, in: size)
+            }
+            .position(layout.checkCenter)
         }
+        .frame(width: size.width, height: size.height)
     }
 
-    private static let chromeInset: CGFloat = 16
-    private static let laptopButtonSize: CGFloat = OokoTheme.laptopButtonSize
-    /// Back's inset from the paper's top-left corner (matches Letters).
-    private static let backCornerInset: CGFloat = 14
-    /// How far the notepad sheets peek out under the page.
-    private static let stackPeek: CGFloat = 10
-    /// Gap above and below the button row between the paper and the tray.
-    private static let rowGap: CGFloat = 8
-    private static let rowSpacing: CGFloat = 12
-    /// Rough width of the floating PencilKit tray (it doesn't report its frame
-    /// while it floats), to fit buttons beside it in landscape.
-    private static let floatingTrayWidth: CGFloat = 620
-
-    private struct ChromeMetrics {
-        /// My Drawings / Eraser / Check diameter.
-        var buttonSize: CGFloat
-        /// Landscape with the tray floating along the bottom: the buttons share
-        /// its band instead of taking a row of their own.
-        var besideTray: Bool
-    }
-
-    /// Bottom buttons match Back where there's room. Landscape iPad / iPhone Duo
-    /// fit them beside the floating tray (shrinking if the sides are narrow);
-    /// a phone in landscape docks the tray on the trailing edge, so they get a
-    /// smaller row under the paper.
-    private func chromeMetrics(in size: CGSize) -> ChromeMetrics {
-        let full = OokoTheme.backButtonSize
-        guard size.width > size.height else {
-            return ChromeMetrics(buttonSize: full, besideTray: false)
-        }
-        guard canvas.toolPickerInsets.trailing == 0 else {
-            return ChromeMetrics(buttonSize: DrawChromeButton.diameter, besideTray: false)
-        }
-        let side = (size.width - Self.floatingTrayWidth) / 2
-        // Eraser + Check, plus the margin and a gap to the tray.
-        let fit = ((side - Self.chromeInset - 2 * Self.rowSpacing) / 2).rounded(.down)
-        return ChromeMetrics(
-            buttonSize: min(full, max(DrawChromeButton.minDiameter, fit)),
-            besideTray: true
+    private func chromeLayout(in size: CGSize) -> PadChromeLayout {
+        PadChromeLayout(
+            size: size,
+            safeArea: screenSafeArea,
+            trayInset: canvas.trayInset,
+            trayWidth: canvas.trayWidth,
+            controls: kid,
+            isRegular: horizontalSizeClass == .regular && verticalSizeClass == .regular,
+            isLaptop: isLaptopPosture,
+            chooser: .button
         )
     }
 
     private func padRect(in size: CGSize) -> CGRect {
-        if isLaptopPosture {
-            // Top (standing) half only; the stack peeks out above the hinge.
-            let inset: CGFloat = 20
-            return CGRect(
-                x: inset,
-                y: inset,
-                width: max(120, size.width - inset - 30),
-                height: max(120, size.height / 2 - inset - 22)
-            )
-        }
-        let picker = canvas.toolPickerInsets
-        let metrics = chromeMetrics(in: size)
-        // Paper runs to the top; Back floats on its top-left corner.
-        let chromeTop: CGFloat = 12
-        // Extra room on trailing/bottom so the notepad stack peeks.
-        let trailingPad: CGFloat = 22
-        // Beside the tray: just room for the stack to peek. Otherwise a row of
-        // buttons sits between the paper and the tray.
-        let bottomPad: CGFloat = metrics.besideTray
-            ? 18
-            : Self.stackPeek + 2 * Self.rowGap + metrics.buttonSize + OokoTheme.toyDepth
-
-        let x = Self.chromeInset + picker.leading
-        let y = chromeTop + picker.top
-        let width = size.width - x - trailingPad - picker.trailing
-        let height = size.height - y - bottomPad - picker.bottom
-
-        return CGRect(
-            x: x,
-            y: y,
-            width: max(120, width),
-            height: max(120, height)
-        )
+        chromeLayout(in: size).paper
     }
 
     /// Ink → tear away (save optional). Blank → flip only, never saves.
@@ -514,9 +430,8 @@ private struct DrawChromeButton: View {
     let accessibilityLabel: String
     let action: () -> Void
 
+    /// Reference size the icons are drawn for; they scale with `diameter`.
     static let diameter: CGFloat = 54
-    /// Smallest the bottom buttons shrink to when a narrow screen needs it.
-    static let minDiameter: CGFloat = 48
     private var size: CGFloat { diameter }
 
     var body: some View {
@@ -533,6 +448,8 @@ private struct DrawChromeButton: View {
                     .foregroundStyle(foreground)
                     .offset(y: -1)
             }
+            // A near miss still counts, instead of leaving a dot on the page.
+            .kidHitSlop(8)
         }
         .buttonStyle(SoftReefPressStyle())
         .disabled(!enabled)

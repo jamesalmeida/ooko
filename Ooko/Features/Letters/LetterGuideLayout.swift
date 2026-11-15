@@ -136,6 +136,9 @@ struct LetterGuideLayout {
 
     let font: UIFont
     let glyphs: [Glyph]
+    /// The pad and mode this layout was made for.
+    let size: CGSize
+    let mode: LetterCaseMode
     /// Top of capitals / tall lowercase (b, d, h, k, l).
     let topLineY: CGFloat
     /// Top of short lowercase (x-height) — the dashed middle line.
@@ -158,6 +161,8 @@ struct LetterGuideLayout {
         let fontSize = max(1, min(size.height * 0.74 / bandEm, size.width * 0.84 / widestEm))
         let font = LetterGuideFont.uiFont(size: fontSize)
         self.font = font
+        self.size = size
+        self.mode = mode
 
         // Center the top-line→descender band, nudged up a touch for the pad's
         // corner buttons.
@@ -196,6 +201,56 @@ struct LetterGuideLayout {
         }
         context.restoreGState()
     }
+
+    // MARK: - Room for corner buttons
+
+    /// The biggest button that fits on the pad's top-left corner, `inset` from
+    /// its edges, without covering any guide of this mode (`margin` keeps a
+    /// gap). It looks at every letter of the mode, not just the one showing, so
+    /// the button stays one size from letter to letter.
+    func clearTopLeadingSide(inset: CGFloat, margin: CGFloat = 8) -> CGFloat {
+        let scale = font.pointSize
+        var side = min(size.width, size.height)
+        for box in Self.inkBoxesEm[mode] ?? [] {
+            let minX = size.width / 2 + box.minX * scale - margin
+            // Ems run up from the baseline; the pad runs down.
+            let top = baselineY - box.maxY * scale - margin
+            // Clear of this letter if it fits beside it or above it.
+            side = min(side, max(minX - inset, top - inset))
+        }
+        return max(0, side)
+    }
+
+    /// Ink bounds of every guide glyph in a mode, in ems: x from the middle of
+    /// the row, y up from the baseline.
+    private static let inkBoxesEm: [LetterCaseMode: [CGRect]] = Dictionary(
+        uniqueKeysWithValues: LetterCaseMode.allCases.map { mode in
+            let font = referenceFont
+            let em = font.pointSize
+            var boxes: [CGRect] = []
+            for base in LetterRound.characters(for: mode) {
+                let texts = mode.glyphs(for: base)
+                let widths = texts.map { width(of: $0, font: font) }
+                let gap = pairGap * em
+                var x = -(widths.reduce(0, +) + gap * CGFloat(max(0, texts.count - 1))) / 2
+                for (text, width) in zip(texts, widths) {
+                    var glyph = GuideDrawing.drawnGlyph(text, font: font)
+                    var ink = CGRect.zero
+                    CTFontGetBoundingRectsForGlyphs(font as CTFont, .default, &glyph, &ink, 1)
+                    if !ink.isEmpty {
+                        boxes.append(CGRect(
+                            x: (x + ink.minX) / em,
+                            y: ink.minY / em,
+                            width: ink.width / em,
+                            height: ink.height / em
+                        ))
+                    }
+                    x += width + gap
+                }
+            }
+            return (mode, boxes)
+        }
+    )
 
     // MARK: - Metrics
 

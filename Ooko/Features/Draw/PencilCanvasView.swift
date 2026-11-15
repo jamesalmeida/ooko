@@ -7,8 +7,13 @@ final class PencilCanvasController: NSObject, ObservableObject {
     @Published private(set) var canUndo = false
     @Published private(set) var canRedo = false
     @Published private(set) var hasContent = false
-    /// Fixed short-edge insets (no live PKToolPicker frame polling — that thrashed SwiftUI on device).
-    @Published private(set) var toolPickerInsets = EdgeInsets(top: 0, leading: 0, bottom: 86, trailing: 0)
+    /// How far the tray's top edge is above the bottom of the safe area. A fixed
+    /// figure per device and orientation (no live PKToolPicker frame polling —
+    /// that thrashed SwiftUI on device).
+    @Published private(set) var trayInset: CGFloat = 86
+    /// The widest the floating tray gets here. It floats centered on the screen
+    /// in every orientation (it no longer docks on a phone's side in landscape).
+    @Published private(set) var trayWidth: CGFloat = 400
 
     /// Draw persists drafts; Letters keeps an ephemeral pad.
     var persistsDrawDraft = true
@@ -192,21 +197,22 @@ final class PencilCanvasController: NSObject, ObservableObject {
         lastLaidOutSize = size
 
         let landscape = size.width > size.height
-        // Compact phone landscape docks the picker on the trailing edge. Regular/regular
-        // (iPad, iPhone Duo inner display) floats it along the bottom in every orientation.
         let traits = canvasView.window?.windowScene?.traitCollection ?? canvasView.traitCollection
         let isRegular = traits.horizontalSizeClass == .regular && traits.verticalSizeClass == .regular
-        // The iPad tray floats taller than the phone's (about 120pt from the bottom).
-        let bottomTray: CGFloat = traits.userInterfaceIdiom == .pad ? 128 : 86
-        let next = landscape && !isRegular
-            ? EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 108)
-            : EdgeInsets(top: 0, leading: 0, bottom: bottomTray, trailing: 0)
+        let isPad = traits.userInterfaceIdiom == .pad
+        // Measured in the simulators (iOS 26.5 and 27): the tray's top is about
+        // 120pt above the screen's bottom edge on phones and the iPhone Duo
+        // (86pt above the safe area in portrait, 100pt in phone landscape, where
+        // the safe area is thinner) and up to 140pt on iPad.
+        let inset: CGFloat = isPad ? 128 : (landscape && !isRegular ? 102 : 86)
+        // About 390pt on a phone, 610pt on the Duo's inner display, and up to
+        // 740pt on iPad.
+        let width: CGFloat = isPad ? 760 : (isRegular ? 630 : 400)
 
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            if self.toolPickerInsets != next {
-                self.toolPickerInsets = next
-            }
+            if self.trayInset != inset { self.trayInset = inset }
+            if self.trayWidth != width { self.trayWidth = width }
         }
     }
 
