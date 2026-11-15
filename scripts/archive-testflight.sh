@@ -34,7 +34,10 @@ read_env_from_file() {
 }
 
 read_env() {
-  local name="$1" val="${!name:-}"
+  # Two statements: bash 3.2 (macOS) expands every word of one `local` line
+  # before assigning, so `${!name}` on the same line never saw `name`.
+  local name="$1"
+  local val="${!name:-}"
   [[ -z "$val" ]] && val="$(read_env_from_file "$name" .env.local)"
   if [[ -z "$val" ]]; then
     case "$name" in
