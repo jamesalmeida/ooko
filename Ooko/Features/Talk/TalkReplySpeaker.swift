@@ -31,7 +31,12 @@ final class TalkReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
         }
 
         // Refresh route (AirPods may have connected since Talk opened).
-        try? TalkAudioSession.activateForTalk()
+        // Without microphone permission, stay output-only so nothing prompts.
+        if TalkPermissions.microphoneGranted {
+            try? TalkAudioSession.activateForTalk()
+        } else {
+            try? TalkAudioSession.activateForPlayback()
+        }
 
         self.onFinished = onFinished
         utteranceLength = (trimmed as NSString).length

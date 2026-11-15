@@ -26,7 +26,8 @@ final class GeminiLiveMicCapture {
     func prepare() async throws {
         if isPrepared { return }
 
-        guard await Self.requestMicPermission() else {
+        // Never prompt here: a parent allows the microphone in setup or Settings.
+        guard TalkPermissions.isGranted(for: .live) else {
             throw Failure.permissionDenied
         }
 
@@ -106,13 +107,6 @@ final class GeminiLiveMicCapture {
         tapInstalled = true
     }
 
-    private static func requestMicPermission() async -> Bool {
-        await withCheckedContinuation { cont in
-            AVAudioApplication.requestRecordPermission { allowed in
-                cont.resume(returning: allowed)
-            }
-        }
-    }
 }
 
 private final class ListeningGate: @unchecked Sendable {

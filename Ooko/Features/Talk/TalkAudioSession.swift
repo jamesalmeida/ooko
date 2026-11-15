@@ -18,6 +18,14 @@ enum TalkAudioSession {
         try preferExternalOutputOrSpeaker(session)
     }
 
+    /// Output only. Used when the microphone isn't allowed: a record-capable
+    /// session could make iOS show the microphone prompt to a child.
+    static func activateForPlayback() throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        try session.setActive(true, options: .notifyOthersOnDeactivation)
+    }
+
     static func deactivate() {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }

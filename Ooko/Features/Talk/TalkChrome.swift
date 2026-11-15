@@ -25,6 +25,8 @@ struct TalkChrome: View {
             holdToTalkButton
                 .padding(.bottom, 28)
 
+            #if DEBUG
+            // Developer shortcut for the Simulator (no microphone). Never in release builds.
             if session.canDemo {
                 Button("Wave hello") {
                     session.sendDemoHello()
@@ -35,17 +37,43 @@ struct TalkChrome: View {
                 .disabled(session.phase == .thinking || session.phase == .preparing || isHolding)
                 .accessibilityHint("Sends a hello without using the microphone")
             }
+            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var captionBlock: some View {
         VStack(spacing: 12) {
+            // Something a parent has to fix: one calm picture and two short
+            // lines, never the technical reason (that goes to Settings).
+            if session.problem != nil {
+                Image(systemName: "moon.zzz.fill")
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .foregroundStyle(OokoTheme.foam)
+                    .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+                    .accessibilityHidden(true)
+            }
+
             Text(session.statusMessage)
                 .ookoFont(18, weight: .bold, relativeTo: .body)
                 .foregroundStyle(OokoTheme.foam)
                 .multilineTextAlignment(.center)
                 .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+
+            if session.problem != nil {
+                Text(TalkDiagnostics.kidHint)
+                    .ookoFont(18, weight: .semibold, relativeTo: .body)
+                    .foregroundStyle(OokoTheme.foam.opacity(0.85))
+            }
+
+            #if DEBUG
+            if let problem = session.problem {
+                Text(problem)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(OokoTheme.foam.opacity(0.7))
+                    .multilineTextAlignment(.center)
+            }
+            #endif
 
             if !session.heardText.isEmpty {
                 Text(session.heardText)
@@ -68,6 +96,7 @@ struct TalkChrome: View {
         .frame(maxWidth: 360)
         .frame(minHeight: 120, alignment: .top)
         .animation(.easeOut(duration: 0.2), value: session.statusMessage)
+        .animation(.easeOut(duration: 0.2), value: session.problem)
         .animation(.easeOut(duration: 0.2), value: session.heardText)
         .animation(.easeOut(duration: 0.15), value: session.replyText)
         .animation(.easeOut(duration: 0.1), value: session.spokenProgress)

@@ -170,6 +170,10 @@ is not the default fill for every button.
   Ooko floats up on a blue water wash). Camera / Photos / Draw tiles stay the
   activity apps — Talk is not a grid icon.
 - **Settings** = small, low-contrast gear top-right (parent entry; not a toy tile).
+  A tap only shows "Hold for grown-ups". Holding 1.5s fills a ring, then the
+  parent gate asks "Type these numbers: seven, three, nine" on its own keypad
+  (`ParentGate`, native iOS look). Trash, in the My Photos ⋯ menu, asks the
+  same question. Every parent-only screen goes behind this gate.
 
 ### Activity icons (starting set — not final)
 
@@ -237,7 +241,20 @@ Tap home Ooko → blue water scene (not the Camera app). Pipeline:
 
 Photos stay sandbox-only. Talk may use network later for speech-asset download
 and optional **Private Cloud Compute** (same session API; not wired yet).
-Parent controls / transcript policy remain open PRD work.
+
+Talk rules that hold for every model:
+
+- **Kids never see a system prompt or a technical message.** Parents allow the
+  microphone in setup or Settings. When Talk can't work (no permission, no key,
+  no network) the child sees a sleeping-moon picture with "Ooko can’t talk
+  right now" and "Ask a grown-up", and hears it once per visit. The reason goes
+  to Settings → Talk access (`TalkDiagnostics`).
+- **Safety rules are fixed.** `TalkPromptSettings.safetyRules` is sent after
+  the personality prompt a parent can edit, and can't be edited or removed.
+  `TalkReplyFilter` is a last check on the words Ooko says.
+- **Parents can read what was said.** Each visit is saved as text on the
+  device (`ConversationStore`, 30 days, no audio) and shown in Settings →
+  Conversations, with a switch to stop saving.
 
 ## Accessibility
 

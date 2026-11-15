@@ -23,7 +23,7 @@ struct ParentSetupView: View {
                             .font(.system(size: 36, weight: .bold, design: .rounded))
                             .foregroundStyle(OokoTheme.ink)
 
-                        Text("A private camera made for little explorers.")
+                        Text("A private camera, drawing pad and octopus friend for little explorers.")
                             .font(.title3.weight(.medium))
                             .multilineTextAlignment(.center)
                             .foregroundStyle(OokoTheme.ink.opacity(0.72))
@@ -33,12 +33,17 @@ struct ParentSetupView: View {
                         setupRow(
                             icon: "lock.shield.fill",
                             title: "Photos stay in Ooko",
-                            detail: "Nothing goes to the phone’s camera roll unless you tap Save to Photos. Nothing is sent anywhere."
+                            detail: "Photos and drawings never leave this phone. Nothing goes to the camera roll unless you tap Save to Photos."
                         )
                         setupRow(
                             icon: "camera.fill",
-                            title: "Camera only",
-                            detail: "Ooko asks for camera access when your child takes their first photo."
+                            title: "Camera and microphone",
+                            detail: "Ooko asks for both now, while you’re here, so your child never has to answer the question."
+                        )
+                        setupRow(
+                            icon: "bubble.left.and.bubble.right.fill",
+                            title: "Talking with Ooko",
+                            detail: "Your child holds a button to talk. With a cloud voice, what they say while holding it is sent to that service for a reply. Conversations are saved on this phone as text for you to read. Change the voice, or turn saving off, in Settings: hold the gear on the home screen."
                         )
                         setupRow(
                             icon: "hand.raised.fill",
@@ -95,19 +100,19 @@ struct ParentSetupView: View {
     private func completeSetup() {
         // Simulator has no camera; allow UI testing to continue.
         guard AVCaptureDevice.default(for: .video) != nil else {
-            onComplete()
+            finishAfterMicrophone()
             return
         }
 
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
-            onComplete()
+            finishAfterMicrophone()
 
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { allowed in
                 Task { @MainActor in
                     if allowed {
-                        onComplete()
+                        finishAfterMicrophone()
                     } else {
                         showingCameraHelp = true
                     }
@@ -119,6 +124,16 @@ struct ParentSetupView: View {
 
         @unknown default:
             showingCameraHelp = true
+        }
+    }
+
+    /// Ask for the microphone while a parent is here. Setup finishes either
+    /// way: without it Talk shows its calm "ask a grown-up" state and a parent
+    /// can allow it later in Settings.
+    private func finishAfterMicrophone() {
+        Task { @MainActor in
+            await TalkPermissions.request(for: TalkModelSettings.selected.engine)
+            onComplete()
         }
     }
 }

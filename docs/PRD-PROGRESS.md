@@ -1,6 +1,6 @@
 # Ooko progress tracker
 
-> **Last updated:** 2026-11-10  
+> **Last updated:** 2026-11-14  
 > **Bundle ID:** `com.gsv.ooko`
 
 ## Milestones
@@ -28,6 +28,12 @@
 - [x] KidOS home grid (Camera + Photos + Draw + Letters); Settings as subtle top-right gear
 - [x] Tap home Ooko → Talk water scene (icon scatter + float up; red X exits; Camera app unchanged)
 - [x] Talk prototype: hold-to-talk; Settings chooses Apple Intelligence or Gemini Live (no always-on toggle mic)
+- [x] Parent gate (#11): the home gear needs a 1.5s hold, then "Type these numbers: seven, three, nine" on Ooko's own keypad. Settings and Trash are behind it; leaving either locks it again, and so does a minute away from the app. Not yet tried on a device or under Guided Access
+- [x] Talk never shows a system prompt to a child (#14): parent setup asks for the microphone; Settings → Talk access asks later (and for Speech Recognition when the on-device model is picked). Without permission Talk shows its calm state
+- [x] Talk problems are for parents (#12): kids see a sleeping-moon picture, "Ooko can’t talk right now" and "Ask a grown-up", and hear it once per visit; the real reason (no key, no network, microphone off) shows in Settings → Talk access. "Wave hello" is Debug-only
+- [x] Talk safety rules (#15): a fixed block (`TalkPromptSettings.safetyRules`) is always sent after the editable personality prompt and can't be edited; Settings shows it read-only. A small word filter (`TalkReplyFilter`) stops a reply and says "Let’s talk about something else." Provider safety settings are not set yet
+- [x] Conversation history (#56): `ConversationStore` saves each Talk visit as text in `Application Support/OokoConversations` (no audio, 30 days, not in backups). Settings → Conversations lists them by day with search, delete, and a switch that stops saving. Tried only in unit tests so far
+- [x] Settings no longer opens private URL schemes (#13); the voice download steps are written out instead
 - [x] Settings: child name + age (2–12) personalize Talk replies
 - [x] Settings: editable Talk system prompt + reset to original
 - [x] Soft Reef tokens + kid home toy tiles

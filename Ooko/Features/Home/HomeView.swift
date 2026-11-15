@@ -4,6 +4,8 @@ import UIKit
 
 struct HomeView: View {
     @EnvironmentObject private var photoStore: PhotoStore
+    @EnvironmentObject private var parentGate: ParentGate
+    @EnvironmentObject private var conversationStore: ConversationStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -12,6 +14,9 @@ struct HomeView: View {
     /// Talk-with-Ooko water scene (separate from the Camera app).
     @State private var isTalkOpen = false
     @State private var talkSession = TalkSessionController()
+    /// Parent gate → Settings. Kids can't get here with a tap.
+    @State private var askingParentGate = false
+    @State private var showingSettings = false
 
     /// Kid activities only. Settings is a subtle parent affordance, not a grid app.
     private let apps: [KidHomeApp] = [
@@ -62,20 +67,13 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, layout.horizontalPadding)
 
-                    // Settings gear — parent affordance; hides for Talk.
+                    // Settings gear — parent affordance behind the parent gate; hides for Talk.
                     VStack {
                         HStack {
                             Spacer()
-                            NavigationLink(value: KidHomeDestination.settings) {
-                                Image(systemName: "gearshape.fill")
-                                    .font(.system(size: 18, weight: .semibold, design: .rounded))
-                                    .foregroundStyle(OokoTheme.reefInk.opacity(0.38))
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Rectangle())
+                            ParentHoldButton {
+                                askingParentGate = true
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Settings")
-                            .accessibilityHint("Shows build and release notes")
                         }
                         .padding(.horizontal, OokoTheme.screenMargin)
                         .padding(.top, 4)
@@ -129,10 +127,21 @@ struct HomeView: View {
                     DrawView()
                 case .letters:
                     LettersView()
-                case .settings:
-                    SettingsView()
                 }
             }
+            .navigationDestination(isPresented: $showingSettings) {
+                SettingsView()
+            }
+        }
+        .parentGate(isPresented: $askingParentGate) {
+            showingSettings = true
+        }
+        // Leaving Settings locks the gate; a locked gate (app away too long) closes Settings.
+        .onChange(of: showingSettings) { _, showing in
+            if !showing { parentGate.lock() }
+        }
+        .onChange(of: parentGate.isUnlocked) { _, unlocked in
+            if !unlocked { showingSettings = false }
         }
         .fullScreenCover(isPresented: $showingCamera) {
             OokoCameraView()
@@ -164,6 +173,7 @@ struct HomeView: View {
 
     private func openTalk() {
         guard !isTalkOpen else { return }
+        talkSession.conversationStore = conversationStore
         talkSession.prepare()
         withAnimation(talkAnimation) {
             isTalkOpen = true
@@ -326,7 +336,6 @@ private enum KidHomeDestination: Hashable {
     case photos
     case draw
     case letters
-    case settings
 }
 
 private enum KidHomeApp: String, Identifiable, CaseIterable {

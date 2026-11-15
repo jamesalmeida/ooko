@@ -30,12 +30,6 @@
 	<string>Ooko adds a photo to your Photos library only when someone taps Save to Photos. Ooko never reads your library.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Ooko listens on this device so your child can talk with Ooko.</string>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>settings-navigation</string>
-		<string>App-prefs</string>
-		<string>prefs</string>
-	</array>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Intern.ttf</string>

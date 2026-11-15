@@ -9,8 +9,11 @@ struct SettingsView: View {
     @AppStorage(TalkModelSettings.selectedModelKey) private var selectedTalkModelRaw = TalkModelSettings.Model.geminiLive.rawValue
     @AppStorage(TalkVoiceSettings.selectedVoiceIDKey) private var selectedVoiceID = ""
     @AppStorage(TalkPromptSettings.customPromptKey) private var storedTalkPrompt = ""
+    @EnvironmentObject private var conversationStore: ConversationStore
     @State private var voices: [AVSpeechSynthesisVoice] = []
-    @State private var showingVoiceHelp = false
+    @State private var lastTalkProblem = TalkDiagnostics.last()
+    /// Bumped after a permission answer so the rows re-read the system state.
+    @State private var permissionRefresh = 0
     @State private var previewSpeaker = TalkReplySpeaker()
     @State private var talkPromptText = TalkPromptSettings.editablePrompt
     @State private var confirmResetPrompt = false
@@ -22,7 +25,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("Build info and release notes for parents. Kids usually stay in Guided Access on the home screen.")
+                Text("For grown-ups. Kids usually stay in Guided Access on the home screen.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -70,6 +73,20 @@ struct SettingsView: View {
                 Text("Kids always hold to talk. Re-enter Talk after changing the model.")
             }
 
+            talkAccessSection
+
+            Section {
+                NavigationLink {
+                    ConversationsView()
+                } label: {
+                    LabeledContent("Conversations", value: conversationCountLabel)
+                }
+            } header: {
+                Text("What your child and Ooko talked about")
+            } footer: {
+                Text("Saved on this phone as text for \(ConversationStore.retentionDays) days. No audio is kept and nothing here is sent anywhere.")
+            }
+
             Section {
                 TextEditor(text: $talkPromptText)
                     .font(.body.monospaced())
@@ -81,6 +98,12 @@ struct SettingsView: View {
                     Button("Reset to original prompt", role: .destructive) {
                         confirmResetPrompt = true
                     }
+                }
+                DisclosureGroup("Safety rules (always on)") {
+                    Text(TalkPromptSettings.safetyRules)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
                 }
             } header: {
                 Text("Talk prompt")
@@ -101,13 +124,7 @@ struct SettingsView: View {
                         previewSelectedVoice()
                     }
 
-                    Button {
-                        openSpokenContentSettings()
-                    } label: {
-                        Label("Download more voices…", systemImage: "arrow.down.circle")
-                    }
-
-                    Text("Used for Apple Intelligence replies. Download Premium or Enhanced voices in Accessibility → Read & Speak → Voices, then return here and choose it. Exit Guided Access first if Settings won’t open.")
+                    Text("Used for Apple Intelligence replies. To get a better voice, open the Settings app → Accessibility → Read & Speak → Voices and download a Premium or Enhanced voice. Then come back here and choose it. End Guided Access first.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -128,17 +145,18 @@ struct SettingsView: View {
         .onAppear {
             refreshVoices()
             talkPromptText = TalkPromptSettings.editablePrompt
+            lastTalkProblem = TalkDiagnostics.last()
+        }
+        .onChange(of: selectedTalkModelRaw) { _, _ in
+            // The on-device model also needs Speech Recognition. Ask now, while a parent is here.
+            requestTalkAccess()
         }
         .onChange(of: talkPromptText) { _, newValue in
             TalkPromptSettings.saveEditablePrompt(newValue)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             refreshVoices()
-        }
-        .alert("Couldn’t open Settings", isPresented: $showingVoiceHelp) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Exit Guided Access if it’s on, then open the Settings app → Accessibility → Read & Speak → Voices. Download a Premium or Enhanced voice, come back to Ooko, and choose it above.")
+            permissionRefresh += 1
         }
         .confirmationDialog(
             "Reset Talk prompt?",
@@ -165,7 +183,73 @@ struct SettingsView: View {
             ? "Custom prompt saved. "
             : "Editing this changes how Ooko talks. "
         return customized
-            + "Child name and age are added automatically below this text. Re-enter Talk after editing so Gemini Live picks up changes."
+            + "Child name and age are added automatically, then the safety rules, which can’t be edited. Re-enter Talk after editing so the voice picks up changes."
+    }
+
+    private var conversationCountLabel: String {
+        guard conversationStore.isHistoryEnabled else { return "Off" }
+        let count = conversationStore.conversations.count
+        return count == 0 ? "None yet" : "\(count)"
+    }
+
+    /// Microphone (and Speech Recognition for the on-device model), plus the
+    /// last reason Talk couldn't work. Kids never see these details.
+    @ViewBuilder
+    private var talkAccessSection: some View {
+        let engine = selectedTalkModel.engine
+        // Re-evaluated when `permissionRefresh` changes.
+        let _ = permissionRefresh
+        let granted = TalkPermissions.isGranted(for: engine)
+        let canAsk = TalkPermissions.microphoneNotAskedYet
+            || (engine == .appleIntelligence && TalkPermissions.speechNotAskedYet)
+
+        Section {
+            if granted {
+                Label("Ooko can use the microphone", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+            } else if canAsk {
+                Button {
+                    requestTalkAccess()
+                } label: {
+                    Label("Allow microphone", systemImage: "mic.fill")
+                }
+            } else {
+                Label("The microphone is off for Ooko", systemImage: "mic.slash.fill")
+                    .foregroundStyle(.orange)
+                Button("Open Ooko in the Settings app") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            }
+
+            if let lastTalkProblem {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Last problem: \(lastTalkProblem.detail)")
+                        .font(.footnote)
+                    Text(lastTalkProblem.date.formatted(.relative(presentation: .named)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Button("Clear") {
+                    TalkDiagnostics.clear()
+                    self.lastTalkProblem = nil
+                }
+                .font(.footnote)
+            }
+        } header: {
+            Text("Talk access")
+        } footer: {
+            Text("Ooko only asks here and in setup, never while your child is talking. When Talk can’t work, your child sees “\(TalkDiagnostics.kidMessage). \(TalkDiagnostics.kidHint).” and the reason shows here.")
+        }
+    }
+
+    private func requestTalkAccess() {
+        let engine = selectedTalkModel.engine
+        Task { @MainActor in
+            await TalkPermissions.request(for: engine)
+            permissionRefresh += 1
+        }
     }
 
     private func refreshVoices() {
@@ -184,34 +268,5 @@ struct SettingsView: View {
             ? "Hi! I’m Ooko. Nice to talk with you."
             : "Hi \(name)! I’m Ooko. Nice to talk with you."
         previewSpeaker.speak(sample)
-    }
-
-    /// Try iOS settings-navigation URLs directly. `canOpenURL` often lies for
-    /// this scheme even when `open` works, so we don’t gate on it.
-    private func openSpokenContentSettings() {
-        let candidates = [
-            "settings-navigation://com.apple.Settings.Accessibility/SPEECH_TITLE",
-            "settings-navigation://com.apple.Settings.Accessibility/LIVE_SPEECH_TITLE",
-            "settings-navigation://com.apple.Settings.Accessibility",
-            "App-prefs:root=ACCESSIBILITY&path=SPEECH_TITLE",
-            "prefs:root=ACCESSIBILITY&path=SPEECH_TITLE",
-        ].compactMap(URL.init(string:))
-
-        openFirstWorkingURL(candidates, index: 0)
-    }
-
-    private func openFirstWorkingURL(_ urls: [URL], index: Int) {
-        guard index < urls.count else {
-            showingVoiceHelp = true
-            return
-        }
-        UIApplication.shared.open(urls[index], options: [:]) { success in
-            DispatchQueue.main.async {
-                if success {
-                    return
-                }
-                openFirstWorkingURL(urls, index: index + 1)
-            }
-        }
     }
 }

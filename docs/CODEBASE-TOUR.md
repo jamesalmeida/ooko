@@ -12,6 +12,8 @@
 - `Ooko/Features/Settings/SettingsView.swift` — `GSVBuildSection` (kit)
 - `Ooko/Features/RootView.swift` — setup/home gate
 - `Ooko/Services/PhotoStore.swift` — private storage boundary
+- `Ooko/Features/Parent/ParentGate.swift` — the gate in front of Settings and Trash
+- `Ooko/Services/ConversationStore.swift` — Talk transcripts for parents (text, on device)
 
 ## Flow
 
@@ -55,6 +57,21 @@ over the pad; tapping a drawing puts its strokes back on the pad (any ink
 already there is saved first). `DrawingDraftStore.editingDrawingID` remembers
 which saved drawing is on the pad so the green check updates it in place.
 
+## Parents
+
+`ParentGate` (one instance from `OokoApp`) guards every parent-only screen.
+`.parentGate(isPresented:onUnlock:)` shows the number challenge and then opens
+the screen; `ParentHoldButton` is the home gear. The gate locks when the parent
+leaves Settings or Trash, and when the app has been in the background for more
+than a minute (which also closes those screens).
+
+Talk has three parent-facing pieces: `TalkPermissions` (the only code that asks
+for the microphone or Speech Recognition, called from setup and Settings),
+`TalkDiagnostics` (the last reason Talk couldn't work, shown in Settings), and
+`ConversationStore`. `TalkSessionController` logs each turn through
+`logTurnIfNeeded()` and reports every failure through `fail(_:)`, which is the
+one place that decides what a child sees when Talk can't work.
+
 ## Invariants and traps
 
 1. Do not add `NSPhotoLibraryUsageDescription` (read access). Photos framework
@@ -65,6 +82,10 @@ which saved drawing is on the pad so the green check updates it in place.
 5. App Store Connect upload requires the registered App ID.
 6. Ooko is iOS 26 to match `gsv-ios-kit`; link **`GSVAbout` only** (not
    `GSVChatUI`). Pin an exact kit tag in `project.yml`.
+7. Talk must never prompt for permission or show a technical message to a
+   child. Route failures through `TalkSessionController.fail(_:)`.
+8. `TalkPromptSettings.safetyRules` is always appended last. Do not make it
+   editable or let another prompt part come after it.
 
 ## Tests
 

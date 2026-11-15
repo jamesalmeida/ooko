@@ -79,6 +79,22 @@ final class TalkSessionController {
     private(set) var selectedModel: TalkModelSettings.Model = TalkModelSettings.selected
     /// True while the hold gesture is active.
     private(set) var isHolding = false
+    /// Why Talk can't work right now, in words for a parent. While this is set
+    /// kids see one calm state (`TalkDiagnostics.kidMessage`); the detail goes
+    /// to Settings.
+    private(set) var problem: String?
+
+    /// Where transcripts are saved for parents. Home sets it when Talk opens.
+    @ObservationIgnored var conversationStore: ConversationStore?
+    @ObservationIgnored private var conversationID = UUID()
+    /// The current turn is already in the conversation log.
+    @ObservationIgnored private var turnLogged = false
+    /// A note for parents to store with the current turn (Ooko couldn't answer, reply stopped).
+    @ObservationIgnored private var pendingNote: String?
+    /// The safety filter stopped this reply; ignore the rest of the model's turn.
+    @ObservationIgnored private var replyBlocked = false
+    /// Ooko says the "ask a grown-up" line once per visit, not on every try.
+    @ObservationIgnored private var spokeProblem = false
 
     private let capture = TalkSpeechCapture()
     private let speaker = TalkReplySpeaker()
@@ -101,6 +117,12 @@ final class TalkSessionController {
 
     func prepare() {
         selectedModel = TalkModelSettings.selected
+        problem = nil
+        spokeProblem = false
+        conversationID = UUID()
+        turnLogged = false
+        pendingNote = nil
+        replyBlocked = false
         refreshModelAvailability()
         liveReady = selectedModel.liveProvider?.hasAPIKey ?? false
         liveSession.disconnect()
@@ -120,6 +142,14 @@ final class TalkSessionController {
             phase = .preparing
             statusMessage = "Getting ready…"
             do {
+                // Checked before the audio session: a record-capable session
+                // can make iOS show the microphone prompt, and Talk never prompts.
+                if let blocker = standingProblem() {
+                    speechReady = false
+                    fail(blocker)
+                    return
+                }
+
                 try TalkAudioSession.activateForTalk()
                 wireCaptureTranscript()
 
@@ -128,12 +158,6 @@ final class TalkSessionController {
                     try await capture.prepare()
                     speechReady = true
                 case .live:
-                    guard liveReady else {
-                        speechReady = false
-                        phase = .idle
-                        statusMessage = missingKeyMessage()
-                        return
-                    }
                     try await liveMic.prepare()
                     try livePlayer.prepare()
                     speechReady = true
@@ -144,16 +168,13 @@ final class TalkSessionController {
                 statusMessage = idleStatusMessage()
             } catch let failure as TalkSpeechCapture.Failure {
                 speechReady = false
-                phase = .idle
-                statusMessage = Self.message(for: failure)
+                fail(Self.detail(for: failure))
             } catch let failure as GeminiLiveMicCapture.Failure {
                 speechReady = false
-                phase = .idle
-                statusMessage = Self.message(for: failure)
+                fail(Self.detail(for: failure))
             } catch {
                 speechReady = false
-                phase = .idle
-                statusMessage = "Ooko couldn’t get ready to listen. Try again."
+                fail("Talk couldn’t get ready to listen: \(error.localizedDescription)")
             }
         }
     }
@@ -163,6 +184,7 @@ final class TalkSessionController {
         prepareTask = nil
         workTask?.cancel()
         workTask = nil
+        logTurnIfNeeded()
         stopRouteObserving()
         speaker.stop()
         livePlayer.teardown()
@@ -178,6 +200,7 @@ final class TalkSessionController {
         phase = .idle
         heardText = ""
         replyText = ""
+        problem = nil
         statusMessage = "Hold to talk"
     }
 
@@ -207,6 +230,8 @@ final class TalkSessionController {
     func beginHold() {
         guard phase == .idle || phase == .speaking || phase == .preparing else { return }
 
+        // The child cut Ooko off: keep what was said so far before starting over.
+        logTurnIfNeeded()
         speaker.stop()
         livePlayer.stop()
         workTask?.cancel()
@@ -214,6 +239,8 @@ final class TalkSessionController {
         heardText = ""
         liveOutputBuffer = ""
         spokenProgress = 0
+        startNewTurn()
+        problem = nil
         isHolding = true
         selectedModel = TalkModelSettings.selected
 
@@ -230,6 +257,11 @@ final class TalkSessionController {
             }
             guard !Task.isCancelled, isHolding else { return }
             do {
+                if let blocker = standingProblem() {
+                    fail(blocker)
+                    return
+                }
+                try TalkAudioSession.activateForTalk()
                 switch selectedModel.engine {
                 case .appleIntelligence:
                     if !capture.isPrepared {
@@ -237,12 +269,6 @@ final class TalkSessionController {
                     }
                     speechReady = true
                 case .live:
-                    guard liveReady else {
-                        isHolding = false
-                        phase = .idle
-                        statusMessage = missingKeyMessage()
-                        return
-                    }
                     if !liveMic.isPrepared {
                         try await liveMic.prepare()
                     }
@@ -251,17 +277,11 @@ final class TalkSessionController {
                 }
                 startHoldListening()
             } catch let failure as TalkSpeechCapture.Failure {
-                isHolding = false
-                phase = .idle
-                statusMessage = Self.message(for: failure)
+                fail(Self.detail(for: failure))
             } catch let failure as GeminiLiveMicCapture.Failure {
-                isHolding = false
-                phase = .idle
-                statusMessage = Self.message(for: failure)
+                fail(Self.detail(for: failure))
             } catch {
-                isHolding = false
-                phase = .idle
-                statusMessage = "Ooko couldn’t hear just now. Try again."
+                fail("Talk couldn’t start listening: \(error.localizedDescription)")
             }
         }
     }
@@ -299,10 +319,13 @@ final class TalkSessionController {
         livePlayer.stop()
         liveMic.stopStreaming()
         let name = KidProfile.name
+        logTurnIfNeeded()
         heardText = name.isEmpty ? "Hi Ooko!" : "Hi Ooko, it's \(name)!"
         replyText = ""
         liveOutputBuffer = ""
         spokenProgress = 0
+        startNewTurn()
+        problem = nil
         phase = .thinking
         statusMessage = "Ooko is thinking…"
         workTask?.cancel()
@@ -318,8 +341,7 @@ final class TalkSessionController {
                     try await ensureLiveConnected()
                     liveSession.sendText(heardText)
                 } catch {
-                    phase = .idle
-                    statusMessage = Self.message(forLive: error)
+                    fail(Self.detail(forLive: error))
                 }
             }
         }
@@ -336,13 +358,9 @@ final class TalkSessionController {
                 phase = .listening
                 statusMessage = "Listening… keep holding"
             } catch let failure as TalkSpeechCapture.Failure {
-                isHolding = false
-                phase = .idle
-                statusMessage = Self.message(for: failure)
+                fail(Self.detail(for: failure))
             } catch {
-                isHolding = false
-                phase = .idle
-                statusMessage = "Ooko couldn’t hear just now. Try again."
+                fail("Talk couldn’t start listening: \(error.localizedDescription)")
             }
         case .live:
             workTask = Task {
@@ -354,13 +372,9 @@ final class TalkSessionController {
                     phase = .listening
                     statusMessage = "Listening… keep holding"
                 } catch let failure as GeminiLiveMicCapture.Failure {
-                    isHolding = false
-                    phase = .idle
-                    statusMessage = Self.message(for: failure)
+                    fail(Self.detail(for: failure))
                 } catch {
-                    isHolding = false
-                    phase = .idle
-                    statusMessage = Self.message(forLive: error)
+                    fail(Self.detail(forLive: error))
                 }
             }
         }
@@ -416,9 +430,99 @@ final class TalkSessionController {
         wireLiveCallbacks()
     }
 
-    private func missingKeyMessage() -> String {
-        let key = selectedModel.liveProvider?.keyName ?? "GEMINI_API_KEY"
-        return "Add \(key) to .env.local, then rebuild."
+    // MARK: - Problems (parent detail, calm kid state)
+
+    /// A reason Talk can't work that won't fix itself: no permission, no key,
+    /// no on-device model. `nil` when Talk can try.
+    private func standingProblem() -> String? {
+        let engine = selectedModel.engine
+        if !TalkPermissions.isGranted(for: engine) {
+            if TalkPermissions.microphoneNotAskedYet {
+                return "The microphone hasn’t been allowed yet. Tap Allow microphone in Ooko’s Settings."
+            }
+            if !TalkPermissions.microphoneGranted {
+                return "The microphone is turned off for Ooko. Turn it on in the Settings app → Apps → Ooko."
+            }
+            return "Speech Recognition is off for Ooko. Tap Allow in Ooko’s Settings, or turn it on in the Settings app → Apps → Ooko."
+        }
+        switch engine {
+        case .appleIntelligence:
+            return modelReady ? nil : modelStatus
+        case .live:
+            guard !liveReady else { return nil }
+            let key = selectedModel.liveProvider?.keyName ?? "GEMINI_API_KEY"
+            return "\(selectedModel.title) has no API key in this build. Add \(key) to .env.local and rebuild."
+        }
+    }
+
+    /// Talk can't go on. The child sees and hears one calm message; the real
+    /// reason is kept for parents (Settings, and the conversation log).
+    private func fail(_ detail: String) {
+        liveMic.stopStreaming()
+        isHolding = false
+        problem = detail
+        TalkDiagnostics.record(detail)
+        pendingNote = "Ooko couldn’t answer. \(detail)"
+        logTurnIfNeeded()
+        phase = .idle
+        statusMessage = TalkDiagnostics.kidMessage
+
+        guard !spokeProblem else { return }
+        spokeProblem = true
+        speaker.speak(TalkDiagnostics.kidSpokenLine)
+    }
+
+    // MARK: - Conversation log
+
+    private func startNewTurn() {
+        turnLogged = false
+        pendingNote = nil
+        replyBlocked = false
+    }
+
+    /// Saves the current turn's text for parents, once. Safe to call from every
+    /// place a turn can end (finished, cut off, failed, Talk closed).
+    private func logTurnIfNeeded() {
+        guard !turnLogged else { return }
+        let heard = heardText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let reply = replyText.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        var turns: [TalkTurn] = []
+        if !heard.isEmpty {
+            turns.append(TalkTurn(speaker: .child, text: heard))
+        }
+        if let pendingNote {
+            turns.append(TalkTurn(speaker: .note, text: pendingNote))
+        }
+        if !reply.isEmpty {
+            turns.append(TalkTurn(speaker: .ooko, text: reply))
+        }
+        // A note with nothing said (Talk opened and couldn't start) is not a conversation.
+        guard turns.contains(where: { $0.speaker != .note }) else { return }
+
+        turnLogged = true
+        pendingNote = nil
+        conversationStore?.record(turns, in: conversationID, modelTitle: selectedModel.title)
+    }
+
+    /// The safety filter caught something in Ooko's reply: stop the audio and
+    /// say the fallback line instead.
+    private func blockReply(original: String) {
+        guard !replyBlocked else { return }
+        replyBlocked = true
+        livePlayer.stop()
+        pendingNote = "Ooko’s reply was stopped by the safety filter. It began: “\(original)”"
+        liveOutputBuffer = TalkReplyFilter.fallbackLine
+        replyText = TalkReplyFilter.fallbackLine
+        spokenProgress = 1
+        phase = .speaking
+        statusMessage = "Ooko is talking…"
+        speaker.speak(TalkReplyFilter.fallbackLine) { [weak self] in
+            guard let self, self.phase == .speaking else { return }
+            self.logTurnIfNeeded()
+            self.phase = .idle
+            self.statusMessage = self.idleStatusMessage()
+        }
     }
 
     /// Stored on the capture. Kept out of the prepare `Task` so a weak self
@@ -464,14 +568,16 @@ final class TalkSessionController {
         liveSession.onAudioPCM = { [weak self] data in
             guard let self else { return }
             self.liveMic.stopStreaming()
+            guard !self.replyBlocked else { return }
             self.livePlayer.enqueuePCM(data)
         }
         liveSession.onInterrupted = { [weak self] in
             guard let self else { return }
             self.livePlayer.stop()
             // Keep caption text so the kid can still read what was said.
-            if self.phase == .speaking {
+            if self.phase == .speaking, !self.replyBlocked {
                 self.spokenProgress = 1
+                self.logTurnIfNeeded()
                 self.phase = .idle
                 self.statusMessage = self.idleStatusMessage()
             }
@@ -487,11 +593,7 @@ final class TalkSessionController {
             }
         }
         liveSession.onError = { [weak self] message in
-            guard let self else { return }
-            self.liveMic.stopStreaming()
-            self.isHolding = false
-            self.phase = .idle
-            self.statusMessage = message
+            self?.fail(message)
         }
         livePlayer.onPlaybackProgress = { [weak self] progress in
             self?.spokenProgress = progress
@@ -504,7 +606,7 @@ final class TalkSessionController {
     /// Merge live transcript chunks (cumulative snapshots or word deltas).
     private func appendOutputTranscript(_ text: String) {
         let piece = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !piece.isEmpty else { return }
+        guard !piece.isEmpty, !replyBlocked else { return }
 
         if liveOutputBuffer.isEmpty {
             liveOutputBuffer = piece
@@ -523,6 +625,10 @@ final class TalkSessionController {
             let needsSpace = !(liveOutputBuffer.last?.isWhitespace ?? true)
                 && !(piece.first?.isWhitespace ?? true)
             liveOutputBuffer += (needsSpace ? " " : "") + piece
+        }
+        if TalkReplyFilter.shouldBlock(liveOutputBuffer) {
+            blockReply(original: liveOutputBuffer)
+            return
         }
         replyText = liveOutputBuffer
     }
@@ -545,8 +651,11 @@ final class TalkSessionController {
         livePlayer.onPlaybackIdle = { [weak self] in
             self?.finishLiveModelTurn()
         }
+        // A blocked reply ends when the fallback line finishes, not when the model does.
+        guard !replyBlocked else { return }
         guard phase == .speaking || phase == .thinking else { return }
         spokenProgress = 1
+        logTurnIfNeeded()
         phase = .idle
         statusMessage = idleStatusMessage()
     }
@@ -559,8 +668,7 @@ final class TalkSessionController {
     private func respondOnDevice(to transcript: String) async {
         refreshModelAvailability()
         guard modelReady else {
-            phase = .idle
-            statusMessage = modelStatus
+            fail(modelStatus)
             return
         }
 
@@ -575,8 +683,15 @@ final class TalkSessionController {
             guard !Task.isCancelled else { return }
 
             guard !reply.isEmpty else {
+                pendingNote = "Ooko gave no answer."
+                logTurnIfNeeded()
                 phase = .idle
                 statusMessage = "Ooko is quiet. Try again."
+                return
+            }
+
+            if TalkReplyFilter.shouldBlock(reply) {
+                blockReply(original: reply)
                 return
             }
 
@@ -593,24 +708,22 @@ final class TalkSessionController {
                 guard let self else { return }
                 guard self.phase == .speaking else { return }
                 self.spokenProgress = 1
+                self.logTurnIfNeeded()
                 self.phase = .idle
                 self.statusMessage = self.idleStatusMessage()
             }
         } catch {
+            let kidMessage = Self.message(forGeneration: error)
+            pendingNote = "Ooko couldn’t answer (\(kidMessage))"
+            logTurnIfNeeded()
             phase = .idle
-            statusMessage = Self.message(forGeneration: error)
+            statusMessage = kidMessage
         }
     }
 
+    /// Kid words only. Anything a parent has to fix lives in `problem`.
     private func idleStatusMessage() -> String {
-        switch selectedModel.engine {
-        case .appleIntelligence:
-            if modelReady { return "Hold to talk" }
-            return modelStatus
-        case .live:
-            if liveReady { return "Hold to talk" }
-            return "\(selectedModel.liveProvider?.displayName ?? "Voice") isn’t configured"
-        }
+        problem == nil ? "Hold to talk" : TalkDiagnostics.kidMessage
     }
 
     private func refreshModelAvailability() {
@@ -626,29 +739,31 @@ final class TalkSessionController {
         }
     }
 
-    private static func message(for failure: TalkSpeechCapture.Failure) -> String {
+    // Parent-facing details. Kids never see these (see `fail`).
+
+    private static func detail(for failure: TalkSpeechCapture.Failure) -> String {
         switch failure {
         case .permissionDenied:
-            "A parent can allow Microphone and Speech Recognition in Settings."
+            "Microphone or Speech Recognition isn’t allowed for Ooko. Tap Allow in Ooko’s Settings."
         case .localeNotSupported:
-            "Talk isn’t available in this language yet."
+            "On-device listening isn’t available in this phone’s language yet."
         case .assetUnavailable:
-            "Ooko needs a quick download for listening. Try again with internet once."
+            "On-device listening needs a one-time download. Open Talk once with internet."
         case .audioSetupFailed:
-            "Ooko couldn’t start the microphone. Try again."
+            "The microphone couldn’t start."
         case .notPrepared:
-            "Ooko is still getting ready. Try again."
+            "Listening wasn’t ready yet."
         }
     }
 
-    private static func message(for failure: GeminiLiveMicCapture.Failure) -> String {
+    private static func detail(for failure: GeminiLiveMicCapture.Failure) -> String {
         switch failure {
         case .permissionDenied:
-            "A parent can allow the Microphone in Settings."
+            "The microphone isn’t allowed for Ooko. Tap Allow microphone in Ooko’s Settings."
         case .audioSetupFailed:
-            "Ooko couldn’t start the microphone. Try again."
+            "The microphone couldn’t start."
         case .notPrepared:
-            "Ooko is still getting ready. Try again."
+            "The microphone wasn’t ready yet."
         }
     }
 
@@ -679,10 +794,10 @@ final class TalkSessionController {
         return "Ooko got stuck. Try again."
     }
 
-    private static func message(forLive error: Error) -> String {
+    private static func detail(forLive error: Error) -> String {
         if let failure = error as? TalkLiveFailure {
             return failure.message
         }
-        return "Ooko couldn’t connect. Check internet and try again."
+        return "Couldn’t connect to the voice service. Check the internet connection. (\(error.localizedDescription))"
     }
 }

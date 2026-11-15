@@ -2,9 +2,12 @@ import SwiftUI
 
 struct GalleryView: View {
     @EnvironmentObject private var photoStore: PhotoStore
+    @EnvironmentObject private var parentGate: ParentGate
     @Environment(\.dismiss) private var dismiss
     @State private var selectedPhoto: OokoPhoto?
     @State private var showingTrash = false
+    /// Trash is a parent screen: the ⋯ menu asks the parent gate first.
+    @State private var askingParentGate = false
     @State private var showingMore = false
     @State private var gridWidth: CGFloat = 0
 
@@ -56,12 +59,21 @@ struct GalleryView: View {
         .toolbar(.hidden, for: .navigationBar)
         .confirmationDialog("More", isPresented: $showingMore, titleVisibility: .hidden) {
             Button("Trash") {
-                showingTrash = true
+                askingParentGate = true
             }
             Button("Cancel", role: .cancel) {}
         }
+        .parentGate(isPresented: $askingParentGate) {
+            showingTrash = true
+        }
         .navigationDestination(isPresented: $showingTrash) {
             TrashView()
+        }
+        .onChange(of: showingTrash) { _, showing in
+            if !showing { parentGate.lock() }
+        }
+        .onChange(of: parentGate.isUnlocked) { _, unlocked in
+            if !unlocked { showingTrash = false }
         }
         .fullScreenCover(item: $selectedPhoto) { photo in
             PhotoDetailView(photo: photo, mode: .library) {
