@@ -450,8 +450,7 @@ final class TalkSessionController {
             return modelReady ? nil : modelStatus
         case .live:
             guard !liveReady else { return nil }
-            let key = selectedModel.liveProvider?.keyName ?? "GEMINI_API_KEY"
-            return "\(selectedModel.title) has no API key in this build. Add \(key) to .env.local and rebuild."
+            return "\(selectedModel.title) has no API key on this phone. Paste one in Ooko’s Settings under Talk model."
         }
     }
 

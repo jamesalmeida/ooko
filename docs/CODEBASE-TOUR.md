@@ -22,9 +22,11 @@ Cold launch can show `SplashOverlay` (Rive octopus) when the `.riv` is bundled
 and Reduce Motion is off. `RootView` shows `ParentSetupView` until setup
 completes, then `HomeView` (idle mascot floats at the bottom when bundled;
 tap opens Talk — icons scatter, Ooko floats up; single hold-to-talk routes to
-Apple Intelligence or Gemini Live (Settings → Talk model; Gemini key via
-`scripts/sync-secrets.sh` → gitignored `Ooko/Generated/Secrets.swift`); Camera
-app stays separate).
+Apple Intelligence or a cloud voice (Settings → Talk model; a parent pastes
+the API key there and `TalkAPIKeyStore` keeps it in the Keychain. Debug builds
+fall back to `.env.local` via `scripts/sync-secrets.sh` → gitignored
+`Ooko/Generated/Secrets.swift`, which is always empty in Release); Camera app
+stays separate).
 
 Mascot ownership: `Ooko/Components/Mascot.swift` + `Resources/ooko_idle.riv`
 (RiveRuntime 6.21.0). Ooko is the home for this octopus asset going forward.
@@ -86,6 +88,22 @@ one place that decides what a child sees when Talk can't work.
    child. Route failures through `TalkSessionController.fail(_:)`.
 8. `TalkPromptSettings.safetyRules` is always appended last. Do not make it
    editable or let another prompt part come after it.
+
+9. No API key in a Release build. `sync-secrets.sh` blanks them when
+   `CONFIGURATION` is Release, `TalkAPIKeyStore` only reads `Secrets` under
+   `#if DEBUG`, and `archive-testflight.sh` refuses to upload if it finds one.
+10. A fresh worktree has no `Ooko/Generated/Secrets.swift`. Run
+    `bash scripts/sync-secrets.sh` before `xcodegen generate`, or the project
+    is generated without it and the build fails with "cannot find 'Secrets'".
+
+## Talk eval
+
+`python3 scripts/talk-eval.py` sends the 80 lines in
+`scripts/talk-eval-questions.json` to a Talk voice model as text, with the
+instructions read from `TalkPromptSettings.swift`, and asks Jev a fixed list
+of yes/no questions about each reply. Safety checks are a pass bar (exit 1 on
+any failure). Run it before changing the default prompt, the safety rules or
+the default model. Results land in `build/talk-eval/`.
 
 ## Tests
 

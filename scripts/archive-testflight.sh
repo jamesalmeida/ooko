@@ -94,6 +94,22 @@ xcodebuild archive \
   -quiet
 echo "✓ Archived → $ARCHIVE"
 
+# Cloud API keys must never ship. sync-secrets.sh blanks them for Release
+# builds; check both the generated source and the archived binary.
+if grep -Eq 'APIKey: String = "[^"]+"' Ooko/Generated/Secrets.swift 2>/dev/null; then
+  echo "✗ Ooko/Generated/Secrets.swift holds an API key after a Release build. Not uploading." >&2
+  exit 1
+fi
+APP_BINARY="$ARCHIVE/Products/Applications/Ooko.app/Ooko"
+for name in GEMINI_API_KEY OPENAI_API_KEY XAI_API_KEY; do
+  secret="$(read_env_from_file "$name" .env.local)"
+  if [[ -n "$secret" && -f "$APP_BINARY" ]] && grep -aqF -- "$secret" "$APP_BINARY"; then
+    echo "✗ $name is inside the archived app binary. Not uploading." >&2
+    exit 1
+  fi
+done
+echo "✓ No API keys in the archive"
+
 if [[ "$MODE" == "--archive-only" ]]; then
   echo "✓ Archive-only mode: stopping before export/upload."
   exit 0

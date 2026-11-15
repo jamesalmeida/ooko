@@ -3,6 +3,22 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.11.14.1 — 2026-11-14
+
+- After updating, Talk needs your voice key once. Hold the gear, open
+  Settings → Talk model, and paste your API key. It stays on this phone. Keys
+  are no longer built into the app
+- Settings is for grown-ups now: hold the gear, then type the three numbers it
+  shows. Trash asks the same question
+- New: Settings → Conversations shows what your child and Ooko said. Text
+  only, kept on this phone for 30 days, and you can turn saving off
+- Ooko follows safety rules that can’t be edited away. You can read them under
+  the Talk prompt in Settings
+- When Talk can’t work, kids see a sleepy moon and “Ooko can’t talk right now.
+  Ask a grown-up.” The reason shows in Settings → Talk access
+- Setup now asks for the microphone, so kids never see that question. Already
+  set up? Check Settings → Talk access
+
 ## 2026.11.10.2 — 2026-11-10
 
 - Letters: a careful I or i on the lines counts again, and Ooko still takes a

@@ -34,6 +34,11 @@ bash scripts/archive-testflight.sh --confirm
 
 Use `--archive-only` to rehearse without burning a build number.
 
+Release builds carry no cloud voice API keys. The script checks the generated
+`Secrets.swift` and the archived binary and stops before upload if it finds
+one. After installing a build, paste the key once in Settings → Talk model; it
+stays in that phone's Keychain across updates.
+
 The export script sets `manageAppVersionAndBuildNumber=false`; never let
 Organizer replace the committed date build number.
 

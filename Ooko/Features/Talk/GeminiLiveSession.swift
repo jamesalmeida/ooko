@@ -32,7 +32,7 @@ final class GeminiLiveSession: TalkLiveSession {
         disconnect()
         connectedModel = model
 
-        let key = Secrets.geminiAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let key = TalkModelSettings.LiveProvider.gemini.apiKey
         guard !key.isEmpty else {
             throw Failure.missingAPIKey
         }
@@ -312,7 +312,7 @@ final class GeminiLiveSession: TalkLiveSession {
         var message: String {
             switch self {
             case .missingAPIKey:
-                "Gemini API key missing. Add GEMINI_API_KEY to .env.local and run scripts/sync-secrets.sh."
+                "Gemini has no API key on this phone. Paste one in Ooko’s Settings under Talk model."
             case .badURL:
                 "Bad Gemini Live URL."
             case .notConnected:

@@ -11,7 +11,8 @@ enum TalkModelSettings {
         case live
     }
 
-    /// Which cloud service a live model talks to, and the `.env.local` key it needs.
+    /// Which cloud service a live model talks to. `keyName` labels its API key
+    /// in the Keychain (and in a developer's `.env.local`).
     enum LiveProvider: Equatable {
         case gemini
         case openAI
@@ -33,13 +34,14 @@ enum TalkModelSettings {
             }
         }
 
+        /// The key to connect with: saved by a parent in Settings, or a
+        /// developer's `.env.local` key in Debug builds. Empty when there is none.
+        var apiKey: String {
+            TalkAPIKeyStore.shared.key(for: self)
+        }
+
         var hasAPIKey: Bool {
-            let key = switch self {
-            case .gemini: Secrets.geminiAPIKey
-            case .openAI: Secrets.openAIAPIKey
-            case .xAI: Secrets.xaiAPIKey
-            }
-            return !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            !apiKey.isEmpty
         }
     }
 
@@ -101,9 +103,9 @@ enum TalkModelSettings {
             case .gemini25NativeAudio:
                 "Older Gemini native-audio voice (needs network). Shorter replies, slower to start. Hold to talk."
             case .openAIRealtime:
-                "OpenAI gpt-realtime voice “Marin” (needs network and OPENAI_API_KEY). Hold to talk."
+                "OpenAI gpt-realtime voice “Marin” (needs network and an OpenAI API key). Hold to talk."
             case .grokVoice:
-                "xAI Grok Voice “Eve” (needs network and XAI_API_KEY). Hold to talk."
+                "xAI Grok Voice “Eve” (needs network and an xAI API key). Hold to talk."
             }
         }
     }

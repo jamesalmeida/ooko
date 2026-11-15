@@ -18,15 +18,8 @@ final class RealtimeVoiceSession: TalkLiveSession {
 
         fileprivate var apiKey: String {
             switch self {
-            case .openAI: Secrets.openAIAPIKey
-            case .xAI: Secrets.xaiAPIKey
-            }
-        }
-
-        fileprivate var keyName: String {
-            switch self {
-            case .openAI: "OPENAI_API_KEY"
-            case .xAI: "XAI_API_KEY"
+            case .openAI: TalkModelSettings.LiveProvider.openAI.apiKey
+            case .xAI: TalkModelSettings.LiveProvider.xAI.apiKey
             }
         }
 
@@ -405,7 +398,7 @@ final class RealtimeVoiceSession: TalkLiveSession {
         var message: String {
             switch self {
             case .missingAPIKey(let provider):
-                "\(provider.displayName) API key missing. Add \(provider.keyName) to .env.local and rebuild."
+                "\(provider.displayName) has no API key on this phone. Paste one in Ooko’s Settings under Talk model."
             case .badURL:
                 "Bad voice URL."
             case .connectionFailed(let note), .server(let note):

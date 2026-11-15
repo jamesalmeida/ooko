@@ -25,9 +25,11 @@ disagrees with reality, update the doc.
 - Local FileManager storage only
 - No backend, accounts, analytics, or Photos library access
 - Photos stay sandbox-only; Talk may use on-device Apple Intelligence or a
-  parent-chosen cloud voice model (Gemini Live, OpenAI Realtime, Grok Voice;
-  keys from `.env.local` via `scripts/sync-secrets.sh`) — not a general
-  networking stack
+  parent-chosen cloud voice model (Gemini Live, OpenAI Realtime, Grok Voice).
+  A parent pastes the API key in Settings and it stays in the Keychain
+  (`TalkAPIKeyStore`); only Debug builds may read `.env.local` via
+  `scripts/sync-secrets.sh`, and Release builds never contain a key — not a
+  general networking stack
 - Bundle ID: `com.gsv.ooko`
 - Team: `WZRRA4NFBY`
 

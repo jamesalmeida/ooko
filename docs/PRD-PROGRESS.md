@@ -34,6 +34,8 @@
 - [x] Talk safety rules (#15): a fixed block (`TalkPromptSettings.safetyRules`) is always sent after the editable personality prompt and can't be edited; Settings shows it read-only. A small word filter (`TalkReplyFilter`) stops a reply and says "Let’s talk about something else." Provider safety settings are not set yet
 - [x] Conversation history (#56): `ConversationStore` saves each Talk visit as text in `Application Support/OokoConversations` (no audio, 30 days, not in backups). Settings → Conversations lists them by day with search, delete, and a switch that stops saving. Tried only in unit tests so far
 - [x] Settings no longer opens private URL schemes (#13); the voice download steps are written out instead
+- [x] API keys out of the app (#10): a parent pastes the cloud voice key in Settings → Talk model and it stays in the Keychain (`TalkAPIKeyStore`). Release builds get empty keys from `sync-secrets.sh`, and `archive-testflight.sh` refuses to upload if a key is in the binary. Debug builds still read `.env.local`. The token service is still to do
+- [x] Talk eval harness (#60): `scripts/talk-eval.py` runs 80 scripted kid lines through a Talk voice model with the app's real instructions and scores each reply with Jev (safety pass bar plus style rates). Run on Gemini only; the OpenAI and xAI path is untested
 - [x] Settings: child name + age (2–12) personalize Talk replies
 - [x] Settings: editable Talk system prompt + reset to original
 - [x] Soft Reef tokens + kid home toy tiles

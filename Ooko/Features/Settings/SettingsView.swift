@@ -59,18 +59,14 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
-                if let provider = selectedTalkModel.liveProvider, !provider.hasAPIKey {
-                    Label(
-                        "No \(provider.keyName) in this build. Add it to .env.local and rebuild.",
-                        systemImage: "key.slash"
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
+                if let provider = selectedTalkModel.liveProvider {
+                    TalkAPIKeyRows(provider: provider)
+                        .id(provider.keyName)
                 }
             } header: {
                 Text("Talk model")
             } footer: {
-                Text("Kids always hold to talk. Re-enter Talk after changing the model.")
+                Text("Kids always hold to talk. Re-enter Talk after changing the model. An API key you paste here is kept in this phone’s Keychain. It is not built into the app.")
             }
 
             talkAccessSection
@@ -268,5 +264,62 @@ struct SettingsView: View {
             ? "Hi! I’m Ooko. Nice to talk with you."
             : "Hi \(name)! I’m Ooko. Nice to talk with you."
         previewSpeaker.speak(sample)
+    }
+}
+
+/// Paste, see, or remove the cloud voice API key for one provider. The key
+/// lives in this phone's Keychain (`TalkAPIKeyStore`), never in the app binary.
+private struct TalkAPIKeyRows: View {
+    let provider: TalkModelSettings.LiveProvider
+
+    @State private var draft = ""
+    @State private var hasSavedKey = false
+    @State private var saveFailed = false
+
+    private let store = TalkAPIKeyStore.shared
+
+    var body: some View {
+        Group {
+            if hasSavedKey {
+                Label("\(provider.displayName) API key saved on this phone", systemImage: "key.fill")
+                    .foregroundStyle(.green)
+                Button("Remove key", role: .destructive) {
+                    store.remove(for: provider)
+                    refresh()
+                }
+            } else {
+                if store.isUsingDeveloperKey(for: provider) {
+                    Label("Using the developer key from .env.local (Debug build only)", systemImage: "hammer")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Label("No \(provider.displayName) API key yet. Talk can’t use this model without one.", systemImage: "key.slash")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
+
+                SecureField("Paste \(provider.displayName) API key", text: $draft)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+
+                Button("Save key") {
+                    saveFailed = !store.save(draft, for: provider)
+                    draft = ""
+                    refresh()
+                }
+                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                if saveFailed {
+                    Text("Couldn’t save the key. Try again.")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+        .onAppear(perform: refresh)
+    }
+
+    private func refresh() {
+        hasSavedKey = store.savedKey(for: provider) != nil
     }
 }

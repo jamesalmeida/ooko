@@ -40,6 +40,15 @@ if [[ -n "${ENV_FILE}" ]]; then
   xai_key="${XAI_API_KEY:-}"
 fi
 
+# Keys never ship: a Release build (TestFlight, App Store) always gets empty
+# keys, whatever .env.local holds. Parents paste a key in Settings instead and
+# it is kept in the Keychain. Xcode sets CONFIGURATION for build phases.
+if [[ "${CONFIGURATION:-}" == "Release" ]]; then
+  gemini_key=""
+  openai_key=""
+  xai_key=""
+fi
+
 # Escape for a Swift string literal.
 escape_swift() {
   local s="$1"

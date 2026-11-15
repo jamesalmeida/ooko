@@ -15,8 +15,9 @@ Photos library. Guided Access keeps kids inside the app.
   and a green check that judges the letter.
 - **Talk.** Hold to talk to Ooko. The parent picks the brain in Settings:
   Apple Intelligence (on-device, works offline when the models are ready) or
-  Gemini Live (cloud voice chat, needs network). The mic stays off while Ooko
-  replies.
+  a cloud voice (needs network, and an API key the parent pastes in Settings).
+  The mic stays off while Ooko replies. Parents can read what was said in
+  Settings → Conversations.
 
 ## Requirements
 
