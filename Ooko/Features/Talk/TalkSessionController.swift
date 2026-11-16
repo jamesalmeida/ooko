@@ -36,9 +36,8 @@ final class TalkSessionController {
 
     /// Where transcripts are saved for parents. Home sets it when Talk opens.
     @ObservationIgnored var conversationStore: ConversationStore?
-    /// The kid who is talking. Home sets these from their profile when Talk opens.
-    @ObservationIgnored var kidName = ""
-    @ObservationIgnored var kidAge = KidProfile.defaultAge
+    /// The kid who is talking. Home sets it from their profile when Talk opens.
+    @ObservationIgnored var kid: KidProfile?
     @ObservationIgnored private var conversationID = UUID()
     /// The current turn is already in the conversation log.
     @ObservationIgnored private var turnLogged = false
@@ -82,7 +81,7 @@ final class TalkSessionController {
         useLiveSession(for: selectedModel)
         session = nil
         if selectedModel.engine == .appleIntelligence, modelReady {
-            session = LanguageModelSession(instructions: TalkPromptSettings.makeTalkInstructions(name: kidName, age: kidAge))
+            session = LanguageModelSession(instructions: TalkPromptSettings.makeTalkInstructions(for: kid))
             session?.prewarm()
         }
 
@@ -271,7 +270,7 @@ final class TalkSessionController {
         speaker.stop()
         livePlayer.stop()
         liveMic.stopStreaming()
-        let name = kidName
+        let name = kid?.trimmedName ?? ""
         logTurnIfNeeded()
         heardText = name.isEmpty ? "Hi Ooko!" : "Hi Ooko, it's \(name)!"
         replyText = ""
@@ -366,7 +365,7 @@ final class TalkSessionController {
         useLiveSession(for: selectedModel)
         let model = selectedModel.liveModelID ?? GeminiLiveSession.defaultModel
         if liveSession.state == .ready, liveSession.connectedModel == model { return }
-        try await liveSession.connect(systemInstruction: TalkPromptSettings.makeTalkInstructions(name: kidName, age: kidAge), model: model)
+        try await liveSession.connect(systemInstruction: TalkPromptSettings.makeTalkInstructions(for: kid), model: model)
     }
 
     /// Swap in the client for `model`'s provider (Gemini, or the OpenAI-style
@@ -625,7 +624,7 @@ final class TalkSessionController {
         }
 
         if session == nil {
-            session = LanguageModelSession(instructions: TalkPromptSettings.makeTalkInstructions(name: kidName, age: kidAge))
+            session = LanguageModelSession(instructions: TalkPromptSettings.makeTalkInstructions(for: kid))
         }
 
         do {

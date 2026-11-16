@@ -52,6 +52,8 @@ enum SyncField {
     static let picture = "picture"
     static let pictureModifiedAt = "pictureModifiedAt"
     static let settings = "settings"
+    /// "yyyy-MM-dd", or missing.
+    static let birthday = "birthday"
     /// Set when this kid was folded into another: that kid's id.
     static let mergedInto = "mergedInto"
     // Photo

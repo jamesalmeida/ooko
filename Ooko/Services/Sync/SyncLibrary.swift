@@ -207,6 +207,7 @@ final class SyncLibrary {
             record[SyncField.hasPicture] = kid.hasPicture ? 1 : 0
             record[SyncField.pictureModifiedAt] = kid.pictureModifiedAt
             record[SyncField.settings] = ProfileStore.settingsData(profiles.syncedSettings(for: id))
+            record[SyncField.birthday] = kid.birthday
             let picture = profiles.pictureFile(for: id)
             if !kid.hasPicture {
                 record[SyncField.picture] = nil
@@ -282,7 +283,8 @@ final class SyncLibrary {
                 hasPicture: (record[SyncField.hasPicture] as? Int ?? 0) != 0,
                 pictureModifiedAt: record[SyncField.pictureModifiedAt] as? Date,
                 pictureFile: (record[SyncField.picture] as? CKAsset)?.fileURL,
-                settings: ProfileStore.settings(from: record[SyncField.settings] as? Data)
+                settings: ProfileStore.settings(from: record[SyncField.settings] as? Data),
+                birthday: record[SyncField.birthday] as? String
             )
             return profiles.applyRemote(remote) ? .matched : .sendLocal
 

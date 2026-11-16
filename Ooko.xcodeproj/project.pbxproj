@@ -27,6 +27,7 @@
 		40A0EE030A36856292FB00E0 /* ProfileCreationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BBE9449711AA9ADBA4F1B65 /* ProfileCreationView.swift */; };
 		418470305633C99DFAEAB63C /* SyncLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A1E6261A034147A8C80F53C /* SyncLibraryTests.swift */; };
 		4B380CFEFF3B3605DBD8A0F9 /* LetterVoice in Resources */ = {isa = PBXBuildFile; fileRef = 51659C3C65BA05C789A410DB /* LetterVoice */; };
+		4E148BE6A9CF8F4398741A4A /* AvatarCropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F539452540AD9FD04820F02 /* AvatarCropView.swift */; };
 		4E779BD914A89A90DC8F8ED9 /* LetterVariants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36BC4B0ED6BB8F755A5317C2 /* LetterVariants.swift */; };
 		503BB63E92EBF944115CEB14 /* ParentGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DD4117A8934D528A4F1C260 /* ParentGate.swift */; };
 		53A597C60E186C0B4DCB4E5E /* ParentSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */; };
@@ -76,6 +77,7 @@
 		BD3D9A80E7F9EC01B562C355 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 180B6AF135189A22F75FB302 /* OFL.txt */; };
 		BE87948599126F88E6C12212 /* SoftReefChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */; };
 		BEA877885F640348ADFA5463 /* ConversationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40D85915B1352FED790013F9 /* ConversationStore.swift */; };
+		C2A3263B5DBC70D7A74F588E /* KidBirthdayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF6000AD42299E3078E305 /* KidBirthdayTests.swift */; };
 		C67414186D23EA9C67DB5805 /* KidControlSize.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB87C2EF53986DAF466961F /* KidControlSize.swift */; };
 		C68445CE2E98432904CCC48E /* DrawingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51B0CDCEAD3E60B3F7BD7B48 /* DrawingStore.swift */; };
 		CBB63E141711C8EB76D776C9 /* TalkAudioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C39F434AC5604784E38AEA7A /* TalkAudioSession.swift */; };
@@ -144,6 +146,7 @@
 		4625D1A7840B6FE4E1286988 /* GeminiLiveMicCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiLiveMicCapture.swift; sourceTree = "<group>"; };
 		497ABC7129FF205168DC57B0 /* SyncLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncLibrary.swift; sourceTree = "<group>"; };
 		49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		4EDF6000AD42299E3078E305 /* KidBirthdayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KidBirthdayTests.swift; sourceTree = "<group>"; };
 		51659C3C65BA05C789A410DB /* LetterVoice */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LetterVoice; path = Ooko/Resources/LetterVoice; sourceTree = SOURCE_ROOT; };
 		51B0CDCEAD3E60B3F7BD7B48 /* DrawingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingStore.swift; sourceTree = "<group>"; };
 		57850B655C9BD1D5BEC72116 /* OrientationLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrientationLock.swift; sourceTree = "<group>"; };
@@ -179,6 +182,7 @@
 		9B589C89755BEBCB91D1120B /* LetterSecondOpinion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterSecondOpinion.swift; sourceTree = "<group>"; };
 		9D694FF646E22C26072B668D /* LetterVoicePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterVoicePlayer.swift; sourceTree = "<group>"; };
 		9F4FA36FE2A8050BA5F1AE5E /* TalkChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkChrome.swift; sourceTree = "<group>"; };
+		9F539452540AD9FD04820F02 /* AvatarCropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarCropView.swift; sourceTree = "<group>"; };
 		9FD32CB42C59DD45E6878F88 /* PadChromeLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadChromeLayoutTests.swift; sourceTree = "<group>"; };
 		A05FCAAC5AF9ED54972E83B2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A65CA250499AC67EEB98A96A /* PhotoLibraryExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryExport.swift; sourceTree = "<group>"; };
@@ -338,6 +342,7 @@
 		4849137498A894E128A900DB /* Profiles */ = {
 			isa = PBXGroup;
 			children = (
+				9F539452540AD9FD04820F02 /* AvatarCropView.swift */,
 				6E0B8490BB30AAD889991595 /* KidAvatarView.swift */,
 				0BBE9449711AA9ADBA4F1B65 /* ProfileCreationView.swift */,
 				EE1749C8196E060023412322 /* ProfilePickerView.swift */,
@@ -392,6 +397,7 @@
 			children = (
 				C8DCB553DE9D4D55C5DE8FEF /* ConversationStoreTests.swift */,
 				DED2365B92065BAED67DC47E /* DrawingStoreTests.swift */,
+				4EDF6000AD42299E3078E305 /* KidBirthdayTests.swift */,
 				296A79827B720699EC3E07FB /* KidControlSizeTests.swift */,
 				17C81FE811330D7F14497943 /* LetterJudgeTests.swift */,
 				6E02537801C51D5A8F9317B1 /* LetterSecondOpinionTests.swift */,
@@ -647,6 +653,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4E148BE6A9CF8F4398741A4A /* AvatarCropView.swift in Sources */,
 				6FEAA8DF0334A6539B3E8C84 /* CameraController.swift in Sources */,
 				FBDD60267FA9B375435DC308 /* CameraPreview.swift in Sources */,
 				82B324F309DCE08727816E2B /* CloudSync.swift in Sources */,
@@ -726,6 +733,7 @@
 			files = (
 				854CF52E830C709862D56F5E /* ConversationStoreTests.swift in Sources */,
 				8556F039304431F6281B32EE /* DrawingStoreTests.swift in Sources */,
+				C2A3263B5DBC70D7A74F588E /* KidBirthdayTests.swift in Sources */,
 				AFC9FA3BCCBFCD2D964BE6BF /* KidControlSizeTests.swift in Sources */,
 				743683557F5396D9FFF10666 /* LetterJudgeTests.swift in Sources */,
 				FF3040BBE1B3BFE637FDA07C /* LetterSecondOpinionTests.swift in Sources */,

@@ -205,8 +205,7 @@ struct HomeView: View {
     private func openTalk() {
         guard !isTalkOpen else { return }
         talkSession.conversationStore = conversationStore
-        talkSession.kidName = profiles.current?.trimmedName ?? ""
-        talkSession.kidAge = profiles.current?.resolvedAge ?? KidProfile.defaultAge
+        talkSession.kid = profiles.current
         talkSession.prepare()
         withAnimation(talkAnimation) {
             isTalkOpen = true

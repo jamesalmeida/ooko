@@ -216,6 +216,9 @@ is not the default fill for every button.
   (selfie in a big circle with the front camera, keep or try again; or a color
   for the letter). Back top-left, a green arrow (check on the last step)
   bottom-right, like Check in Draw and Letters.
+- **Profile picture from Photos** (parent, in Settings): a native-looking
+  move-and-zoom screen with the avatar circle (`AvatarCropView`), Cancel and
+  Choose. Not Soft Reef: it is a parent screen.
 - **Settings** = small, low-contrast gear top-right (parent entry; not a toy tile).
   A tap only shows "Hold for grown-ups". Holding 1.5s fills a ring, then the
   parent gate asks "Type these numbers: seven, three, nine" on its own keypad

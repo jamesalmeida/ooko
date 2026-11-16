@@ -33,6 +33,9 @@ and which kid is playing (`currentID`). Per-kid settings live in a
 first kid takes over the folders and settings from before profiles
 (`OokoPhotos`, `OokoDrawings`, `OokoConversations`, `OokoDraw`); an install
 that already had a child's name gets that child as its first profile.
+A kid's age is `KidProfile.resolvedAge`: worked out from `birthday`
+("yyyy-MM-dd") when a parent added one, else the number chosen.
+`KidProfile.talkLines` writes what Talk is told about the kid.
 `RootView` goes setup → first kid (`ProfileCreationView`) → "Who's playing?"
 (`ProfilePickerView`, with two or more kids, on launch and after 10 minutes
 away) → Home.

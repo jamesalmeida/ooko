@@ -283,6 +283,17 @@ final class ProfileStore: ObservableObject {
         update(profile)
     }
 
+    /// Sets (or, with `nil`, removes) a kid's birthday. Their age then comes
+    /// from it; the stored number follows so it is right if the birthday goes.
+    func setBirthday(_ id: UUID, to date: Date?) {
+        guard var profile = profiles.first(where: { $0.id == id }) else { return }
+        profile.birthday = date.map { KidProfile.birthdayString(from: $0) }
+        if let years = profile.exactAge()?.years {
+            profile.age = min(max(years, KidProfile.ageRange.lowerBound), KidProfile.ageRange.upperBound)
+        }
+        update(profile)
+    }
+
     /// Saves (or, with `nil`, removes) a kid's picture. It is cropped to a
     /// square and kept small: it only ever shows as a circle.
     func setPicture(_ image: UIImage?, for id: UUID) {
@@ -509,6 +520,7 @@ final class ProfileStore: ObservableObject {
         /// The picture file, when it came with the record.
         var pictureFile: URL?
         var settings: [String: Any]
+        var birthday: String?
     }
 
     /// Takes a kid from another device. The newest change wins: returns false
@@ -529,7 +541,8 @@ final class ProfileStore: ObservableObject {
             hasPicture: existing?.hasPicture ?? false,
             createdAt: remote.createdAt,
             modifiedAt: remote.modifiedAt,
-            pictureModifiedAt: existing?.pictureModifiedAt
+            pictureModifiedAt: existing?.pictureModifiedAt,
+            birthday: remote.birthday
         )
 
         prepareFolder(for: kid.id)

@@ -60,8 +60,20 @@ enum TalkPromptSettings {
     /// Full system instruction sent to the cloud voice model or the on-device
     /// model: personality, then the child, then the fixed safety rules.
     static func makeTalkInstructions(name: String, age: Int) -> String {
+        makeTalkInstructions(profileLines: KidProfile.makeProfileLines(name: name, age: age))
+    }
+
+    /// The same, for a kid's profile: with a birthday Ooko knows their age to
+    /// the month and when the birthday is near.
+    static func makeTalkInstructions(for kid: KidProfile?, today: Date = .now) -> String {
+        guard let kid else {
+            return makeTalkInstructions(name: "", age: KidProfile.defaultAge)
+        }
+        return makeTalkInstructions(profileLines: kid.talkLines(on: today))
+    }
+
+    private static func makeTalkInstructions(profileLines profile: String) -> String {
         let style = editablePrompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        let profile = KidProfile.makeProfileLines(name: name, age: age)
         return """
         \(style)
 

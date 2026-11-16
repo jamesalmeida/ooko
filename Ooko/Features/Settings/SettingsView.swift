@@ -38,6 +38,7 @@ private struct KidSettingsForm: View {
     @State private var confirmResetPrompt = false
     @State private var takingPicture = false
     @State private var pickedPhoto: PhotosPickerItem?
+    @State private var pictureToCrop: PictureToCrop?
     @State private var addingKid = false
     @State private var confirmRemoveKid = false
 
@@ -239,15 +240,39 @@ private struct KidSettingsForm: View {
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
 
-                Picker("Age", selection: Binding(
-                    get: { kid.resolvedAge },
-                    set: { profiles.setAge(kid.id, to: $0) }
-                )) {
-                    ForEach(Array(KidProfile.ageRange), id: \.self) { age in
-                        Text("\(age)").tag(age)
+                if let birthday = kid.birthdayDate() {
+                    DatePicker(
+                        "Birthday",
+                        selection: Binding(
+                            get: { birthday },
+                            set: { profiles.setBirthday(kid.id, to: $0) }
+                        ),
+                        in: Self.birthdayRange,
+                        displayedComponents: .date
+                    )
+                    LabeledContent("Age", value: kid.ageDescription())
+                    Button("Remove birthday", role: .destructive) {
+                        profiles.setBirthday(kid.id, to: nil)
+                    }
+                } else {
+                    Picker("Age", selection: Binding(
+                        get: { kid.resolvedAge },
+                        set: { profiles.setAge(kid.id, to: $0) }
+                    )) {
+                        ForEach(Array(KidProfile.ageRange), id: \.self) { age in
+                            Text("\(age)").tag(age)
+                        }
+                    }
+                    .pickerStyle(.menu)
+
+                    Button {
+                        // Start from a birthday that matches the age chosen.
+                        let guess = Calendar.current.date(byAdding: .year, value: -kid.resolvedAge, to: .now) ?? .now
+                        profiles.setBirthday(kid.id, to: guess)
+                    } label: {
+                        Label("Add birthday", systemImage: "birthday.cake")
                     }
                 }
-                .pickerStyle(.menu)
 
                 if SelfieCameraView.isAvailable {
                     Button {
@@ -271,10 +296,16 @@ private struct KidSettingsForm: View {
             } header: {
                 Text("Kid")
             } footer: {
-                Text("Ooko uses this name and age when talking. Everything below is just for \(kid.displayName): each kid has their own settings, photos, drawings and conversations.")
+                Text("Ooko uses this name and age when talking. With a birthday, Ooko knows their age to the month and when their birthday is near; Ooko is told the age, never the date. Everything below is just for \(kid.displayName): each kid has their own settings, photos, drawings and conversations.")
             }
             .onChange(of: pickedPhoto) { _, item in
                 loadPickedPhoto(item)
+            }
+            .fullScreenCover(item: $pictureToCrop) { picked in
+                AvatarCropView(image: picked.image) { cropped in
+                    if let cropped { profiles.setPicture(cropped, for: kid.id) }
+                    pictureToCrop = nil
+                }
             }
             .fullScreenCover(isPresented: $takingPicture) {
                 SelfieCameraView { image in
@@ -456,14 +487,20 @@ private struct KidSettingsForm: View {
 
     private func loadPickedPhoto(_ item: PhotosPickerItem?) {
         guard let item else { return }
-        let id = kidID
         Task { @MainActor in
             defer { pickedPhoto = nil }
             guard let data = try? await item.loadTransferable(type: Data.self),
                   let image = UIImage(data: data)
             else { return }
-            profiles.setPicture(image, for: id)
+            // A parent moves and zooms it into the circle before it is saved.
+            pictureToCrop = PictureToCrop(image: image)
         }
+    }
+
+    /// Back to a baby born today; no further than an 18-year-old.
+    private static var birthdayRange: ClosedRange<Date> {
+        let earliest = Calendar.current.date(byAdding: .year, value: -18, to: .now) ?? .distantPast
+        return earliest...Date.now
     }
 
     /// Microphone (and Speech Recognition for the on-device model), plus the
@@ -600,4 +637,10 @@ private struct TalkAPIKeyRows: View {
     private func refresh() {
         hasSavedKey = store.savedKey(for: provider) != nil
     }
+}
+
+/// A picture a parent chose from Photos, waiting to be cropped.
+private struct PictureToCrop: Identifiable {
+    let id = UUID()
+    let image: UIImage
 }
