@@ -9,6 +9,7 @@ Ooko v0.1 has no model, prompt, backend, telemetry, or remote user context.
 | Parent setup complete | `AppStorage` | Skip setup on later launches |
 | Kids (name, age, optional birthday, avatar color) | `Application Support/OokoProfiles/profiles.json` | Who can play; "Who's playing?"; Talk is told the age in years and months and when a birthday is within two weeks, never the birth date |
 | Kid's profile picture | `OokoProfiles/<id>/picture.jpg` (480px square) | Their circle on Home and in the picker |
+| The picture before cropping | `OokoProfiles/<id>/picture-original.jpg` (up to 2048px, this device only, not synced) | Lets a parent move and zoom the picture again in Settings |
 | Kid's settings | `UserDefaults` suite `com.gsv.ooko.profile.<id>` | Talk model, voice, prompt, saving conversations, Letters options |
 | Original JPEGs | `OokoProfiles/<id>/Photos` | Full-screen private photos, per kid |
 | 360px thumbnails | Application Support | Fast gallery rendering |

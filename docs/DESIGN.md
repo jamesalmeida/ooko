@@ -5,10 +5,10 @@
 Ooko v0.1 is one local SwiftUI app with three surfaces:
 
 1. **Parent setup** — privacy and Guided Access instructions
-2. **Kid home** — KidOS-style app grid (Camera, Photos, Draw); subtle Settings gear top-right; tap Ooko for Talk water scene; phone portrait-locked, iPad rotates with size-to-fit tiles
+2. **Kid home** — KidOS-style app grid (Camera, Photos, Draw); the kid's circle and name top-left; tap Ooko for Talk water scene; phone portrait-locked, iPad rotates with size-to-fit tiles
 3. **Private gallery** — thumbnails, full-screen viewing, trash, and deletion; portrait-locked
 4. **Draw** — PencilKit notepad; draft persists on exit; green check saves into My Drawings + new page; circle beside Back shows the latest drawing and opens My Drawings, where tapping one puts it back on the pad; two-finger tap undoes
-5. **Settings** — parent-facing build info + release notes (`GSVAbout`), from the home gear
+5. **Settings** — parent-facing build info + release notes (`GSVAbout`), from the gear on "Who's playing?"
    (Camera is the only surface that allows landscape.)
 
 There is no backend, account, sync engine, or share sheet. The only Photos-library

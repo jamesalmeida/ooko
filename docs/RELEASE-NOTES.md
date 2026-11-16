@@ -3,6 +3,18 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.11.15.3 — 2026-11-15
+
+- The Settings gear moved. Tap the kid’s circle on the home screen, then hold
+  the gear at the top right of “Who’s playing?”
+- Kids can change their own profile: tap the pencil on their circle on “Who’s
+  playing?” to change their name, take a new picture or pick a color
+- Settings → Kid has a Color row, and “Lock profile” to stop a kid changing
+  their own
+- In Settings, tap a kid’s picture to move and zoom it again. This works best
+  on the device where the picture was chosen, from this version on
+- The kid’s name now shows under their circle on the home screen
+
 ## 2026.11.15.2 — 2026-11-15
 
 - New: a profile for each kid, with their own name, age, picture, settings,

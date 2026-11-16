@@ -179,4 +179,107 @@ final class ProfileStoreTests: XCTestCase {
         photos.open(directory: store.folders(for: mia.id).photos)
         XCTAssertEqual(photos.photos.count, 1)
     }
+
+    // MARK: - Changing a profile
+
+    private func picture(width: CGFloat, height: CGFloat) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { context in
+            UIColor.orange.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        }
+    }
+
+    private func originalPicture(of id: UUID, in store: ProfileStore) -> URL {
+        store.pictureFile(for: id).deletingLastPathComponent().appendingPathComponent("picture-original.jpg")
+    }
+
+    func testAKidChangesTheirNameAndColorAndAnEmptyNameIsIgnored() {
+        let store = makeStore()
+        let mia = store.add(name: "Mia", age: 4, colorIndex: 0)
+        var saved = 0
+        store.onChange = { if case .saved = $0 { saved += 1 } }
+
+        store.edit(mia.id, name: "  Mimi ", colorIndex: 3)
+        XCTAssertEqual(store.profile(mia.id)?.name, "Mimi")
+        XCTAssertEqual(store.profile(mia.id)?.colorIndex, 3)
+        XCTAssertEqual(saved, 1)
+
+        store.edit(mia.id, name: "   ", colorIndex: 3)
+        XCTAssertEqual(store.profile(mia.id)?.name, "Mimi")
+        XCTAssertEqual(saved, 1, "Nothing changed, so nothing to sync")
+
+        store.setColor(mia.id, to: 5)
+        XCTAssertEqual(store.profile(mia.id)?.colorIndex, 5)
+        XCTAssertEqual(makeStore().profile(mia.id)?.colorIndex, 5)
+        store.settings(for: mia.id).removePersistentDomain(forName: suitePrefix + mia.id.uuidString)
+    }
+
+    func testAParentLocksOneKidsProfileAndTheLockSyncs() {
+        let store = makeStore()
+        let mia = store.add(name: "Mia", age: 4)
+        let leo = store.add(name: "Leo", age: 7)
+        XCTAssertFalse(store.isLocked(mia.id))
+
+        store.setLocked(mia.id, true)
+        XCTAssertTrue(store.isLocked(mia.id))
+        XCTAssertFalse(store.isLocked(leo.id))
+        XCTAssertEqual(store.syncedSettings(for: mia.id)[ProfileSettings.profileLockedKey] as? Bool, true)
+        XCTAssertTrue(makeStore().isLocked(mia.id))
+
+        store.setLocked(mia.id, false)
+        XCTAssertFalse(store.isLocked(mia.id))
+        for kid in [mia, leo] {
+            store.settings(for: kid.id).removePersistentDomain(forName: suitePrefix + kid.id.uuidString)
+        }
+    }
+
+    func testTheUncroppedPictureIsKeptForCroppingAgain() throws {
+        let store = makeStore()
+        let mia = store.add(name: "Mia", age: 4)
+        XCTAssertNil(store.pictureToCropAgain(for: mia.id))
+
+        // Chosen from Photos and cropped: the bigger picture is kept.
+        let chosen = picture(width: 900, height: 600)
+        store.setPicture(picture(width: 480, height: 480), for: mia.id, source: .croppedFrom(chosen))
+        XCTAssertTrue(store.hasUncroppedPicture(for: mia.id))
+        XCTAssertEqual(store.pictureToCropAgain(for: mia.id)?.size, CGSize(width: 900, height: 600))
+
+        // Cropped again: still the same bigger picture.
+        let original = originalPicture(of: mia.id, in: store)
+        let before = try Data(contentsOf: original)
+        store.setPicture(picture(width: 480, height: 480), for: mia.id, source: .sameAsBefore)
+        XCTAssertEqual(try Data(contentsOf: original), before)
+
+        // A selfie is the whole picture.
+        store.setPicture(picture(width: 300, height: 400), for: mia.id)
+        XCTAssertEqual(store.pictureToCropAgain(for: mia.id)?.size, CGSize(width: 300, height: 400))
+
+        store.setPicture(nil, for: mia.id)
+        XCTAssertFalse(store.hasUncroppedPicture(for: mia.id))
+        XCTAssertNil(store.pictureToCropAgain(for: mia.id))
+        store.settings(for: mia.id).removePersistentDomain(forName: suitePrefix + mia.id.uuidString)
+    }
+
+    func testAPictureFromAnotherDeviceReplacesTheUncroppedOneHere() throws {
+        let store = makeStore()
+        let mia = store.add(name: "Mia", age: 4)
+        store.setPicture(picture(width: 480, height: 480), for: mia.id, source: .croppedFrom(picture(width: 900, height: 600)))
+        XCTAssertTrue(store.hasUncroppedPicture(for: mia.id))
+
+        let arriving = base.appendingPathComponent("arriving.jpg")
+        try XCTUnwrap(picture(width: 480, height: 480).jpegData(compressionQuality: 0.8)).write(to: arriving)
+        let later = Date.now.addingTimeInterval(60)
+        XCTAssertTrue(store.applyRemote(ProfileStore.RemoteKid(
+            id: mia.id, name: "Mia", age: 4, colorIndex: 0, createdAt: mia.createdAt,
+            modifiedAt: later, hasPicture: true, pictureModifiedAt: later,
+            pictureFile: arriving, settings: [:], birthday: nil
+        )))
+
+        XCTAssertFalse(store.hasUncroppedPicture(for: mia.id))
+        // Only the cropped circle is here now; that is what gets cropped again.
+        XCTAssertEqual(store.pictureToCropAgain(for: mia.id)?.size, CGSize(width: 480, height: 480))
+        store.settings(for: mia.id).removePersistentDomain(forName: suitePrefix + mia.id.uuidString)
+    }
 }

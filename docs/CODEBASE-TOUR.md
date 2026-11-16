@@ -38,7 +38,14 @@ A kid's age is `KidProfile.resolvedAge`: worked out from `birthday`
 `KidProfile.talkLines` writes what Talk is told about the kid.
 `RootView` goes setup → first kid (`ProfileCreationView`) → "Who's playing?"
 (`ProfilePickerView`, with two or more kids, on launch and after 10 minutes
-away) → Home.
+away) → Home. A kid changes their own name, picture and color in
+`ProfileEditView` (the pencil on the picker), unless a parent locked the
+profile (`ProfileStore.isLocked`, one of the kid's synced settings).
+`ProfileStore` keeps the uncropped picture as `picture-original.jpg` beside
+`picture.jpg`, on this device only, so Settings can crop it again.
+Trap: put `.fullScreenCover`, `.sheet` and `.confirmationDialog` on the whole
+`Form` in Settings, never on a `Section`: there they apply to every row, each
+row tries to present its own copy, and the Settings sheet closes.
 Cold launch can show `SplashOverlay` (Rive octopus) when the `.riv` is bundled
 and Reduce Motion is off. `RootView` shows `ParentSetupView` until setup
 completes, then `HomeView` (idle mascot floats at the bottom when bundled;
@@ -115,7 +122,8 @@ queues record names; `SyncLibrary` turns a name into a `CKRecord`
 
 `ParentGate` (one instance from `OokoApp`) guards every parent-only screen.
 `.parentGate(isPresented:onUnlock:)` shows the number challenge and then opens
-the screen; `ParentHoldButton` is the home gear. The gate locks when the parent
+the screen; `ParentHoldButton` is the gear on "Who's playing?"
+(`ProfilePickerView`), which opens Settings as a sheet. The gate locks when the parent
 leaves Settings or Trash, and when the app has been in the background for more
 than a minute (which also closes those screens).
 

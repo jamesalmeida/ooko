@@ -6,6 +6,8 @@ import SwiftUI
 struct ProfileCreationView: View {
     /// False for the very first kid: Ooko needs one before Home.
     let canCancel: Bool
+    /// False when a parent adds a kid in Settings: that doesn't pick who plays.
+    var answersWhoIsPlaying = true
     let onFinished: (KidProfile) -> Void
     let onCancel: () -> Void
 
@@ -27,10 +29,12 @@ struct ProfileCreationView: View {
 
     init(
         canCancel: Bool,
+        answersWhoIsPlaying: Bool = true,
         onFinished: @escaping (KidProfile) -> Void,
         onCancel: @escaping () -> Void = {}
     ) {
         self.canCancel = canCancel
+        self.answersWhoIsPlaying = answersWhoIsPlaying
         self.onFinished = onFinished
         self.onCancel = onCancel
     }
@@ -136,25 +140,7 @@ struct ProfileCreationView: View {
                     .foregroundStyle(OokoTheme.reefInk)
                     .multilineTextAlignment(.center)
 
-                TextField("", text: $name, prompt: Text("Name").foregroundStyle(OokoTheme.muted.opacity(0.6)))
-                    .font(Font(OokoTypography.uiFont(size: big ? 44 : 34, weight: .bold)))
-                    .foregroundStyle(OokoTheme.reefInk)
-                    .multilineTextAlignment(.center)
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-                    .submitLabel(.next)
-                    .focused($nameFocused)
-                    .onSubmit(goForward)
-                    .padding(.vertical, 18)
-                    .padding(.horizontal, 20)
-                    .background(OokoTheme.foam, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 26, style: .continuous)
-                            .stroke(OokoTheme.line, lineWidth: 2)
-                    }
-                    .onChange(of: name) { _, newValue in
-                        if newValue.count > 24 { name = String(newValue.prefix(24)) }
-                    }
+                KidNameField(name: $name, big: big, focused: $nameFocused, onSubmit: goForward)
             }
 
         case .age:
@@ -187,22 +173,20 @@ struct ProfileCreationView: View {
                     .minimumScaleFactor(0.5)
 
                 if SelfieCameraView.isAvailable {
-                    Button {
+                    KidCameraButton(
+                        accessibilityLabel: picture == nil ? "Take a picture" : "Take a new picture"
+                    ) {
                         takingSelfie = true
-                    } label: {
-                        ZStack {
-                            SoftReefToyCircle(fill: OokoTheme.coral, depth: OokoTheme.coralDeep, diameter: kid.primary)
-                            Image(systemName: "camera.fill")
-                                .font(.system(size: kid.primary * 0.36, weight: .bold))
-                                .foregroundStyle(OokoTheme.reefInk)
-                        }
-                        .kidHitSlop()
                     }
-                    .buttonStyle(SoftReefPressStyle())
-                    .accessibilityLabel(picture == nil ? "Take a picture" : "Take a new picture")
                 }
 
-                colorRow(width: width)
+                KidColorRow(
+                    selection: Binding(
+                        get: { colorIndex ?? firstFreeColor },
+                        set: { colorIndex = $0 }
+                    ),
+                    width: width
+                )
             }
         }
     }
@@ -229,37 +213,6 @@ struct ProfileCreationView: View {
         .buttonStyle(SoftReefPressStyle())
         .accessibilityLabel("\(value)")
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    /// Color for the circle behind the letter (and around a picture).
-    private func colorRow(width: CGFloat) -> some View {
-        let spacing: CGFloat = 12
-        // Six dots plus the ring around the chosen one fit across the screen.
-        let fit = (width - spacing * 5 - 12) / CGFloat(KidProfile.colorCount)
-        let dot = max(36, min(kid.standard * 0.8, fit))
-        return HStack(spacing: spacing) {
-            ForEach(0..<KidProfile.colorCount, id: \.self) { index in
-                let colors = KidAvatarColors(index: index)
-                let selected = (colorIndex ?? firstFreeColor) == index
-                Button {
-                    colorIndex = index
-                } label: {
-                    Circle()
-                        .fill(colors.fill)
-                        .frame(width: dot, height: dot)
-                        .overlay {
-                            if selected {
-                                Circle().stroke(OokoTheme.reefInk, lineWidth: 4).padding(-6)
-                            }
-                        }
-                        .kidHitSlop(4)
-                }
-                .buttonStyle(SoftReefPressStyle())
-                .accessibilityLabel("Color \(index + 1)")
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
-        .padding(.top, 6)
     }
 
     private var stepDots: some View {
@@ -306,7 +259,8 @@ struct ProfileCreationView: View {
                 name: trimmedName,
                 age: age ?? KidProfile.defaultAge,
                 colorIndex: colorIndex ?? firstFreeColor,
-                picture: picture
+                picture: picture,
+                answersWhoIsPlaying: answersWhoIsPlaying
             )
             onFinished(profile)
         }

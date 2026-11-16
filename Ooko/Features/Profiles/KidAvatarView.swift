@@ -60,19 +60,54 @@ struct KidAvatarColors {
         default: (fill, depth, letter) = (OokoTheme.eraserPink, OokoTheme.eraserPinkDeep, OokoTheme.reefInk)
         }
     }
+
+    /// What VoiceOver calls each color.
+    static func name(_ index: Int) -> String {
+        switch ((index % KidProfile.colorCount) + KidProfile.colorCount) % KidProfile.colorCount {
+        case 0: "Coral"
+        case 1: "Aqua"
+        case 2: "Purple"
+        case 3: "Yellow"
+        case 4: "Green"
+        default: "Pink"
+        }
+    }
 }
 
-/// The current kid's circle, top-left on Home. Tapping it opens "Who's playing?".
+/// The current kid's circle, top-left on Home, with their name under it.
+/// Tapping it opens "Who's playing?".
 struct KidProfileButton: View {
     @EnvironmentObject private var profiles: ProfileStore
     let size: CGFloat
     let action: () -> Void
+
+    /// Room the name takes under the circle (`HomeGridLayout` leaves it free).
+    static func nameHeight(for size: CGFloat) -> CGFloat {
+        (fontSize(for: size) * 1.3).rounded() + nameGap
+    }
+
+    private static let nameGap: CGFloat = 5
+
+    private static func fontSize(for size: CGFloat) -> CGFloat {
+        min(22, max(15, (size * 0.24).rounded()))
+    }
 
     var body: some View {
         if let kid = profiles.current {
             Button(action: action) {
                 KidAvatarView(profile: kid, picture: profiles.pictures[kid.id], size: size)
                     .kidHitSlop(6)
+                    .padding(.bottom, Self.nameHeight(for: size))
+                    // Hung under the circle so a long name does not push it
+                    // sideways; it may reach a little past the circle.
+                    .overlay(alignment: .bottom) {
+                        Text(kid.displayName)
+                            .ookoFont(Self.fontSize(for: size), weight: .bold, relativeTo: .subheadline)
+                            .foregroundStyle(OokoTheme.reefInk)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(width: size + 2 * (OokoTheme.screenMargin - 4))
+                    }
             }
             .buttonStyle(SoftReefPressStyle())
             .accessibilityLabel(kid.displayName)

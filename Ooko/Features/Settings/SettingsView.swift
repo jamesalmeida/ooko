@@ -65,7 +65,94 @@ private struct KidSettingsForm: View {
         TalkModelSettings.Model(rawValue: selectedTalkModelRaw) ?? .geminiLive
     }
 
+    // Screens and questions hang off the whole form, once. On a `Section`
+    // they would be applied to every row in it, and each row would try to
+    // open its own copy.
     var body: some View {
+        kidQuestions(kidScreens(form))
+    }
+
+    /// Crop a picture, take one, add a kid.
+    private func kidScreens(_ content: some View) -> some View {
+        content
+            .onChange(of: pickedPhoto) { _, item in
+                loadPickedPhoto(item)
+            }
+            .fullScreenCover(item: $pictureToCrop) { picked in
+                AvatarCropView(image: picked.image) { cropped in
+                    if let cropped { profiles.setPicture(cropped, for: kidID, source: picked.source) }
+                    pictureToCrop = nil
+                }
+            }
+            .fullScreenCover(isPresented: $takingPicture) {
+                SelfieCameraView { image in
+                    if let image { profiles.setPicture(image, for: kidID) }
+                    takingPicture = false
+                }
+            }
+            .fullScreenCover(isPresented: $addingKid) {
+                ProfileCreationView(canCancel: true, answersWhoIsPlaying: false) { _ in
+                    addingKid = false
+                } onCancel: {
+                    addingKid = false
+                }
+            }
+    }
+
+    /// "Are you sure?" for removing, merging and combining kids.
+    private func kidQuestions(_ content: some View) -> some View {
+        content
+            .confirmationDialog(
+                "Remove \(kid?.displayName ?? "this kid")?",
+                isPresented: $confirmRemoveKid,
+                titleVisibility: .visible
+            ) {
+                Button("Remove", role: .destructive) {
+                    profiles.delete(kidID)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(cloudSync.isEnabled
+                    ? "Their photos, drawings, conversations and settings are deleted from this device, from iCloud and from your other devices. This can’t be undone."
+                    : "Their photos, drawings, conversations and settings are deleted from this device. This can’t be undone.")
+            }
+            .confirmationDialog(
+                "Merge \(kid?.displayName ?? "this kid") into \(mergeTarget?.displayName ?? "")?",
+                isPresented: Binding(
+                    get: { mergeTarget != nil },
+                    set: { if !$0 { mergeTarget = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Merge", role: .destructive) {
+                    if let target = mergeTarget {
+                        profiles.merge(kidID, into: target.id)
+                    }
+                    mergeTarget = nil
+                }
+                Button("Cancel", role: .cancel) { mergeTarget = nil }
+            } message: {
+                Text("\(mergeTarget?.displayName ?? "") keeps their name, picture and settings and gets all of \(kid?.displayName ?? "this kid")’s photos, drawings and conversations. This can’t be undone.")
+            }
+            .confirmationDialog(
+                "Combine the two kids named \(pairToCombine?.keeps.displayName ?? "")?",
+                isPresented: Binding(
+                    get: { pairToCombine != nil },
+                    set: { if !$0 { pairToCombine = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Combine", role: .destructive) {
+                    if let pair = pairToCombine { profiles.combine(pair) }
+                    pairToCombine = nil
+                }
+                Button("Cancel", role: .cancel) { pairToCombine = nil }
+            } message: {
+                Text("One kid keeps everything from both. The name, age, picture and settings come from the one made first. This can’t be undone.")
+            }
+    }
+
+    private var form: some View {
         Form {
             Section {
                 Text("For grown-ups. Kids usually stay in Guided Access on the home screen.")
@@ -226,11 +313,25 @@ private struct KidSettingsForm: View {
     private var kidSection: some View {
         if let kid {
             Section {
-                HStack {
-                    Spacer()
-                    KidAvatarView(profile: kid, picture: profiles.pictures[kid.id], size: 96)
-                    Spacer()
+                VStack(spacing: 8) {
+                    if kid.hasPicture {
+                        // Tap the picture to move and zoom it again.
+                        Button {
+                            cropPictureAgain(for: kid.id)
+                        } label: {
+                            KidAvatarView(profile: kid, picture: profiles.pictures[kid.id], size: 96)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Move and zoom \(kid.displayName)’s picture")
+
+                        Text("Tap the picture to move and zoom it")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        KidAvatarView(profile: kid, picture: nil, size: 96)
+                    }
                 }
+                .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
 
                 TextField("Name", text: Binding(
@@ -293,25 +394,40 @@ private struct KidSettingsForm: View {
                         profiles.setPicture(nil, for: kid.id)
                     }
                 }
+
+                LabeledContent("Color") {
+                    HStack(spacing: 10) {
+                        ForEach(0..<KidProfile.colorCount, id: \.self) { index in
+                            let selected = kid.colorIndex == index
+                            Button {
+                                profiles.setColor(kid.id, to: index)
+                            } label: {
+                                Circle()
+                                    .fill(KidAvatarColors(index: index).fill)
+                                    .frame(width: 28, height: 28)
+                                    .overlay {
+                                        if selected {
+                                            Circle().stroke(Color.primary, lineWidth: 2.5).padding(-4)
+                                        }
+                                    }
+                                    .contentShape(Circle().inset(by: -6))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(KidAvatarColors.name(index))
+                            .accessibilityAddTraits(selected ? .isSelected : [])
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+
+                Toggle("Lock \(kid.displayName)’s profile", isOn: Binding(
+                    get: { profiles.isLocked(kid.id) },
+                    set: { profiles.setLocked(kid.id, $0) }
+                ))
             } header: {
                 Text("Kid")
             } footer: {
-                Text("Ooko uses this name and age when talking. With a birthday, Ooko knows their age to the month and when their birthday is near; Ooko is told the age, never the date. Everything below is just for \(kid.displayName): each kid has their own settings, photos, drawings and conversations.")
-            }
-            .onChange(of: pickedPhoto) { _, item in
-                loadPickedPhoto(item)
-            }
-            .fullScreenCover(item: $pictureToCrop) { picked in
-                AvatarCropView(image: picked.image) { cropped in
-                    if let cropped { profiles.setPicture(cropped, for: kid.id) }
-                    pictureToCrop = nil
-                }
-            }
-            .fullScreenCover(isPresented: $takingPicture) {
-                SelfieCameraView { image in
-                    if let image { profiles.setPicture(image, for: kid.id) }
-                    takingPicture = false
-                }
+                Text("Ooko uses this name and age when talking. With a birthday, Ooko knows their age to the month and when their birthday is near; Ooko is told the age, never the date. \(kid.displayName) can change their own name, picture and color with the pencil on “Who’s playing?”, unless you lock the profile. Everything below is just for \(kid.displayName): each kid has their own settings, photos, drawings and conversations.")
             }
         }
     }
@@ -321,7 +437,9 @@ private struct KidSettingsForm: View {
         Section {
             ForEach(profiles.profiles) { profile in
                 Button {
-                    profiles.select(profile.id)
+                    // Settings may be open over "Who's playing?" at launch:
+                    // looking at another kid's settings doesn't pick who plays.
+                    profiles.select(profile.id, answersWhoIsPlaying: false)
                 } label: {
                     HStack(spacing: 12) {
                         KidAvatarView(profile: profile, picture: profiles.pictures[profile.id], size: 40)
@@ -365,45 +483,6 @@ private struct KidSettingsForm: View {
                 ? "When Ooko opens, it asks who’s playing. Kids can also tap their circle on the home screen."
                 : "Add a kid and Ooko asks who’s playing each time it opens.")
         }
-        .fullScreenCover(isPresented: $addingKid) {
-            ProfileCreationView(canCancel: true) { _ in
-                addingKid = false
-            } onCancel: {
-                addingKid = false
-            }
-        }
-        .confirmationDialog(
-            "Remove \(kid?.displayName ?? "this kid")?",
-            isPresented: $confirmRemoveKid,
-            titleVisibility: .visible
-        ) {
-            Button("Remove", role: .destructive) {
-                profiles.delete(kidID)
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(cloudSync.isEnabled
-                ? "Their photos, drawings, conversations and settings are deleted from this device, from iCloud and from your other devices. This can’t be undone."
-                : "Their photos, drawings, conversations and settings are deleted from this device. This can’t be undone.")
-        }
-        .confirmationDialog(
-            "Merge \(kid?.displayName ?? "this kid") into \(mergeTarget?.displayName ?? "")?",
-            isPresented: Binding(
-                get: { mergeTarget != nil },
-                set: { if !$0 { mergeTarget = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Merge", role: .destructive) {
-                if let target = mergeTarget {
-                    profiles.merge(kidID, into: target.id)
-                }
-                mergeTarget = nil
-            }
-            Button("Cancel", role: .cancel) { mergeTarget = nil }
-        } message: {
-            Text("\(mergeTarget?.displayName ?? "") keeps their name, picture and settings and gets all of \(kid?.displayName ?? "this kid")’s photos, drawings and conversations. This can’t be undone.")
-        }
     }
 
     /// Two kids with the same name, usually one kid made on two devices.
@@ -436,22 +515,6 @@ private struct KidSettingsForm: View {
                 }
             } header: {
                 Text("Same kid on two devices?")
-            }
-            .confirmationDialog(
-                "Combine the two kids named \(pairToCombine?.keeps.displayName ?? "")?",
-                isPresented: Binding(
-                    get: { pairToCombine != nil },
-                    set: { if !$0 { pairToCombine = nil } }
-                ),
-                titleVisibility: .visible
-            ) {
-                Button("Combine", role: .destructive) {
-                    if let pair = pairToCombine { profiles.combine(pair) }
-                    pairToCombine = nil
-                }
-                Button("Cancel", role: .cancel) { pairToCombine = nil }
-            } message: {
-                Text("One kid keeps everything from both. The name, age, picture and settings come from the one made first. This can’t be undone.")
             }
         }
     }
@@ -493,8 +556,19 @@ private struct KidSettingsForm: View {
                   let image = UIImage(data: data)
             else { return }
             // A parent moves and zooms it into the circle before it is saved.
-            pictureToCrop = PictureToCrop(image: image)
+            pictureToCrop = PictureToCrop(image: image, source: .croppedFrom(image))
         }
+    }
+
+    /// Opens the crop screen on the picture as it was before it was cropped.
+    /// A picture that came from another device only has its cropped circle
+    /// here: that is kept, so cropping it again never loses more of it.
+    private func cropPictureAgain(for id: UUID) {
+        guard let image = profiles.pictureToCropAgain(for: id) else { return }
+        pictureToCrop = PictureToCrop(
+            image: image,
+            source: profiles.hasUncroppedPicture(for: id) ? .sameAsBefore : .croppedFrom(image)
+        )
     }
 
     /// Back to a baby born today; no further than an 18-year-old.
@@ -643,4 +717,6 @@ private struct TalkAPIKeyRows: View {
 private struct PictureToCrop: Identifiable {
     let id = UUID()
     let image: UIImage
+    /// Which uncropped picture to keep when the crop is saved.
+    let source: ProfileStore.PictureSource
 }

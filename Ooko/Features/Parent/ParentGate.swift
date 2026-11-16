@@ -236,7 +236,7 @@ extension View {
     }
 }
 
-/// The home gear. A tap does nothing but show a hint; holding it fills a ring
+/// The parents' gear on "Who's playing?". A tap does nothing but show a hint; holding it fills a ring
 /// and then asks the parent challenge, so kids don't pop the sheet by accident.
 struct ParentHoldButton: View {
     static let holdDuration: TimeInterval = 1.5

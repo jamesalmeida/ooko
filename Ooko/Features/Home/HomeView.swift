@@ -4,7 +4,6 @@ import UIKit
 
 struct HomeView: View {
     @EnvironmentObject private var photoStore: PhotoStore
-    @EnvironmentObject private var parentGate: ParentGate
     @EnvironmentObject private var conversationStore: ConversationStore
     @EnvironmentObject private var profiles: ProfileStore
     @Environment(\.kidControls) private var kid
@@ -16,10 +15,7 @@ struct HomeView: View {
     /// Talk-with-Ooko water scene (separate from the Camera app).
     @State private var isTalkOpen = false
     @State private var talkSession = TalkSessionController()
-    /// Parent gate → Settings. Kids can't get here with a tap.
-    @State private var askingParentGate = false
-    @State private var showingSettings = false
-    /// "Who's playing?", from the kid's circle.
+    /// "Who's playing?", from the kid's circle. The parents' gear is there too.
     @State private var showingProfiles = false
 
     /// Kid activities only. Settings is a subtle parent affordance, not a grid app.
@@ -87,17 +83,14 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, layout.horizontalPadding)
 
-                    // The kid's circle (top left) and the Settings gear, a parent
-                    // affordance behind the parent gate. Both hide for Talk.
+                    // The kid's circle and name (top left). It hides for Talk.
+                    // Parent Settings is behind it, on "Who's playing?".
                     VStack {
                         HStack(alignment: .top) {
                             KidProfileButton(size: kid.standard) {
                                 showingProfiles = true
                             }
                             Spacer()
-                            ParentHoldButton {
-                                askingParentGate = true
-                            }
                         }
                         .padding(.horizontal, OokoTheme.screenMargin)
                         .padding(.top, 4)
@@ -153,19 +146,6 @@ struct HomeView: View {
                     LettersView()
                 }
             }
-            .navigationDestination(isPresented: $showingSettings) {
-                SettingsView()
-            }
-        }
-        .parentGate(isPresented: $askingParentGate) {
-            showingSettings = true
-        }
-        // Leaving Settings locks the gate; a locked gate (app away too long) closes Settings.
-        .onChange(of: showingSettings) { _, showing in
-            if !showing { parentGate.lock() }
-        }
-        .onChange(of: parentGate.isUnlocked) { _, unlocked in
-            if !unlocked { showingSettings = false }
         }
         .fullScreenCover(isPresented: $showingProfiles) {
             ProfilePickerView {
@@ -309,7 +289,7 @@ private struct HomeGridLayout {
     let size: CGSize
     /// Regular width and height: iPad, or iPhone Duo's inner display. Size classes, not idiom.
     let isRegular: Bool
-    /// The kid's circle and the gear sit above the grid.
+    /// The kid's circle and name sit above the grid.
     var topControlSize: CGFloat = OokoTheme.minTarget
 
     var isLandscape: Bool { size.width > size.height }
@@ -318,9 +298,12 @@ private struct HomeGridLayout {
         isRegular ? (isLandscape ? 48 : 36) : OokoTheme.screenMargin + 12
     }
 
-    /// Room above the grid for the kid's circle.
+    /// Room above the grid for the kid's circle and the name under it.
     var topReserve: CGFloat {
-        max(isRegular && isLandscape ? 40 : 52, topControlSize + 16)
+        max(
+            isRegular && isLandscape ? 40 : 52,
+            topControlSize + KidProfileButton.nameHeight(for: topControlSize) + 12
+        )
     }
 
     private var shortSide: CGFloat { min(size.width, size.height) }

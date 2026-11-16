@@ -2,6 +2,9 @@ import SwiftUI
 
 /// "Who's playing?" Every kid's big circle, and a plus to add one. Shown when
 /// Ooko opens with two or more kids, and when a kid taps their circle on Home.
+/// The pencil on a kid's circle lets them change their name, picture and
+/// color, unless a parent locked their profile in Settings. The parents' gear
+/// (hold, then the parent challenge) is here, top right, and opens Settings.
 struct ProfilePickerView: View {
     /// Back to Home. `nil` when Ooko is asking at launch: someone has to pick.
     var onClose: (() -> Void)?
@@ -9,8 +12,13 @@ struct ProfilePickerView: View {
     var onChosen: () -> Void = {}
 
     @EnvironmentObject private var profiles: ProfileStore
+    @EnvironmentObject private var parentGate: ParentGate
     @Environment(\.kidControls) private var kid
+    /// Parent gate → Settings. Kids can't get here with a tap.
+    @State private var askingParentGate = false
+    @State private var showingSettings = false
     @State private var addingKid = false
+    @State private var editing: KidProfile?
 
     var body: some View {
         GeometryReader { geo in
@@ -60,7 +68,35 @@ struct ProfilePickerView: View {
                     .padding(.leading, OokoTheme.screenMargin)
                     .padding(.top, 8)
                 }
+
+                // In line with Back, on the other side.
+                ParentHoldButton {
+                    askingParentGate = true
+                }
+                .padding(.trailing, OokoTheme.screenMargin)
+                .padding(.top, 8 + max(0, (kid.back - 44) / 2))
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
+        }
+        .parentGate(isPresented: $askingParentGate) {
+            showingSettings = true
+        }
+        .sheet(isPresented: $showingSettings) {
+            NavigationStack {
+                SettingsView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingSettings = false }
+                        }
+                    }
+            }
+        }
+        // Leaving Settings locks the gate; a locked gate (app away too long) closes Settings.
+        .onChange(of: showingSettings) { _, showing in
+            if !showing { parentGate.lock() }
+        }
+        .onChange(of: parentGate.isUnlocked) { _, unlocked in
+            if !unlocked { showingSettings = false }
         }
         .fullScreenCover(isPresented: $addingKid) {
             ProfileCreationView(canCancel: true) { _ in
@@ -70,10 +106,16 @@ struct ProfilePickerView: View {
                 addingKid = false
             }
         }
+        .fullScreenCover(item: $editing) { profile in
+            ProfileEditView(profile: profile) {
+                editing = nil
+            }
+        }
     }
 
     private func kidButton(_ profile: KidProfile, size: CGFloat) -> some View {
         let isCurrent = profile.id == profiles.currentID
+        let pencil = min(68, max(48, (size * 0.36).rounded()))
         return Button {
             profiles.select(profile.id)
             onChosen()
@@ -99,6 +141,21 @@ struct ProfilePickerView: View {
         .buttonStyle(SoftReefPressStyle())
         .accessibilityLabel(profile.displayName)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        // The pencil sits on the circle's lower right edge, its own button.
+        .overlay(alignment: .top) {
+            if !profiles.isLocked(profile.id) {
+                SoftReefChromeIconButton(
+                    systemImage: "pencil",
+                    diameter: pencil,
+                    font: .system(size: pencil * 0.42, weight: .heavy),
+                    accessibilityLabel: "Change \(profile.displayName)’s name, picture or color"
+                ) {
+                    editing = profile
+                }
+                .frame(width: size, height: size, alignment: .bottomTrailing)
+                .offset(x: pencil * 0.14, y: pencil * 0.14)
+            }
+        }
     }
 
     private func addButton(size: CGFloat) -> some View {

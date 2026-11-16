@@ -45,7 +45,7 @@ swatch table and `OokoTheme` in lockstep.
 Home activity mapping (MVP): Camera → Coral, Photos → Foam + Aqua icon,
 Draw → wood-palette tan (`paletteWood`) + dark brown brush (`paletteInk`;
 temp `paintbrush.pointed.fill`), Letters → Sun + **ABC** mark. Settings is a
-subtle top-right gear (not a grid app).
+subtle gear on "Who's playing?" (not a grid app, and not on Home).
 
 ## Palette (Soft Reef)
 
@@ -207,10 +207,16 @@ is not the default fill for every button.
   Ooko floats up on a blue water wash). Camera / Photos / Draw tiles stay the
   activity apps — Talk is not a grid icon.
 - **The kid's circle** top-left: their picture, or the first letter of their
-  name on their color (`KidAvatarView`, six Soft Reef colors). Standard kid
-  size. Tapping it opens **Who's playing?**: every kid's big circle with their
-  name, and a dashed plus to add a kid. The same screen opens on launch (and
-  after 10 minutes away) when there are two or more kids.
+  name on their color (`KidAvatarView`, six Soft Reef colors), with their name
+  under it. Standard kid size. Tapping it opens **Who's playing?**: every
+  kid's big circle with their name, and a dashed plus to add a kid. The same
+  screen opens on launch (and after 10 minutes away) when there are two or
+  more kids.
+- **Changing a profile** (`ProfileEditView`): a foam pencil circle sits on the
+  lower right edge of each kid's circle on Who's playing?. It opens one
+  screen: the big circle, the name box, the coral camera circle (a new
+  selfie) and the six color dots. Green check bottom-right saves; Back leaves
+  it as it was. No pencil when a parent locked that kid's profile in Settings.
 - **New kid** (`ProfileCreationView`): three steps, one question each — "What's
   your name?", "How old are you?" (big number circles 2–12), then the picture
   (selfie in a big circle with the front camera, keep or try again; or a color
@@ -218,8 +224,11 @@ is not the default fill for every button.
   bottom-right, like Check in Draw and Letters.
 - **Profile picture from Photos** (parent, in Settings): a native-looking
   move-and-zoom screen with the avatar circle (`AvatarCropView`), Cancel and
-  Choose. Not Soft Reef: it is a parent screen.
-- **Settings** = small, low-contrast gear top-right (parent entry; not a toy tile).
+  Choose. Not Soft Reef: it is a parent screen. Tapping the picture in
+  Settings opens it again on the picture as it was before cropping.
+- **Settings** = small, low-contrast gear top-right on **Who's playing?**
+  (parent entry; not a toy tile, and not on Home, where it sat until
+  2026.11.15.3). Settings opens as a sheet with Done.
   A tap only shows "Hold for grown-ups". Holding 1.5s fills a ring, then the
   parent gate asks "Type these numbers: seven, three, nine" on its own keypad
   (`ParentGate`, native iOS look). Trash, in the My Photos ⋯ menu, asks the
@@ -235,7 +244,7 @@ custom art lands. Only Camera’s metaphor is locked for now:
 | **Camera** | Chunky toy camera — readable at a glance | `camera.fill` (heavier / larger than siblings) |
 | Photos | Photo stack / album — may evolve | `photo.fill.on.rectangle.fill` |
 | Draw | Brush on wood palette — may evolve (crayon later) | `paintbrush.pointed.fill` |
-| Settings | Subtle gear, top-right — not a grid icon | `gearshape.fill` @ ~38% Reef Ink |
+| Settings | Subtle gear, top-right on Who's playing? — not a grid icon | `gearshape.fill` @ ~38% Reef Ink |
 
 Photos / Draw icons can change without rewriting the home layout.
 

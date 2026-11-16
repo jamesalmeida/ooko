@@ -61,7 +61,12 @@ enum ProfileSettings {
         "lettersCaseMode",
         "lettersGuideLines",
         "drawDraftEditingDrawingID",
+        profileLockedKey,
     ]
+
+    /// A parent locked this kid's profile: the kid can't change their name,
+    /// picture or color from "Who's playing?".
+    static let profileLockedKey = "profileLocked"
 
     /// Settings that follow a kid to their other devices with iCloud sync.
     /// (Which drawing is on the pad stays on the device.)
@@ -106,7 +111,7 @@ final class ProfileStore: ObservableObject {
     /// Away from Ooko longer than this and, with two or more kids, it asks who
     /// is playing again.
     static let askAgainAfter: TimeInterval = 10 * 60
-    static let pictureSide: CGFloat = 480
+    nonisolated static let pictureSide: CGFloat = 480
 
     @Published private(set) var profiles: [KidProfile] = []
     @Published private(set) var currentID: UUID?
@@ -221,7 +226,13 @@ final class ProfileStore: ObservableObject {
     /// Adds a kid and makes them the one playing. The very first kid gets the
     /// photos, drawings, conversations and settings from before profiles.
     @discardableResult
-    func add(name: String, age: Int, colorIndex: Int? = nil, picture: UIImage? = nil) -> KidProfile {
+    func add(
+        name: String,
+        age: Int,
+        colorIndex: Int? = nil,
+        picture: UIImage? = nil,
+        answersWhoIsPlaying: Bool = true
+    ) -> KidProfile {
         let profile = KidProfile(
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
             age: age,
@@ -247,15 +258,17 @@ final class ProfileStore: ObservableObject {
 
         if let picture { setPicture(picture, for: profile.id) }
         setCurrent(profile.id)
-        needsChoice = false
+        if answersWhoIsPlaying { needsChoice = false }
         onChange?(.saved(profile.id))
         return profiles.first { $0.id == profile.id } ?? profile
     }
 
-    func select(_ id: UUID) {
+    /// Makes `id` the kid playing. A parent switching kids in Settings is not
+    /// an answer to "Who's playing?": pass `answersWhoIsPlaying: false`.
+    func select(_ id: UUID, answersWhoIsPlaying: Bool = true) {
         guard profiles.contains(where: { $0.id == id }) else { return }
         setCurrent(id)
-        needsChoice = false
+        if answersWhoIsPlaying { needsChoice = false }
     }
 
     func update(_ profile: KidProfile) {
@@ -283,6 +296,36 @@ final class ProfileStore: ObservableObject {
         update(profile)
     }
 
+    func setColor(_ id: UUID, to colorIndex: Int) {
+        guard var profile = profiles.first(where: { $0.id == id }), profile.colorIndex != colorIndex else { return }
+        profile.colorIndex = colorIndex
+        update(profile)
+    }
+
+    /// What a kid changes about themselves from "Who's playing?": name, color
+    /// and, when they took a new one, picture. An empty name is ignored.
+    func edit(_ id: UUID, name: String, colorIndex: Int, newPicture: UIImage? = nil) {
+        guard var profile = profiles.first(where: { $0.id == id }) else { return }
+        let before = profile
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { profile.name = trimmed }
+        profile.colorIndex = colorIndex
+        if profile != before { update(profile) }
+        if let newPicture { setPicture(newPicture, for: id) }
+    }
+
+    /// A parent can lock a kid's profile so the kid can't change it.
+    func isLocked(_ id: UUID) -> Bool {
+        settings(for: id).bool(forKey: ProfileSettings.profileLockedKey)
+    }
+
+    /// The lock is one of the kid's settings, so it syncs with them.
+    func setLocked(_ id: UUID, _ locked: Bool) {
+        guard profiles.contains(where: { $0.id == id }), isLocked(id) != locked else { return }
+        objectWillChange.send()
+        settings(for: id).set(locked, forKey: ProfileSettings.profileLockedKey)
+    }
+
     /// Sets (or, with `nil`, removes) a kid's birthday. Their age then comes
     /// from it; the stored number follows so it is right if the birthday goes.
     func setBirthday(_ id: UUID, to date: Date?) {
@@ -294,11 +337,24 @@ final class ProfileStore: ObservableObject {
         update(profile)
     }
 
+    /// Where the uncropped picture comes from when a kid's picture is saved.
+    enum PictureSource {
+        /// `image` is the whole picture (a selfie): keep it as the uncropped one.
+        case whole
+        /// `image` was cropped from this bigger picture: keep that.
+        case croppedFrom(UIImage)
+        /// `image` is a new crop of the uncropped picture already kept.
+        case sameAsBefore
+    }
+
     /// Saves (or, with `nil`, removes) a kid's picture. It is cropped to a
-    /// square and kept small: it only ever shows as a circle.
-    func setPicture(_ image: UIImage?, for id: UUID) {
+    /// square and kept small: it only ever shows as a circle. The uncropped
+    /// picture is kept beside it, on this device only, so a parent can move
+    /// and zoom it again later.
+    func setPicture(_ image: UIImage?, for id: UUID, source: PictureSource = .whole) {
         guard var profile = profiles.first(where: { $0.id == id }) else { return }
         let url = pictureURL(for: id)
+        let originalURL = originalPictureURL(for: id)
 
         if let image {
             let square = Self.squarePicture(from: image, side: Self.pictureSide)
@@ -310,16 +366,43 @@ final class ProfileStore: ObservableObject {
             } catch {
                 return
             }
+
+            let original: UIImage? = switch source {
+            case .whole: image
+            case .croppedFrom(let bigger): bigger
+            case .sameAsBefore: nil
+            }
+            if let original {
+                try? fileManager.removeItem(at: originalURL)
+                if let originalData = AvatarCrop.working(original).jpegData(compressionQuality: 0.85),
+                   (try? originalData.write(to: originalURL, options: .atomic)) != nil {
+                    try? PhotoStore.applyProtection(to: originalURL)
+                }
+            }
+
             pictures[id] = square
             profile.hasPicture = true
             profile.pictureModifiedAt = .now
         } else {
             try? fileManager.removeItem(at: url)
+            try? fileManager.removeItem(at: originalURL)
             pictures[id] = nil
             profile.hasPicture = false
             profile.pictureModifiedAt = .now
         }
         update(profile)
+    }
+
+    /// The picture to move and zoom again: the uncropped one when this device
+    /// has it, else the cropped circle (a picture set on another device).
+    func pictureToCropAgain(for id: UUID) -> UIImage? {
+        guard profile(id)?.hasPicture == true else { return nil }
+        return UIImage(contentsOfFile: originalPictureURL(for: id).path) ?? pictures[id]
+    }
+
+    /// True when `pictureToCropAgain` is the uncropped picture.
+    func hasUncroppedPicture(for id: UUID) -> Bool {
+        fileManager.fileExists(atPath: originalPictureURL(for: id).path)
     }
 
     /// Removes a kid and everything that is theirs: photos, drawings,
@@ -556,6 +639,8 @@ final class ProfileStore: ObservableObject {
                   let image = UIImage(contentsOfFile: file.path) {
             let url = pictureURL(for: kid.id)
             try? fileManager.removeItem(at: url)
+            // The uncropped picture kept here was for the old one.
+            try? fileManager.removeItem(at: originalPictureURL(for: kid.id))
             if (try? fileManager.copyItem(at: file, to: url)) != nil {
                 try? PhotoStore.applyProtection(to: url)
                 pictures[kid.id] = image
@@ -563,6 +648,7 @@ final class ProfileStore: ObservableObject {
             }
         } else {
             try? fileManager.removeItem(at: pictureURL(for: kid.id))
+            try? fileManager.removeItem(at: originalPictureURL(for: kid.id))
             pictures[kid.id] = nil
             kid.hasPicture = false
         }
@@ -657,6 +743,11 @@ final class ProfileStore: ObservableObject {
 
     private func pictureURL(for id: UUID) -> URL {
         folder(for: id).appendingPathComponent("picture.jpg")
+    }
+
+    /// The picture before it was cropped. Stays on this device.
+    private func originalPictureURL(for id: UUID) -> URL {
+        folder(for: id).appendingPathComponent("picture-original.jpg")
     }
 
     private func loadProfiles() -> [KidProfile] {

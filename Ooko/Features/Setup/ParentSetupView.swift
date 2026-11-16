@@ -44,7 +44,7 @@ struct ParentSetupView: View {
                         setupRow(
                             icon: "bubble.left.and.bubble.right.fill",
                             title: "Talking with Ooko",
-                            detail: "Your child holds a button to talk. With a cloud voice, what they say while holding it is sent to that service for a reply. Conversations are saved on this phone as text for you to read. Change the voice, or turn saving off, in Settings: hold the gear on the home screen."
+                            detail: "Your child holds a button to talk. With a cloud voice, what they say while holding it is sent to that service for a reply. Conversations are saved on this phone as text for you to read. Change the voice, or turn saving off, in Settings: tap your kid’s circle on the home screen, then hold the gear."
                         )
                         setupRow(
                             icon: "hand.raised.fill",

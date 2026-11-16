@@ -11,6 +11,7 @@
 		064E4B4E634872EB8DF21544 /* TalkLiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14F116A9AA3AF8BF7CA80FCF /* TalkLiveSession.swift */; };
 		0945BE689B88ED501F33E44B /* TalkSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D50A3F2FF7DCD1B73C12C4F /* TalkSafetyTests.swift */; };
 		0ADD15B04C29BB15E9FF2167 /* PadChromeLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FD32CB42C59DD45E6878F88 /* PadChromeLayoutTests.swift */; };
+		0E05ABFA7D34F92F7AE9E0AB /* ProfileEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17A47771AD8BB13FFC2E586 /* ProfileEditView.swift */; };
 		142435ADD919F631CD05443A /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91469BFBA2323A0FE22C0B72 /* HomeView.swift */; };
 		1B535E0549A6FE884A11ED98 /* ParentGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9284CC279031AD52BE1A9234 /* ParentGateTests.swift */; };
 		1BF82CCB470291287D54274C /* GeminiLivePCMPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BD3732409B75D6FB97E3A5 /* GeminiLivePCMPlayer.swift */; };
@@ -191,6 +192,7 @@
 		AB5B4103CE035442AF3430BC /* TalkModelSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkModelSettings.swift; sourceTree = "<group>"; };
 		B0B6A709E8F8A96876752625 /* TalkAPIKeyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkAPIKeyStore.swift; sourceTree = "<group>"; };
 		B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDetailView.swift; sourceTree = "<group>"; };
+		B17A47771AD8BB13FFC2E586 /* ProfileEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditView.swift; sourceTree = "<group>"; };
 		B5872A475E0F07FDD10CF6FD /* SelfieCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfieCameraView.swift; sourceTree = "<group>"; };
 		B6DACA0B04AD5B61F13D29A7 /* ConversationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationsView.swift; sourceTree = "<group>"; };
 		BB3027044290F229D98680D9 /* Mascot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mascot.swift; sourceTree = "<group>"; };
@@ -345,6 +347,7 @@
 				9F539452540AD9FD04820F02 /* AvatarCropView.swift */,
 				6E0B8490BB30AAD889991595 /* KidAvatarView.swift */,
 				0BBE9449711AA9ADBA4F1B65 /* ProfileCreationView.swift */,
+				B17A47771AD8BB13FFC2E586 /* ProfileEditView.swift */,
 				EE1749C8196E060023412322 /* ProfilePickerView.swift */,
 				B5872A475E0F07FDD10CF6FD /* SelfieCameraView.swift */,
 			);
@@ -695,6 +698,7 @@
 				B8E4393E71E3EC6C93EACE15 /* PhotoLibraryExport.swift in Sources */,
 				8705E88CE58727E1E8BA2982 /* PhotoStore.swift in Sources */,
 				40A0EE030A36856292FB00E0 /* ProfileCreationView.swift in Sources */,
+				0E05ABFA7D34F92F7AE9E0AB /* ProfileEditView.swift in Sources */,
 				5D414C71109E870224FDDF2A /* ProfilePickerView.swift in Sources */,
 				B350DCB70CB1E5068E5001DD /* ProfileStore.swift in Sources */,
 				F0083D22FAB30321EE0D9AD3 /* RealtimeVoiceSession.swift in Sources */,
@@ -797,7 +801,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.11.15.2;
+				CURRENT_PROJECT_VERSION = 2026.11.15.3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -861,7 +865,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2026.11.15.2;
+				CURRENT_PROJECT_VERSION = 2026.11.15.3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WZRRA4NFBY;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -903,7 +907,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.11.15.2;
+				CURRENT_PROJECT_VERSION = 2026.11.15.3;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
@@ -961,7 +965,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ooko/Resources/Ooko.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2026.11.15.2;
+				CURRENT_PROJECT_VERSION = 2026.11.15.3;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Ooko/Resources/Info.plist;
