@@ -13,6 +13,8 @@ Newest first. Keep this in sync with
   their own
 - In Settings, tap a kid’s picture to move and zoom it again. This works best
   on the device where the picture was chosen, from this version on
+- Settings now starts with “Whose settings”: tap a kid there and everything
+  below is theirs
 - The kid’s name now shows under their circle on the home screen
 
 ## 2026.11.15.2 — 2026-11-15

@@ -154,15 +154,11 @@ private struct KidSettingsForm: View {
 
     private var form: some View {
         Form {
-            Section {
-                Text("For grown-ups. Kids usually stay in Guided Access on the home screen.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-
+            // First: whose settings these are. Everything under it is that kid's.
+            kidsSection
             sameNameSection
             kidSection
-            kidsSection
+            kidActionsSection
             iCloudSection
 
             Section {
@@ -427,12 +423,13 @@ private struct KidSettingsForm: View {
             } header: {
                 Text("Kid")
             } footer: {
-                Text("Ooko uses this name and age when talking. With a birthday, Ooko knows their age to the month and when their birthday is near; Ooko is told the age, never the date. \(kid.displayName) can change their own name, picture and color with the pencil on “Who’s playing?”, unless you lock the profile. Everything below is just for \(kid.displayName): each kid has their own settings, photos, drawings and conversations.")
+                Text("Ooko uses this name and age when talking. With a birthday, Ooko knows their age to the month and when their birthday is near; Ooko is told the age, never the date. \(kid.displayName) can change their own name, picture and color with the pencil on “Who’s playing?”, unless you lock the profile.")
             }
         }
     }
 
-    /// Every kid. Tap one to see and change their settings.
+    /// Every kid, at the top of Settings. Tap one to see and change their
+    /// settings: it sets whose settings the rest of the screen shows.
     private var kidsSection: some View {
         Section {
             ForEach(profiles.profiles) { profile in
@@ -461,8 +458,20 @@ private struct KidSettingsForm: View {
             } label: {
                 Label("Add a kid", systemImage: "plus")
             }
+        } header: {
+            Text("Whose settings")
+        } footer: {
+            Text(profiles.profiles.count > 1
+                ? "For grown-ups. Everything below is for \(kid?.displayName ?? "this kid"): each kid has their own settings, photos, drawings and conversations."
+                : "For grown-ups. Add a kid and Ooko asks who’s playing each time it opens.")
+        }
+    }
 
-            if profiles.profiles.count > 1, let kid {
+    /// Merge the kid whose settings these are into another, or remove them.
+    @ViewBuilder
+    private var kidActionsSection: some View {
+        if profiles.profiles.count > 1, let kid {
+            Section {
                 // The same kid set up twice, on two devices, under two names.
                 Menu("Merge \(kid.displayName) into…") {
                     ForEach(profiles.profiles.filter { $0.id != kidID }) { other in
@@ -476,12 +485,6 @@ private struct KidSettingsForm: View {
                     confirmRemoveKid = true
                 }
             }
-        } header: {
-            Text("Kids")
-        } footer: {
-            Text(profiles.profiles.count > 1
-                ? "When Ooko opens, it asks who’s playing. Kids can also tap their circle on the home screen."
-                : "Add a kid and Ooko asks who’s playing each time it opens.")
         }
     }
 

@@ -229,6 +229,8 @@ is not the default fill for every button.
 - **Settings** = small, low-contrast gear top-right on **Who's playing?**
   (parent entry; not a toy tile, and not on Home, where it sat until
   2026.11.15.3). Settings opens as a sheet with Done.
+  Settings starts with **Whose settings** (every kid, a checkmark on the one
+  shown, Add a kid): it sets the context for everything below it.
   A tap only shows "Hold for grown-ups". Holding 1.5s fills a ring, then the
   parent gate asks "Type these numbers: seven, three, nine" on its own keypad
   (`ParentGate`, native iOS look). Trash, in the My Photos ⋯ menu, asks the
