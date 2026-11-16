@@ -21,7 +21,21 @@
 
 ## Flow
 
-`OokoApp` creates one `PhotoStore` and injects it into the SwiftUI environment.
+`OokoApp` creates `ProfileStore` first, then `PhotoStore`, `DrawingStore` and
+`ConversationStore` on the current kid's folder, and injects them all. When the
+kid changes, `OokoApp` re-opens those three stores (`open(directory:)`) and
+points `DrawingDraftStore` at the new kid's folder.
+
+Kids: `ProfileStore` owns `OokoProfiles/profiles.json`, each kid's picture,
+and which kid is playing (`currentID`). Per-kid settings live in a
+`UserDefaults` suite per kid; code reads them through `ProfileSettings.current`
+(Talk model, voice, prompt, Letters options) so the keys never changed. The
+first kid takes over the folders and settings from before profiles
+(`OokoPhotos`, `OokoDrawings`, `OokoConversations`, `OokoDraw`); an install
+that already had a child's name gets that child as its first profile.
+`RootView` goes setup → first kid (`ProfileCreationView`) → "Who's playing?"
+(`ProfilePickerView`, with two or more kids, on launch and after 10 minutes
+away) → Home.
 Cold launch can show `SplashOverlay` (Rive octopus) when the `.riv` is bundled
 and Reduce Motion is off. `RootView` shows `ParentSetupView` until setup
 completes, then `HomeView` (idle mascot floats at the bottom when bundled;
@@ -56,7 +70,7 @@ restores / purges from Trash) through `PhotoStore`. Its download button is
 the one way out of the sandbox: `PhotoLibraryExport` copies the original JPEG
 into the device library with add-only access.
 
-Draw saves into `DrawingStore` (`OokoDrawings/`), not `PhotoStore`: each page
+Draw saves into `DrawingStore` (the kid's `Drawings/`), not `PhotoStore`: each page
 keeps its `PKDrawing` plus a flattened JPEG and an ink-framed thumbnail. The
 circle next to Back shows the newest drawing and opens `DrawingsShelfView`
 over the pad; tapping a drawing puts its strokes back on the pad (any ink
@@ -99,6 +113,11 @@ one place that decides what a child sees when Talk can't work.
 10. A fresh worktree has no `Ooko/Generated/Secrets.swift`. Run
     `bash scripts/sync-secrets.sh` before `xcodegen generate`, or the project
     is generated without it and the build fails with "cannot find 'Secrets'".
+11. Each kid's things are theirs. Store paths come from `ProfileStore`
+    (`currentFolders`); a new per-kid setting goes in
+    `ProfileSettings.perKidKeys` and is read through `ProfileSettings.current`,
+    never `UserDefaults.standard`. API keys, microphone access and the last
+    Talk problem stay shared.
 
 ## Talk eval
 

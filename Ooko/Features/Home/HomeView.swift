@@ -6,6 +6,8 @@ struct HomeView: View {
     @EnvironmentObject private var photoStore: PhotoStore
     @EnvironmentObject private var parentGate: ParentGate
     @EnvironmentObject private var conversationStore: ConversationStore
+    @EnvironmentObject private var profiles: ProfileStore
+    @Environment(\.kidControls) private var kid
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -17,6 +19,8 @@ struct HomeView: View {
     /// Parent gate → Settings. Kids can't get here with a tap.
     @State private var askingParentGate = false
     @State private var showingSettings = false
+    /// "Who's playing?", from the kid's circle.
+    @State private var showingProfiles = false
 
     /// Kid activities only. Settings is a subtle parent affordance, not a grid app.
     private let apps: [KidHomeApp] = [
@@ -29,7 +33,11 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             GeometryReader { geo in
-                let layout = HomeGridLayout(size: geo.size, isRegular: isRegularLayout)
+                let layout = HomeGridLayout(
+                    size: geo.size,
+                    isRegular: isRegularLayout,
+                    topControlSize: kid.standard
+                )
                 let homeMascotSize = layout.mascotSize
                 // Talk: Ooko shrinks to a perch on a phone, and stays big where
                 // there is room for him.
@@ -79,9 +87,13 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, layout.horizontalPadding)
 
-                    // Settings gear — parent affordance behind the parent gate; hides for Talk.
+                    // The kid's circle (top left) and the Settings gear, a parent
+                    // affordance behind the parent gate. Both hide for Talk.
                     VStack {
-                        HStack {
+                        HStack(alignment: .top) {
+                            KidProfileButton(size: kid.standard) {
+                                showingProfiles = true
+                            }
                             Spacer()
                             ParentHoldButton {
                                 askingParentGate = true
@@ -155,6 +167,13 @@ struct HomeView: View {
         .onChange(of: parentGate.isUnlocked) { _, unlocked in
             if !unlocked { showingSettings = false }
         }
+        .fullScreenCover(isPresented: $showingProfiles) {
+            ProfilePickerView {
+                showingProfiles = false
+            } onChosen: {
+                showingProfiles = false
+            }
+        }
         .fullScreenCover(isPresented: $showingCamera) {
             OokoCameraView()
                 .environmentObject(photoStore)
@@ -186,6 +205,8 @@ struct HomeView: View {
     private func openTalk() {
         guard !isTalkOpen else { return }
         talkSession.conversationStore = conversationStore
+        talkSession.kidName = profiles.current?.trimmedName ?? ""
+        talkSession.kidAge = profiles.current?.resolvedAge ?? KidProfile.defaultAge
         talkSession.prepare()
         withAnimation(talkAnimation) {
             isTalkOpen = true
@@ -289,6 +310,8 @@ private struct HomeGridLayout {
     let size: CGSize
     /// Regular width and height: iPad, or iPhone Duo's inner display. Size classes, not idiom.
     let isRegular: Bool
+    /// The kid's circle and the gear sit above the grid.
+    var topControlSize: CGFloat = OokoTheme.minTarget
 
     var isLandscape: Bool { size.width > size.height }
 
@@ -296,7 +319,10 @@ private struct HomeGridLayout {
         isRegular ? (isLandscape ? 48 : 36) : OokoTheme.screenMargin + 12
     }
 
-    var topReserve: CGFloat { isRegular && isLandscape ? 40 : 52 }
+    /// Room above the grid for the kid's circle.
+    var topReserve: CGFloat {
+        max(isRegular && isLandscape ? 40 : 52, topControlSize + 16)
+    }
 
     private var shortSide: CGFloat { min(size.width, size.height) }
 

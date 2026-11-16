@@ -5,10 +5,10 @@ import Foundation
 enum TalkVoiceSettings {
     static let selectedVoiceIDKey = "talkVoiceIdentifier"
 
-    /// Empty string means automatic (best installed quality).
+    /// The current kid's voice. Empty string means automatic (best installed quality).
     static var selectedVoiceID: String {
-        get { UserDefaults.standard.string(forKey: selectedVoiceIDKey) ?? "" }
-        set { UserDefaults.standard.set(newValue, forKey: selectedVoiceIDKey) }
+        get { ProfileSettings.current.string(forKey: selectedVoiceIDKey) ?? "" }
+        set { ProfileSettings.current.set(newValue, forKey: selectedVoiceIDKey) }
     }
 
     static func availableVoices(preferringLanguageCode lang: String? = nil) -> [AVSpeechSynthesisVoice] {

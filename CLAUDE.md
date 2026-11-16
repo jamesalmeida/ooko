@@ -41,11 +41,17 @@ build / release notes. Do not add `GSVChatUI` unless product needs it.
 1. Captured photos and drawings stay inside Ooko unless someone taps **Save to
    Photos** (photo viewer, or long-press in My Drawings). `PhotoLibraryExport`
    is the only `PHPhotoLibrary` call: add-only access,
-   never read the library, never request full Photos permission.
+   never read the library, never request full Photos permission. The one way
+   in is a kid's profile picture: in parent Settings, the system
+   `PhotosPicker` hands Ooko only the picture the parent chooses, with no
+   Photos permission.
 2. Ooko remains fully usable under Guided Access; do not depend on system
    navigation, sharing, multitasking, or external URLs for the kid flow.
 3. The primary flow uses large targets, minimal words, and forgiving actions.
-4. `PhotoStore` owns all image files, thumbnails, metadata, and deletion.
+4. `PhotoStore` owns all photo files, thumbnails, metadata, and deletion
+   (`DrawingStore` owns drawings; `ProfileStore` owns kids' profile pictures).
+   Each kid's photos, drawings and conversations live in their own folder
+   under `OokoProfiles/<id>/`.
 5. Photos and core kid apps stay offline. Talk may download speech assets once
    and may stream to the cloud voice model a parent picks in Settings; do not
    add analytics or general networking without an explicit PRD change.

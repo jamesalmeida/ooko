@@ -10,8 +10,8 @@ final class DrawingStore: ObservableObject {
     /// Newest first.
     @Published private(set) var drawings: [OokoDrawing] = []
 
-    private let directory: URL
-    private let metadataURL: URL
+    private var directory: URL
+    private var metadataURL: URL
     private let fileManager: FileManager
 
     init(
@@ -33,6 +33,19 @@ final class DrawingStore: ObservableObject {
             try reload()
         } catch {
             assertionFailure("Unable to prepare drawing store: \(error)")
+            drawings = []
+        }
+    }
+
+    /// Switches to another kid's drawings.
+    func open(directory: URL) {
+        guard directory != self.directory else { return }
+        self.directory = directory
+        metadataURL = directory.appendingPathComponent("drawings.json")
+        do {
+            try prepareDirectory()
+            try reload()
+        } catch {
             drawings = []
         }
     }

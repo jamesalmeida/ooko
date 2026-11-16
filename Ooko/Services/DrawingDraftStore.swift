@@ -2,6 +2,7 @@ import Foundation
 import PencilKit
 
 /// Persists the in-progress Draw page so leaving the app doesn’t wipe the pad.
+/// Each kid has their own page.
 enum DrawingDraftStore {
     private static let fileName = "draw-draft.pkdrawing"
     private static let ioQueue = DispatchQueue(label: "com.gsv.ooko.draw-draft", qos: .utility)
@@ -10,16 +11,15 @@ enum DrawingDraftStore {
     /// Saved drawing the pad was re-opened from, so the green check updates it
     /// instead of making a copy. Survives leaving Draw alongside the draft.
     static var editingDrawingID: UUID? {
-        get { UserDefaults.standard.string(forKey: editingKey).flatMap(UUID.init(uuidString:)) }
-        set { UserDefaults.standard.set(newValue?.uuidString, forKey: editingKey) }
+        get { ProfileSettings.current.string(forKey: editingKey).flatMap(UUID.init(uuidString:)) }
+        set { ProfileSettings.current.set(newValue?.uuidString, forKey: editingKey) }
     }
 
+    /// The current kid's Draw folder. The app points it at their profile.
+    static var directory = ProfileFolders.legacy.drawDraft
+
     private static var fileURL: URL {
-        let base = FileManager.default.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        ).first!.appendingPathComponent("OokoDraw", isDirectory: true)
-        return base.appendingPathComponent(fileName)
+        directory.appendingPathComponent(fileName)
     }
 
     static func load() -> PKDrawing? {

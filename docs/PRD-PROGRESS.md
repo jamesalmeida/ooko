@@ -25,6 +25,7 @@
 ## Camera MVP
 
 - [x] Parent setup and Guided Access instructions
+- [x] Kid profiles: each kid has a name, age, picture (selfie, or a parent picks one from Photos with the system picker, no Photos permission) and their own settings, photos, drawings, Talk conversations and Draw page. First launch makes the first kid; their circle sits top-left on Home and opens "Who's playing?" to switch or add a kid; with two or more kids Ooko asks on launch and after 10 minutes away. Settings edits the kid playing now, lists all kids, adds and removes them. Existing installs: the first kid takes over the photos, drawings, conversations and settings already there. A new kid starts with the same Talk model and voice. Seen in the iPhone 17 Pro simulator (create, add, startup picker, Settings, picture from Photos); the selfie camera needs a physical device
 - [x] KidOS home grid (Camera + Photos + Draw + Letters); Settings as subtle top-right gear
 - [x] Tap home Ooko → Talk water scene (icon scatter + float up; red X exits; Camera app unchanged)
 - [x] Talk prototype: hold-to-talk; Settings chooses Apple Intelligence or Gemini Live (no always-on toggle mic)

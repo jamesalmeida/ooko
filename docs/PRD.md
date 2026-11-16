@@ -52,7 +52,7 @@ need privacy, confidence, and almost no recurring setup.
 
 - Drawing and notes
 - AI or voice features
-- Parent dashboard and profiles
+- Parent dashboard (kid profiles shipped later: see `PRD-PROGRESS.md`)
 - Themes and customization
 - Social sharing or export
 - Photos-library access (beyond the add-only Save to Photos button)

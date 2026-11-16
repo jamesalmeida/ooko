@@ -11,11 +11,12 @@ struct LettersView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// Kid/parent toggle in the letter picker. Off = visual feedback only.
-    @AppStorage("lettersVoiceEnabled") private var voiceEnabled = true
+    /// These three are the current kid's.
+    @AppStorage("lettersVoiceEnabled", store: ProfileSettings.current) private var voiceEnabled = true
     /// Big, little, or both — picked with the ABC / abc / Aa switch.
-    @AppStorage("lettersCaseMode") private var caseModeRaw = LetterCaseMode.upper.rawValue
+    @AppStorage("lettersCaseMode", store: ProfileSettings.current) private var caseModeRaw = LetterCaseMode.upper.rawValue
     /// Subtle baseline behind the guide.
-    @AppStorage("lettersGuideLines") private var guideLinesOn = true
+    @AppStorage("lettersGuideLines", store: ProfileSettings.current) private var guideLinesOn = true
 
     @StateObject private var canvas: PencilCanvasController = {
         let c = PencilCanvasController()

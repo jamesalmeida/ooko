@@ -183,7 +183,7 @@ struct ConversationDetailView: View {
 
     @EnvironmentObject private var store: ConversationStore
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(KidProfile.nameKey) private var kidName = ""
+    @EnvironmentObject private var profiles: ProfileStore
     @State private var confirmDelete = false
 
     private var conversation: TalkConversation? {
@@ -228,7 +228,7 @@ struct ConversationDetailView: View {
     }
 
     private var childName: String {
-        let name = kidName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = profiles.current?.trimmedName ?? ""
         return name.isEmpty ? "Your child" : name
     }
 }

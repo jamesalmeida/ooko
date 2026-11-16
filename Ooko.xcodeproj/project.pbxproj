@@ -22,12 +22,15 @@
 		2D1F004F039BB7E45841B3EA /* PhotoDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */; };
 		2FE3B5B9B6A18A29A93698A7 /* TalkSpokenCaption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99573C9C32F13181F2642B82 /* TalkSpokenCaption.swift */; };
 		3D5543FA50FC7ADB021B9AA4 /* LetterGuideLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72991CB833CA222C1C09ED08 /* LetterGuideLayout.swift */; };
+		40A0EE030A36856292FB00E0 /* ProfileCreationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BBE9449711AA9ADBA4F1B65 /* ProfileCreationView.swift */; };
 		4B380CFEFF3B3605DBD8A0F9 /* LetterVoice in Resources */ = {isa = PBXBuildFile; fileRef = 51659C3C65BA05C789A410DB /* LetterVoice */; };
 		4E779BD914A89A90DC8F8ED9 /* LetterVariants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36BC4B0ED6BB8F755A5317C2 /* LetterVariants.swift */; };
 		503BB63E92EBF944115CEB14 /* ParentGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DD4117A8934D528A4F1C260 /* ParentGate.swift */; };
 		53A597C60E186C0B4DCB4E5E /* ParentSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 334F0F6CD502EE97C2F8991F /* ParentSetupView.swift */; };
 		53FFA17DA695C7BC8579AA4E /* GeminiLiveMicCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4625D1A7840B6FE4E1286988 /* GeminiLiveMicCapture.swift */; };
 		5521443627BD9ED76DAD6476 /* LetterJudge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79FC5D27CCAF69B66E368953 /* LetterJudge.swift */; };
+		5B9E51769863255A021E6045 /* KidProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70B5927E586E89D4C473C362 /* KidProfile.swift */; };
+		5D414C71109E870224FDDF2A /* ProfilePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE1749C8196E060023412322 /* ProfilePickerView.swift */; };
 		5EF19BC7894286BC4104E161 /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D8DAF3F6A82FAA1ABDA7A0 /* Secrets.swift */; };
 		605A9EAAAD27BD0FEECDB422 /* DrawingDraftStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A810A9836842E838691F9567 /* DrawingDraftStore.swift */; };
 		606E3F951E412C23B111F443 /* LetterSecondOpinion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B589C89755BEBCB91D1120B /* LetterSecondOpinion.swift */; };
@@ -55,6 +58,7 @@
 		983DA7D17FC9D1AA80241E60 /* OokoTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C168FA64CDD4CA3F89B6BFD /* OokoTypography.swift */; };
 		9CA25F7F9C90D446D39A03EE /* TalkSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBEFB92AC9D0E024B05529C8 /* TalkSessionController.swift */; };
 		9FEC42F820DE94345B1AA430 /* DrawingsShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3398E6B3A2DFCC4A6EF060F7 /* DrawingsShelfView.swift */; };
+		A05E766C455B0AE51199D5BA /* SelfieCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5872A475E0F07FDD10CF6FD /* SelfieCameraView.swift */; };
 		A20DE63C3A23E49BEE48486B /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 43ECD01D9DD860419330775A /* RiveRuntime */; };
 		A2A82600D31EBC00C04F8AE2 /* TalkVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EEB2840B20DBAB07945471D /* TalkVoiceSettings.swift */; };
 		A8084027D457DA573E302CEE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B5F7AB5064C7FA839B7BAA /* SettingsView.swift */; };
@@ -62,6 +66,7 @@
 		AA0B847F4843AF3701A6F047 /* TalkAPIKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B6A709E8F8A96876752625 /* TalkAPIKeyStore.swift */; };
 		AB9216315509F8B5485750BC /* TalkLiveModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F428A6B45C962F24D022E8 /* TalkLiveModelTests.swift */; };
 		AFC9FA3BCCBFCD2D964BE6BF /* KidControlSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296A79827B720699EC3E07FB /* KidControlSizeTests.swift */; };
+		B350DCB70CB1E5068E5001DD /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C47670B844A2204112251089 /* ProfileStore.swift */; };
 		B3B1426AC1F7ECAA1E247228 /* LetterVoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B38ECBAE705AE81F80FCFC /* LetterVoiceTests.swift */; };
 		B8E4393E71E3EC6C93EACE15 /* PhotoLibraryExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A65CA250499AC67EEB98A96A /* PhotoLibraryExport.swift */; };
 		BD3D9A80E7F9EC01B562C355 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 180B6AF135189A22F75FB302 /* OFL.txt */; };
@@ -71,6 +76,7 @@
 		C68445CE2E98432904CCC48E /* DrawingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51B0CDCEAD3E60B3F7BD7B48 /* DrawingStore.swift */; };
 		CBB63E141711C8EB76D776C9 /* TalkAudioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C39F434AC5604784E38AEA7A /* TalkAudioSession.swift */; };
 		CE01A41D826CB3DB0E821110 /* OrientationLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57850B655C9BD1D5BEC72116 /* OrientationLock.swift */; };
+		CF6C90C1DF1A2B6FF631E034 /* KidAvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E0B8490BB30AAD889991595 /* KidAvatarView.swift */; };
 		D077CB2687D3505EFE78C9B3 /* LaptopPosture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C712D3E21A4DA2958DE9BC69 /* LaptopPosture.swift */; };
 		D31951EE7F7AAED5C26B052C /* OokoTypographyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73D1CBF4C301D3ADC0DD430 /* OokoTypographyTests.swift */; };
 		D38EC3327BA714A63AF8467F /* OokoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D9D23D685634C6A47BA775 /* OokoApp.swift */; };
@@ -85,6 +91,7 @@
 		EE378B06EF54643C3D5A7B51 /* OokoPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B0C999C602A808F63D2C28 /* OokoPhoto.swift */; };
 		F0083D22FAB30321EE0D9AD3 /* RealtimeVoiceSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D14C7B3789C29DCC488AB0D /* RealtimeVoiceSession.swift */; };
 		F17A5BC6916990927629C024 /* DrawView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14084D6D467F0FCAFD2D453 /* DrawView.swift */; };
+		F81F2FC8A7765B8B129B1C5F /* ProfileStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90D6CB21B21179873BB6A3E8 /* ProfileStoreTests.swift */; };
 		FBDD60267FA9B375435DC308 /* CameraPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3D4A41EAD38A95146C86AA /* CameraPreview.swift */; };
 		FCC12A2CD05636A43F80F962 /* PhotoStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */; };
 		FE96BE9D8B9EF1CA203D72F5 /* TalkDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F58C075E1E156F9E1BD8BB31 /* TalkDiagnostics.swift */; };
@@ -106,6 +113,7 @@
 		02F9321C50E779C03ABE8426 /* TrashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashView.swift; sourceTree = "<group>"; };
 		0425F5F32C059BBEC84FE1B4 /* PhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStore.swift; sourceTree = "<group>"; };
 		048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStoreTests.swift; sourceTree = "<group>"; };
+		0BBE9449711AA9ADBA4F1B65 /* ProfileCreationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileCreationView.swift; sourceTree = "<group>"; };
 		0C168FA64CDD4CA3F89B6BFD /* OokoTypography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoTypography.swift; sourceTree = "<group>"; };
 		11618AB8BD1FD934915F14A4 /* OokoTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoTheme.swift; sourceTree = "<group>"; };
 		11B5B591E07AC699284BE97F /* TalkSpeechCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkSpeechCapture.swift; sourceTree = "<group>"; };
@@ -140,6 +148,8 @@
 		686E0BC5225340905C13466D /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
 		6B0E5DE9361439F214C8985E /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		6E02537801C51D5A8F9317B1 /* LetterSecondOpinionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterSecondOpinionTests.swift; sourceTree = "<group>"; };
+		6E0B8490BB30AAD889991595 /* KidAvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KidAvatarView.swift; sourceTree = "<group>"; };
+		70B5927E586E89D4C473C362 /* KidProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KidProfile.swift; sourceTree = "<group>"; };
 		72991CB833CA222C1C09ED08 /* LetterGuideLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterGuideLayout.swift; sourceTree = "<group>"; };
 		75BD3732409B75D6FB97E3A5 /* GeminiLivePCMPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiLivePCMPlayer.swift; sourceTree = "<group>"; };
 		77E125F636DF7C0277CA9A7F /* Intern.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Intern.ttf; sourceTree = "<group>"; };
@@ -153,6 +163,7 @@
 		89E28E1F846F92E6BF7EFBC1 /* SoftReefChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftReefChrome.swift; sourceTree = "<group>"; };
 		8BCC285140D28ED29F04CD9C /* TalkPermissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkPermissions.swift; sourceTree = "<group>"; };
 		8EB87C2EF53986DAF466961F /* KidControlSize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KidControlSize.swift; sourceTree = "<group>"; };
+		90D6CB21B21179873BB6A3E8 /* ProfileStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStoreTests.swift; sourceTree = "<group>"; };
 		91469BFBA2323A0FE22C0B72 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		9284CC279031AD52BE1A9234 /* ParentGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentGateTests.swift; sourceTree = "<group>"; };
 		92B1B546022D0F05CD8E201F /* Ooko.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Ooko.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -168,10 +179,12 @@
 		AB5B4103CE035442AF3430BC /* TalkModelSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkModelSettings.swift; sourceTree = "<group>"; };
 		B0B6A709E8F8A96876752625 /* TalkAPIKeyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkAPIKeyStore.swift; sourceTree = "<group>"; };
 		B11287ED76052FC49CC1C7D5 /* PhotoDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDetailView.swift; sourceTree = "<group>"; };
+		B5872A475E0F07FDD10CF6FD /* SelfieCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfieCameraView.swift; sourceTree = "<group>"; };
 		B6DACA0B04AD5B61F13D29A7 /* ConversationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationsView.swift; sourceTree = "<group>"; };
 		BB3027044290F229D98680D9 /* Mascot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mascot.swift; sourceTree = "<group>"; };
 		C1732637B4BCEE325A6C2667 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C39F434AC5604784E38AEA7A /* TalkAudioSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkAudioSession.swift; sourceTree = "<group>"; };
+		C47670B844A2204112251089 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
 		C6647F95E071A0522DC185F2 /* TalkConversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkConversation.swift; sourceTree = "<group>"; };
 		C712D3E21A4DA2958DE9BC69 /* LaptopPosture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaptopPosture.swift; sourceTree = "<group>"; };
 		C8DCB553DE9D4D55C5DE8FEF /* ConversationStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationStoreTests.swift; sourceTree = "<group>"; };
@@ -185,6 +198,7 @@
 		DED2365B92065BAED67DC47E /* DrawingStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawingStoreTests.swift; sourceTree = "<group>"; };
 		EA98AF4538DFBA43D39EE65F /* TrashedPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashedPhoto.swift; sourceTree = "<group>"; };
 		EBEFB92AC9D0E024B05529C8 /* TalkSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkSessionController.swift; sourceTree = "<group>"; };
+		EE1749C8196E060023412322 /* ProfilePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePickerView.swift; sourceTree = "<group>"; };
 		F14084D6D467F0FCAFD2D453 /* DrawView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawView.swift; sourceTree = "<group>"; };
 		F54A119D545B6D98875E481E /* OokoCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OokoCameraView.swift; sourceTree = "<group>"; };
 		F58C075E1E156F9E1BD8BB31 /* TalkDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkDiagnostics.swift; sourceTree = "<group>"; };
@@ -239,6 +253,7 @@
 				8A04DAF2CE84E903B37163B6 /* Home */,
 				AD7F441AF1163EEAECF1E5DE /* Letters */,
 				D82222F25C30577962459DBB /* Parent */,
+				4849137498A894E128A900DB /* Profiles */,
 				E163625EDD95917FC2EB37EF /* Settings */,
 				04B61E5CF6D7CD7D41264BFA /* Setup */,
 				95A26DEEF1B8183CE05EE584 /* Talk */,
@@ -268,6 +283,7 @@
 				51B0CDCEAD3E60B3F7BD7B48 /* DrawingStore.swift */,
 				A65CA250499AC67EEB98A96A /* PhotoLibraryExport.swift */,
 				0425F5F32C059BBEC84FE1B4 /* PhotoStore.swift */,
+				C47670B844A2204112251089 /* ProfileStore.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -275,6 +291,7 @@
 		48219765C7121618A312CC2F /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				70B5927E586E89D4C473C362 /* KidProfile.swift */,
 				8980DCD25E4A6AF672A56D7A /* OokoDrawing.swift */,
 				19B0C999C602A808F63D2C28 /* OokoPhoto.swift */,
 				C6647F95E071A0522DC185F2 /* TalkConversation.swift */,
@@ -297,6 +314,17 @@
 				43062720BC237E1C23F412B1 /* Services */,
 			);
 			path = Ooko;
+			sourceTree = "<group>";
+		};
+		4849137498A894E128A900DB /* Profiles */ = {
+			isa = PBXGroup;
+			children = (
+				6E0B8490BB30AAD889991595 /* KidAvatarView.swift */,
+				0BBE9449711AA9ADBA4F1B65 /* ProfileCreationView.swift */,
+				EE1749C8196E060023412322 /* ProfilePickerView.swift */,
+				B5872A475E0F07FDD10CF6FD /* SelfieCameraView.swift */,
+			);
+			path = Profiles;
 			sourceTree = "<group>";
 		};
 		48B813B7F78421D7ABB5A06A /* Products */ = {
@@ -353,6 +381,7 @@
 				9FD32CB42C59DD45E6878F88 /* PadChromeLayoutTests.swift */,
 				9284CC279031AD52BE1A9234 /* ParentGateTests.swift */,
 				048975A92B3C8FA2AA99F7FC /* PhotoStoreTests.swift */,
+				90D6CB21B21179873BB6A3E8 /* ProfileStoreTests.swift */,
 				DD987F815B68B8644037E3D4 /* TalkAPIKeyStoreTests.swift */,
 				84F428A6B45C962F24D022E8 /* TalkLiveModelTests.swift */,
 				5D50A3F2FF7DCD1B73C12C4F /* TalkSafetyTests.swift */,
@@ -611,7 +640,9 @@
 				1BF82CCB470291287D54274C /* GeminiLivePCMPlayer.swift in Sources */,
 				1CA2395BD559857EB05ADE26 /* GeminiLiveSession.swift in Sources */,
 				142435ADD919F631CD05443A /* HomeView.swift in Sources */,
+				CF6C90C1DF1A2B6FF631E034 /* KidAvatarView.swift in Sources */,
 				C67414186D23EA9C67DB5805 /* KidControlSize.swift in Sources */,
+				5B9E51769863255A021E6045 /* KidProfile.swift in Sources */,
 				D077CB2687D3505EFE78C9B3 /* LaptopPosture.swift in Sources */,
 				3D5543FA50FC7ADB021B9AA4 /* LetterGuideLayout.swift in Sources */,
 				5521443627BD9ED76DAD6476 /* LetterJudge.swift in Sources */,
@@ -635,9 +666,13 @@
 				2D1F004F039BB7E45841B3EA /* PhotoDetailView.swift in Sources */,
 				B8E4393E71E3EC6C93EACE15 /* PhotoLibraryExport.swift in Sources */,
 				8705E88CE58727E1E8BA2982 /* PhotoStore.swift in Sources */,
+				40A0EE030A36856292FB00E0 /* ProfileCreationView.swift in Sources */,
+				5D414C71109E870224FDDF2A /* ProfilePickerView.swift in Sources */,
+				B350DCB70CB1E5068E5001DD /* ProfileStore.swift in Sources */,
 				F0083D22FAB30321EE0D9AD3 /* RealtimeVoiceSession.swift in Sources */,
 				7CA9AD9E7D00CA2F7D368808 /* RootView.swift in Sources */,
 				5EF19BC7894286BC4104E161 /* Secrets.swift in Sources */,
+				A05E766C455B0AE51199D5BA /* SelfieCameraView.swift in Sources */,
 				A8084027D457DA573E302CEE /* SettingsView.swift in Sources */,
 				BE87948599126F88E6C12212 /* SoftReefChrome.swift in Sources */,
 				AA0B847F4843AF3701A6F047 /* TalkAPIKeyStore.swift in Sources */,
@@ -676,6 +711,7 @@
 				0ADD15B04C29BB15E9FF2167 /* PadChromeLayoutTests.swift in Sources */,
 				1B535E0549A6FE884A11ED98 /* ParentGateTests.swift in Sources */,
 				FCC12A2CD05636A43F80F962 /* PhotoStoreTests.swift in Sources */,
+				F81F2FC8A7765B8B129B1C5F /* ProfileStoreTests.swift in Sources */,
 				891300FDF620524F73450E09 /* TalkAPIKeyStoreTests.swift in Sources */,
 				AB9216315509F8B5485750BC /* TalkLiveModelTests.swift in Sources */,
 				0945BE689B88ED501F33E44B /* TalkSafetyTests.swift in Sources */,

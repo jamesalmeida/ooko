@@ -206,6 +206,16 @@ is not the default fill for every button.
 - Idle Ooko in a bottom companion zone. Tap opens Talk (icons scatter away;
   Ooko floats up on a blue water wash). Camera / Photos / Draw tiles stay the
   activity apps — Talk is not a grid icon.
+- **The kid's circle** top-left: their picture, or the first letter of their
+  name on their color (`KidAvatarView`, six Soft Reef colors). Standard kid
+  size. Tapping it opens **Who's playing?**: every kid's big circle with their
+  name, and a dashed plus to add a kid. The same screen opens on launch (and
+  after 10 minutes away) when there are two or more kids.
+- **New kid** (`ProfileCreationView`): three steps, one question each — "What's
+  your name?", "How old are you?" (big number circles 2–12), then the picture
+  (selfie in a big circle with the front camera, keep or try again; or a color
+  for the letter). Back top-left, a green arrow (check on the last step)
+  bottom-right, like Check in Draw and Letters.
 - **Settings** = small, low-contrast gear top-right (parent entry; not a toy tile).
   A tap only shows "Hold for grown-ups". Holding 1.5s fills a ring, then the
   parent gate asks "Type these numbers: seven, three, nine" on its own keypad

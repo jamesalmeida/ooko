@@ -34,10 +34,18 @@ final class CameraController: NSObject, ObservableObject {
     private var subjectAreaObserver: NSObjectProtocol?
     private var currentInput: AVCaptureDeviceInput?
     private var cameraPosition: AVCaptureDevice.Position = .back
+    /// The camera the session opens with (front for a profile selfie).
+    private let startPosition: AVCaptureDevice.Position
     private var torchOn = false
     /// The light can come and go (it reads unavailable before the session runs,
     /// or while the phone is hot), so the button follows the device.
     private var torchAvailabilityObservation: NSKeyValueObservation?
+
+    init(position: AVCaptureDevice.Position = .back) {
+        startPosition = position
+        _isFrontCamera = Published(initialValue: position == .front)
+        super.init()
+    }
 
     func start() {
         updateState(.configuring)
@@ -259,8 +267,8 @@ final class CameraController: NSObject, ObservableObject {
 
         session.sessionPreset = .photo
 
-        let camera = try Self.camera(for: .back)
-        cameraPosition = .back
+        let camera = try Self.camera(for: startPosition)
+        cameraPosition = startPosition
         try configureDeviceDefaults(camera)
 
         let input = try AVCaptureDeviceInput(device: camera)
@@ -281,10 +289,13 @@ final class CameraController: NSObject, ObservableObject {
         isConfigured = true
 
         let torchAvailable = camera.hasTorch && camera.isTorchAvailable
+        let front = startPosition == .front
         DispatchQueue.main.async { [weak self] in
-            self?.isFrontCamera = false
-            self?.isTorchOn = false
-            self?.isTorchAvailable = torchAvailable
+            guard let self else { return }
+            self.isFrontCamera = front
+            self.isTorchOn = false
+            self.isTorchAvailable = torchAvailable
+            self.applyPreviewMirroring()
         }
     }
 

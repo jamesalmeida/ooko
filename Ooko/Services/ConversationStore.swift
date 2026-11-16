@@ -1,21 +1,21 @@
 import Foundation
 
-/// Owns Talk transcripts: one JSON file per conversation in Application
-/// Support, on this device only. Parents read them in Settings → Conversations
+/// Owns Talk transcripts: one JSON file per conversation in the kid's
+/// folder, on this device only. Parents read them in Settings → Conversations
 /// (behind the parent gate). Nothing here touches the network.
 @MainActor
 final class ConversationStore: ObservableObject {
     static let retentionDays = 30
-    static let historyEnabledKey = "talkHistoryEnabled"
+    nonisolated static let historyEnabledKey = "talkHistoryEnabled"
 
     /// Newest first.
     @Published private(set) var conversations: [TalkConversation] = []
     /// Off means nothing is written.
     @Published private(set) var isHistoryEnabled: Bool
 
-    private let directory: URL
+    private var directory: URL
     private let fileManager: FileManager
-    private let defaults: UserDefaults
+    private var defaults: UserDefaults
 
     init(
         directory: URL? = nil,
@@ -36,6 +36,20 @@ final class ConversationStore: ObservableObject {
             try reload()
         } catch {
             assertionFailure("Unable to prepare conversation store: \(error)")
+            conversations = []
+        }
+    }
+
+    /// Switches to another kid's conversations and their saving setting.
+    func open(directory: URL, defaults: UserDefaults) {
+        guard directory != self.directory || defaults !== self.defaults else { return }
+        self.directory = directory
+        self.defaults = defaults
+        isHistoryEnabled = defaults.object(forKey: Self.historyEnabledKey) as? Bool ?? true
+        do {
+            try prepareDirectory()
+            try reload()
+        } catch {
             conversations = []
         }
     }

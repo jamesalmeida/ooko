@@ -43,26 +43,23 @@ enum TalkPromptSettings {
         storedCustomPrompt != nil
     }
 
-    /// Persists edits. Clearing back to the exact default removes the override.
+    /// Persists edits for the current kid. Clearing back to the exact default removes the override.
     static func saveEditablePrompt(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty || normalize(trimmed) == normalize(defaultStylePrompt) {
-            UserDefaults.standard.removeObject(forKey: customPromptKey)
+            ProfileSettings.current.removeObject(forKey: customPromptKey)
             return
         }
-        UserDefaults.standard.set(text, forKey: customPromptKey)
+        ProfileSettings.current.set(text, forKey: customPromptKey)
     }
 
     static func resetToDefault() {
-        UserDefaults.standard.removeObject(forKey: customPromptKey)
+        ProfileSettings.current.removeObject(forKey: customPromptKey)
     }
 
     /// Full system instruction sent to the cloud voice model or the on-device
     /// model: personality, then the child, then the fixed safety rules.
-    static func makeTalkInstructions(
-        name: String = KidProfile.name,
-        age: Int = KidProfile.age
-    ) -> String {
+    static func makeTalkInstructions(name: String, age: Int) -> String {
         let style = editablePrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let profile = KidProfile.makeProfileLines(name: name, age: age)
         return """
@@ -75,7 +72,7 @@ enum TalkPromptSettings {
     }
 
     private static var storedCustomPrompt: String? {
-        guard let value = UserDefaults.standard.string(forKey: customPromptKey) else { return nil }
+        guard let value = ProfileSettings.current.string(forKey: customPromptKey) else { return nil }
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : value
     }

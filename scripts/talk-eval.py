@@ -100,7 +100,7 @@ def swift_text_block(source, name):
 
 
 def age_guidance(age):
-    # Keep in step with KidProfile.ageGuidance in TalkSessionController.swift.
+    # Keep in step with KidProfile.ageGuidance in Ooko/Models/KidProfile.swift.
     if 2 <= age <= 4:
         return "Use very simple words and short sentences for a preschooler. Be gentle and concrete."
     if 5 <= age <= 7:

@@ -1,15 +1,31 @@
 import AVFoundation
 import GSVAbout
+import PhotosUI
 import SwiftUI
 import UIKit
 
+/// Parent Settings for the kid who is playing now. Switching kids here shows
+/// that kid's settings.
 struct SettingsView: View {
-    @AppStorage(KidProfile.nameKey) private var kidName = ""
-    @AppStorage(KidProfile.ageKey) private var kidAge = KidProfile.defaultAge
-    @AppStorage(TalkModelSettings.selectedModelKey) private var selectedTalkModelRaw = TalkModelSettings.Model.geminiLive.rawValue
-    @AppStorage(TalkVoiceSettings.selectedVoiceIDKey) private var selectedVoiceID = ""
-    @AppStorage(TalkPromptSettings.customPromptKey) private var storedTalkPrompt = ""
+    @EnvironmentObject private var profiles: ProfileStore
+
+    var body: some View {
+        if let kid = profiles.current {
+            KidSettingsForm(kidID: kid.id, settings: profiles.settings(for: kid.id))
+                // A fresh form for each kid, reading their settings.
+                .id(kid.id)
+        }
+    }
+}
+
+private struct KidSettingsForm: View {
+    let kidID: UUID
+
+    @AppStorage private var selectedTalkModelRaw: String
+    @AppStorage private var selectedVoiceID: String
+    @AppStorage private var storedTalkPrompt: String
     @EnvironmentObject private var conversationStore: ConversationStore
+    @EnvironmentObject private var profiles: ProfileStore
     @State private var voices: [AVSpeechSynthesisVoice] = []
     @State private var lastTalkProblem = TalkDiagnostics.last()
     /// Bumped after a permission answer so the rows re-read the system state.
@@ -17,6 +33,29 @@ struct SettingsView: View {
     @State private var previewSpeaker = TalkReplySpeaker()
     @State private var talkPromptText = TalkPromptSettings.editablePrompt
     @State private var confirmResetPrompt = false
+    @State private var takingPicture = false
+    @State private var pickedPhoto: PhotosPickerItem?
+    @State private var addingKid = false
+    @State private var confirmRemoveKid = false
+
+    init(kidID: UUID, settings: UserDefaults) {
+        self.kidID = kidID
+        _selectedTalkModelRaw = AppStorage(
+            wrappedValue: TalkModelSettings.Model.geminiLive.rawValue,
+            TalkModelSettings.selectedModelKey,
+            store: settings
+        )
+        _selectedVoiceID = AppStorage(wrappedValue: "", TalkVoiceSettings.selectedVoiceIDKey, store: settings)
+        _storedTalkPrompt = AppStorage(wrappedValue: "", TalkPromptSettings.customPromptKey, store: settings)
+    }
+
+    private var kid: KidProfile? {
+        profiles.profiles.first { $0.id == kidID }
+    }
+
+    private var kidName: String {
+        kid?.trimmedName ?? ""
+    }
 
     private var selectedTalkModel: TalkModelSettings.Model {
         TalkModelSettings.Model(rawValue: selectedTalkModelRaw) ?? .geminiLive
@@ -30,22 +69,8 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section("Child") {
-                TextField("Name", text: $kidName)
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-
-                Picker("Age", selection: $kidAge) {
-                    ForEach(Array(KidProfile.ageRange), id: \.self) { age in
-                        Text("\(age)").tag(age)
-                    }
-                }
-                .pickerStyle(.menu)
-
-                Text("Ooko uses this name and age when talking.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            kidSection
+            kidsSection
 
             Section {
                 Picker("Model", selection: $selectedTalkModelRaw) {
@@ -64,7 +89,7 @@ struct SettingsView: View {
                         .id(provider.keyName)
                 }
             } header: {
-                Text("Talk model")
+                Text("Talk model for \(kid?.displayName ?? "this kid")")
             } footer: {
                 Text("Kids always hold to talk. Re-enter Talk after changing the model. An API key you paste here is kept in this phone’s Keychain. It is not built into the app.")
             }
@@ -186,6 +211,146 @@ struct SettingsView: View {
         guard conversationStore.isHistoryEnabled else { return "Off" }
         let count = conversationStore.conversations.count
         return count == 0 ? "None yet" : "\(count)"
+    }
+
+    // MARK: - Kids
+
+    /// The kid playing now: picture, name and age.
+    @ViewBuilder
+    private var kidSection: some View {
+        if let kid {
+            Section {
+                HStack {
+                    Spacer()
+                    KidAvatarView(profile: kid, picture: profiles.pictures[kid.id], size: 96)
+                    Spacer()
+                }
+                .listRowBackground(Color.clear)
+
+                TextField("Name", text: Binding(
+                    get: { kid.name },
+                    set: { profiles.rename(kid.id, to: $0) }
+                ))
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+
+                Picker("Age", selection: Binding(
+                    get: { kid.resolvedAge },
+                    set: { profiles.setAge(kid.id, to: $0) }
+                )) {
+                    ForEach(Array(KidProfile.ageRange), id: \.self) { age in
+                        Text("\(age)").tag(age)
+                    }
+                }
+                .pickerStyle(.menu)
+
+                if SelfieCameraView.isAvailable {
+                    Button {
+                        takingPicture = true
+                    } label: {
+                        Label("Take a picture", systemImage: "camera")
+                    }
+                }
+
+                // The system photo picker: Ooko gets only the picture you
+                // choose, and never asks for access to your photos.
+                PhotosPicker(selection: $pickedPhoto, matching: .images) {
+                    Label("Choose from Photos", systemImage: "photo.on.rectangle")
+                }
+
+                if kid.hasPicture {
+                    Button("Remove picture", role: .destructive) {
+                        profiles.setPicture(nil, for: kid.id)
+                    }
+                }
+            } header: {
+                Text("Kid")
+            } footer: {
+                Text("Ooko uses this name and age when talking. Everything below is just for \(kid.displayName): each kid has their own settings, photos, drawings and conversations.")
+            }
+            .onChange(of: pickedPhoto) { _, item in
+                loadPickedPhoto(item)
+            }
+            .fullScreenCover(isPresented: $takingPicture) {
+                SelfieCameraView { image in
+                    if let image { profiles.setPicture(image, for: kid.id) }
+                    takingPicture = false
+                }
+            }
+        }
+    }
+
+    /// Every kid. Tap one to see and change their settings.
+    private var kidsSection: some View {
+        Section {
+            ForEach(profiles.profiles) { profile in
+                Button {
+                    profiles.select(profile.id)
+                } label: {
+                    HStack(spacing: 12) {
+                        KidAvatarView(profile: profile, picture: profiles.pictures[profile.id], size: 40)
+                        Text(profile.displayName)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if profile.id == kidID {
+                            Image(systemName: "checkmark")
+                                .fontWeight(.semibold)
+                                .foregroundStyle(.tint)
+                        }
+                    }
+                }
+                .accessibilityAddTraits(profile.id == kidID ? .isSelected : [])
+            }
+
+            Button {
+                addingKid = true
+            } label: {
+                Label("Add a kid", systemImage: "plus")
+            }
+
+            if profiles.profiles.count > 1, let kid {
+                Button("Remove \(kid.displayName)…", role: .destructive) {
+                    confirmRemoveKid = true
+                }
+            }
+        } header: {
+            Text("Kids")
+        } footer: {
+            Text(profiles.profiles.count > 1
+                ? "When Ooko opens, it asks who’s playing. Kids can also tap their circle on the home screen."
+                : "Add a kid and Ooko asks who’s playing each time it opens.")
+        }
+        .fullScreenCover(isPresented: $addingKid) {
+            ProfileCreationView(canCancel: true) { _ in
+                addingKid = false
+            } onCancel: {
+                addingKid = false
+            }
+        }
+        .confirmationDialog(
+            "Remove \(kid?.displayName ?? "this kid")?",
+            isPresented: $confirmRemoveKid,
+            titleVisibility: .visible
+        ) {
+            Button("Remove", role: .destructive) {
+                profiles.delete(kidID)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Their photos, drawings, conversations and settings are deleted from this device. This can’t be undone.")
+        }
+    }
+
+    private func loadPickedPhoto(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        let id = kidID
+        Task { @MainActor in
+            defer { pickedPhoto = nil }
+            guard let data = try? await item.loadTransferable(type: Data.self),
+                  let image = UIImage(data: data)
+            else { return }
+            profiles.setPicture(image, for: id)
+        }
     }
 
     /// Microphone (and Speech Recognition for the on-device model), plus the

@@ -8,9 +8,9 @@ final class PhotoStore: ObservableObject {
     @Published private(set) var photos: [OokoPhoto] = []
     @Published private(set) var trashedPhotos: [TrashedPhoto] = []
 
-    private let directory: URL
-    private let metadataURL: URL
-    private let trashMetadataURL: URL
+    private var directory: URL
+    private var metadataURL: URL
+    private var trashMetadataURL: URL
     private let fileManager: FileManager
 
     init(
@@ -33,6 +33,21 @@ final class PhotoStore: ObservableObject {
             try reload()
         } catch {
             assertionFailure("Unable to prepare private photo store: \(error)")
+            photos = []
+            trashedPhotos = []
+        }
+    }
+
+    /// Switches to another kid's photos.
+    func open(directory: URL) {
+        guard directory != self.directory else { return }
+        self.directory = directory
+        metadataURL = directory.appendingPathComponent("photos.json")
+        trashMetadataURL = directory.appendingPathComponent("trash.json")
+        do {
+            try prepareDirectory()
+            try reload()
+        } catch {
             photos = []
             trashedPhotos = []
         }

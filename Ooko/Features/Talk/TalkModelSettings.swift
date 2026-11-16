@@ -110,8 +110,9 @@ enum TalkModelSettings {
         }
     }
 
+    /// The current kid's model.
     static var selected: Model {
-        let raw = UserDefaults.standard.string(forKey: selectedModelKey) ?? ""
+        let raw = ProfileSettings.current.string(forKey: selectedModelKey) ?? ""
         return Model(rawValue: raw) ?? .geminiLive
     }
 }
