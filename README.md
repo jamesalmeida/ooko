@@ -51,7 +51,8 @@ Ooko/
 
 Ooko requests camera, microphone, and speech-recognition access. Captured
 JPEGs, thumbnails, and metadata are stored in Application Support with file
-protection and excluded from backup.
+protection. They are part of the device's backup, and go to the family's
+private iCloud database only if a parent turns on iCloud sync in Settings.
 
 Talk is the only networked feature. With Apple Intelligence it stays on-device;
 with Gemini Live, audio goes to Google's Live API while a turn is active, and

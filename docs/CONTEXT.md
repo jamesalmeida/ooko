@@ -14,6 +14,8 @@ Ooko v0.1 has no model, prompt, backend, telemetry, or remote user context.
 | 360px thumbnails | Application Support | Fast gallery rendering |
 | Capture metadata | `photos.json` | Ordering and accessibility labels |
 | Talk transcripts | `OokoProfiles/<id>/Conversations/*.json` | Parents read what was said; text only, 30 days, can be turned off |
+| iCloud sync on/off | `UserDefaults` (`iCloudSyncEnabled`) | Off by default; a parent's choice per device |
+| iCloud sync bookkeeping | `Application Support/OokoSync/state.plist` (not backed up) | Where sync got to; what was last sent or received |
 | Last Talk problem | `UserDefaults` | Tells a parent why Talk couldn't work |
 
 ## Explicitly absent
@@ -24,7 +26,17 @@ Ooko v0.1 has no model, prompt, backend, telemetry, or remote user context.
 - Contacts
 - Photos-library data
 - Analytics events
-- Network requests
+- Network requests, other than Talk's cloud voice and iCloud sync below
+
+## iCloud sync (off by default)
+
+When a parent turns it on, each kid's name, age, picture, settings, photos,
+drawings and Talk conversations (text) are stored in the private CloudKit
+database of the iCloud account signed in on the device, container
+`iCloud.com.gsv.ooko`, zone `Ooko`. Only devices signed in to that account can
+read them. Ooko's developer cannot. API keys never sync. Turning sync off
+stops sending and receiving; it does not delete what is already in iCloud
+(Settings app → iCloud → Manage Storage → Ooko does).
 
 Any future AI feature needs a separate threat model and parent-consent design
 before this document can describe prompt context.

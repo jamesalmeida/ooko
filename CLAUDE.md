@@ -23,7 +23,9 @@ disagrees with reality, update the doc.
 - iOS 26+ (matches gsv-ios-kit for GSVAbout)
 - XcodeGen (`project.yml` is the project source of truth)
 - Local FileManager storage only
-- No backend, accounts, analytics, or Photos library access
+- No backend, accounts of Ooko's own, analytics, or Photos library access
+- Optional iCloud sync (off until a parent turns it on): CloudKit private
+  database in the family's own iCloud, container `iCloud.com.gsv.ooko`
 - Photos stay sandbox-only; Talk may use on-device Apple Intelligence or a
   parent-chosen cloud voice model (Gemini Live, OpenAI Realtime, Grok Voice).
   A parent pastes the API key in Settings and it stays in the Keychain
@@ -52,9 +54,16 @@ build / release notes. Do not add `GSVChatUI` unless product needs it.
    (`DrawingStore` owns drawings; `ProfileStore` owns kids' profile pictures).
    Each kid's photos, drawings and conversations live in their own folder
    under `OokoProfiles/<id>/`.
-5. Photos and core kid apps stay offline. Talk may download speech assets once
-   and may stream to the cloud voice model a parent picks in Settings; do not
-   add analytics or general networking without an explicit PRD change.
+5. Photos and core kid apps work offline. Talk may download speech assets once
+   and may stream to the cloud voice model a parent picks in Settings. With
+   iCloud sync turned on by a parent, kids, settings, photos, drawings and
+   conversations go to the family's private iCloud database through
+   `CloudSync` and nowhere else; with it off, nothing leaves the device. Do
+   not add analytics or general networking without an explicit PRD change.
+6. Sync never deletes what it cannot account for: signing out of iCloud or
+   deleting Ooko's iCloud data turns sync off and keeps everything on the
+   device. A kid folded into another leaves a signpost record; never delete
+   that record.
 
 ## Project structure
 

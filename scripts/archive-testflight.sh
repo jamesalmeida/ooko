@@ -129,6 +129,7 @@ cat > "$BUILD_DIR/ExportOptions.plist" <<PLIST
     <key>signingStyle</key><string>automatic</string>
     <key>manageAppVersionAndBuildNumber</key><false/>
     <key>uploadSymbols</key><true/>
+    <key>iCloudContainerEnvironment</key><string>Production</string>
 </dict>
 </plist>
 PLIST

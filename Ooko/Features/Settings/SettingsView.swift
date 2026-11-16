@@ -26,6 +26,8 @@ private struct KidSettingsForm: View {
     @AppStorage private var storedTalkPrompt: String
     @EnvironmentObject private var conversationStore: ConversationStore
     @EnvironmentObject private var profiles: ProfileStore
+    @EnvironmentObject private var cloudSync: CloudSync
+    @State private var mergeTarget: KidProfile?
     @State private var voices: [AVSpeechSynthesisVoice] = []
     @State private var lastTalkProblem = TalkDiagnostics.last()
     /// Bumped after a permission answer so the rows re-read the system state.
@@ -71,6 +73,7 @@ private struct KidSettingsForm: View {
 
             kidSection
             kidsSection
+            iCloudSection
 
             Section {
                 Picker("Model", selection: $selectedTalkModelRaw) {
@@ -309,6 +312,15 @@ private struct KidSettingsForm: View {
             }
 
             if profiles.profiles.count > 1, let kid {
+                // The same kid set up twice, on two devices, under two names.
+                Menu("Merge \(kid.displayName) into…") {
+                    ForEach(profiles.profiles.filter { $0.id != kidID }) { other in
+                        Button(other.displayName) {
+                            mergeTarget = other
+                        }
+                    }
+                }
+
                 Button("Remove \(kid.displayName)…", role: .destructive) {
                     confirmRemoveKid = true
                 }
@@ -337,7 +349,56 @@ private struct KidSettingsForm: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Their photos, drawings, conversations and settings are deleted from this device. This can’t be undone.")
+            Text(cloudSync.isEnabled
+                ? "Their photos, drawings, conversations and settings are deleted from this device, from iCloud and from your other devices. This can’t be undone."
+                : "Their photos, drawings, conversations and settings are deleted from this device. This can’t be undone.")
+        }
+        .confirmationDialog(
+            "Merge \(kid?.displayName ?? "this kid") into \(mergeTarget?.displayName ?? "")?",
+            isPresented: Binding(
+                get: { mergeTarget != nil },
+                set: { if !$0 { mergeTarget = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Merge", role: .destructive) {
+                if let target = mergeTarget {
+                    profiles.merge(kidID, into: target.id)
+                }
+                mergeTarget = nil
+            }
+            Button("Cancel", role: .cancel) { mergeTarget = nil }
+        } message: {
+            Text("\(mergeTarget?.displayName ?? "") keeps their name, picture and settings and gets all of \(kid?.displayName ?? "this kid")’s photos, drawings and conversations. This can’t be undone.")
+        }
+    }
+
+    /// Sync between this family's devices, through their own iCloud.
+    private var iCloudSection: some View {
+        Section {
+            Toggle("Sync with iCloud", isOn: Binding(
+                get: { cloudSync.isEnabled },
+                set: { cloudSync.setEnabled($0) }
+            ))
+
+            if cloudSync.isEnabled {
+                LabeledContent("Status", value: syncStatusLabel)
+            }
+        } header: {
+            Text("iCloud")
+        } footer: {
+            Text("Keeps every kid’s name, picture, settings, photos, drawings and conversations the same on all devices signed in to your iCloud account, in your own private iCloud storage. Turn it on on each device. A kid with the same name on two devices becomes one kid with everything from both. API keys stay on each device. Off: nothing leaves this device.")
+        }
+    }
+
+    private var syncStatusLabel: String {
+        switch cloudSync.status {
+        case .off: "Off"
+        case .starting: "Starting…"
+        case .noAccount: "Sign in to iCloud in the Settings app"
+        case .syncing: "Syncing…"
+        case .upToDate(let date): "Up to date, \(date.formatted(date: .omitted, time: .shortened))"
+        case .problem(let message): message
         }
     }
 

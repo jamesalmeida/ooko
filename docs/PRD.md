@@ -45,7 +45,7 @@ need privacy, confidence, and almost no recurring setup.
 - Persistence across launches
 - Guided Access compatibility
 - Camera permission only
-- No network, accounts, analytics, or cloud sync
+- No network, accounts, analytics, or cloud sync (v0.1; optional iCloud sync shipped later, off by default: see `PRD-PROGRESS.md`)
 - Large, kid-appropriate controls and minimal text
 
 ### Out of scope

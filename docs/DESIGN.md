@@ -51,7 +51,7 @@ as an environment object.
 - Original: JPEG quality 0.90
 - Thumbnail: center-cropped 360×360 JPEG quality 0.78
 - Metadata: UUID, filenames, capture date; trash metadata adds deleted date
-- Files excluded from backup
+- Files are part of the device backup (they were excluded before 2026-11-15)
 - File protection: complete until first user authentication
 - Newest-first ordering
 

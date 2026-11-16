@@ -77,6 +77,36 @@ over the pad; tapping a drawing puts its strokes back on the pad (any ink
 already there is saved first). `DrawingDraftStore.editingDrawingID` remembers
 which saved drawing is on the pad so the green check updates it in place.
 
+## iCloud sync
+
+Off until a parent turns it on (Settings → iCloud, or the switch in setup).
+`CloudSync` owns one `CKSyncEngine` on the private database, zone `Ooko`. It
+listens to every store's `onChange` (`StoreChange`, `ProfileStore.Change`) and
+queues record names; `SyncLibrary` turns a name into a `CKRecord`
+(`makeRecord`) and a received record into store calls (`apply`,
+`applyDeletion`). `SyncLibrary` has no network in it, so
+`SyncLibraryTests` runs two pretend devices against each other.
+
+- Records: `Kid`, `Photo`, `Drawing`, `Talk`, named `<kind>-<uuid>`
+  (`SyncKind`). Items carry their kid's id in `kid`.
+- Newest change wins, compared to the second (`ProfileStore.seconds`): a kid's
+  `modifiedAt`, a drawing's `savedAt`, a conversation's `endedAt`. A photo
+  never changes except in and out of Trash.
+- Files (picture, photo, drawing) are attached only when new or changed
+  (`SyncMetadata.Entry.assetStamp`).
+- Two kids with the same name are one kid made on two devices
+  (`mergeKidsWithTheSameName`; the one made first wins). The loser's record
+  stays as a signpost (`mergedInto`) and `ProfileStore.resolve` follows it, so
+  records still filed under the old kid land with the new one. A parent can
+  also merge two kids by hand in Settings.
+- Stores report only what happened on this device; `applyRemote…` and
+  `removeRemote…` never fire `onChange`, or changes would bounce back.
+- First sync on a device: fetch, merge same-name kids, then send whatever
+  iCloud lacks (`sendWhatChanged` compares `localStamps()` with what was last
+  sent or received, which also catches changes made while sync was off).
+- Never talked to real iCloud yet: see `TESTFLIGHT-RELEASE.md` for the
+  one-time CloudKit steps.
+
 ## Parents
 
 `ParentGate` (one instance from `OokoApp`) guards every parent-only screen.
@@ -129,6 +159,10 @@ any failure). Run it before changing the default prompt, the safety rules or
 the default model. Results land in `build/talk-eval/`.
 
 ## Tests
+
+`ProfileStoreTests` covers kids, the move from before profiles, and switching.
+`SyncLibraryTests` passes records between two pretend devices: everything
+arrives, same-name kids merge, the newest change wins, deletions follow.
 
 `OokoTests/PhotoStoreTests.swift` exercises save, generated thumbnail, metadata
 reload, and deletion in a temporary directory.

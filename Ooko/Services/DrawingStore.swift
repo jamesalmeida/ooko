@@ -10,6 +10,27 @@ final class DrawingStore: ObservableObject {
     /// Newest first.
     @Published private(set) var drawings: [OokoDrawing] = []
 
+    /// What this store saved or removed, for iCloud sync. Anything that
+    /// happened before someone was listening (expired things are cleared as
+    /// the store opens) is passed on as soon as they are.
+    var onChange: ((StoreChange) -> Void)? {
+        didSet {
+            guard let onChange else { return }
+            let waiting = unreported
+            unreported = []
+            waiting.forEach(onChange)
+        }
+    }
+    private var unreported: [StoreChange] = []
+
+    private func report(_ change: StoreChange) {
+        if let onChange {
+            onChange(change)
+        } else {
+            unreported.append(change)
+        }
+    }
+
     private var directory: URL
     private var metadataURL: URL
     private let fileManager: FileManager
@@ -87,6 +108,7 @@ final class DrawingStore: ObservableObject {
             drawings.removeAll { $0.id == id }
             drawings.insert(saved, at: 0)
             try persistMetadata()
+            report(.saved(id))
             return saved
         } catch {
             drawings = previous
@@ -105,6 +127,7 @@ final class DrawingStore: ObservableObject {
         do {
             try persistMetadata()
             removeFiles(for: drawing)
+            report(.deleted(drawing.id))
         } catch {
             drawings = previous
             throw error
@@ -129,6 +152,81 @@ final class DrawingStore: ObservableObject {
 
     func thumbnail(for drawing: OokoDrawing) -> UIImage? {
         UIImage(contentsOfFile: directory.appendingPathComponent(drawing.thumbnailFilename).path)
+    }
+
+    // MARK: - iCloud sync and merging
+
+    /// The editable strokes on disk.
+    func strokesURL(for drawing: OokoDrawing) -> URL {
+        directory.appendingPathComponent(drawing.drawingFilename)
+    }
+
+    /// Takes a drawing from another device. The newest save wins: returns
+    /// false (and changes nothing) when the copy here is newer.
+    @discardableResult
+    func applyRemote(id: UUID, savedAt: Date, strokesFile: URL, imageFile: URL) -> Bool {
+        if let existing = drawings.first(where: { $0.id == id }),
+           ProfileStore.seconds(existing.savedAt) >= ProfileStore.seconds(savedAt) {
+            return ProfileStore.seconds(existing.savedAt) == ProfileStore.seconds(savedAt)
+        }
+        let drawing = OokoDrawing(id: id, savedAt: savedAt)
+        do {
+            try prepareDirectory()
+            for (from, name) in [(strokesFile, drawing.drawingFilename), (imageFile, drawing.imageFilename)] {
+                let target = directory.appendingPathComponent(name)
+                try? fileManager.removeItem(at: target)
+                try fileManager.copyItem(at: from, to: target)
+                try PhotoStore.applyProtection(to: target)
+            }
+            let strokes = (try? Data(contentsOf: strokesFile)).flatMap { try? PKDrawing(data: $0) }
+            let thumbnail = strokes.flatMap { Self.inkThumbnail(for: $0) }
+                ?? UIImage(contentsOfFile: imageFile.path).map { PhotoStore.thumbnail(for: $0) }
+            if let data = thumbnail?.jpegData(compressionQuality: 0.78) {
+                let target = directory.appendingPathComponent(drawing.thumbnailFilename)
+                try data.write(to: target, options: .atomic)
+                try PhotoStore.applyProtection(to: target)
+            }
+        } catch {
+            return true
+        }
+        drawings.removeAll { $0.id == id }
+        drawings.append(drawing)
+        drawings.sort { $0.savedAt > $1.savedAt }
+        try? persistMetadata()
+        return true
+    }
+
+    /// The drawing was deleted on another device.
+    func removeRemote(id: UUID) {
+        guard let drawing = drawings.first(where: { $0.id == id }) else { return }
+        drawings.removeAll { $0.id == id }
+        try? persistMetadata()
+        removeFiles(for: drawing)
+    }
+
+    /// Moves every drawing in `source` into `target` (two copies of one kid
+    /// becoming one). Where both have the same drawing, the newer one stays.
+    static func mergeFolder(from source: URL, into target: URL, fileManager: FileManager = .default) {
+        guard source != target, fileManager.fileExists(atPath: source.path) else { return }
+        let from = DrawingStore(directory: source, fileManager: fileManager)
+        let to = DrawingStore(directory: target, fileManager: fileManager)
+        for drawing in from.drawings {
+            if let existing = to.drawings.first(where: { $0.id == drawing.id }) {
+                guard drawing.savedAt > existing.savedAt else { continue }
+                to.removeFiles(for: existing)
+                to.drawings.removeAll { $0.id == drawing.id }
+            }
+            for name in [drawing.drawingFilename, drawing.imageFilename, drawing.thumbnailFilename] {
+                try? fileManager.moveItem(
+                    at: source.appendingPathComponent(name),
+                    to: target.appendingPathComponent(name)
+                )
+            }
+            to.drawings.append(drawing)
+        }
+        to.drawings.sort { $0.savedAt > $1.savedAt }
+        try? to.persistMetadata()
+        try? fileManager.removeItem(at: source)
     }
 
     func reload() throws {
@@ -171,10 +269,7 @@ final class DrawingStore: ObservableObject {
             at: directory,
             withIntermediateDirectories: true
         )
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        var mutableDirectory = directory
-        try mutableDirectory.setResourceValues(values)
+        try PhotoStore.includeInBackup(directory)
     }
 
     private func persistMetadata() throws {

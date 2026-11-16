@@ -19,6 +19,23 @@ App Store Connect record.
 
 The API key must have Admin permission for cloud-managed signing.
 
+### iCloud sync (once)
+
+Ooko's entitlements name the CloudKit container `iCloud.com.gsv.ooko`.
+
+1. The first signed build (a device build from Xcode, or the archive script)
+   turns on iCloud and Push Notifications for the App ID and creates the
+   container. A container can never be deleted, so this is a one-way step.
+2. Run a Debug build on a device or simulator signed in to iCloud, turn on
+   Settings → iCloud → Sync with iCloud, and make a kid, a photo, a drawing
+   and a Talk conversation. That creates the record types (`Kid`, `Photo`,
+   `Drawing`, `Talk`) in the Development environment.
+3. CloudKit Console → `iCloud.com.gsv.ooko` → Schema → Deploy Schema Changes
+   to Production. TestFlight builds use Production: until this is done, sync
+   in a TestFlight build fails to save anything.
+4. After any change to the fields in `SyncRecords.swift`, repeat 2 and 3
+   before uploading. Fields can be added, never removed or retyped.
+
 ## Every release
 
 1. Update `CURRENT_PROJECT_VERSION` (`YYYY.MM.DD.N`) in `project.yml`.

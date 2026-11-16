@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ParentSetupView: View {
     let onComplete: () -> Void
+    @EnvironmentObject private var cloudSync: CloudSync
     @State private var showingCameraHelp = false
 
     var body: some View {
@@ -33,7 +34,7 @@ struct ParentSetupView: View {
                         setupRow(
                             icon: "lock.shield.fill",
                             title: "Photos stay in Ooko",
-                            detail: "Photos and drawings never leave this phone. Nothing goes to the camera roll unless you tap Save to Photos."
+                            detail: "Photos and drawings stay on this device. Nothing goes to the camera roll unless you tap Save to Photos, and nothing goes to iCloud unless you turn on sync."
                         )
                         setupRow(
                             icon: "camera.fill",
@@ -51,6 +52,23 @@ struct ParentSetupView: View {
                             detail: "In Settings → Accessibility → Guided Access, turn it on. Then triple-click the side button while Ooko is open."
                         )
                     }
+                    .padding(22)
+                    .background(OokoTheme.foam, in: RoundedRectangle(cornerRadius: 28))
+
+                    Toggle(isOn: Binding(
+                        get: { cloudSync.isEnabled },
+                        set: { cloudSync.setEnabled($0) }
+                    )) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Sync with iCloud")
+                                .font(.headline)
+                                .foregroundStyle(OokoTheme.ink)
+                            Text("Already use Ooko on another device? Turn this on to bring your kids, their photos and their drawings here. It uses your own iCloud. You can change it later in Settings.")
+                                .font(.subheadline)
+                                .foregroundStyle(OokoTheme.ink.opacity(0.68))
+                        }
+                    }
+                    .tint(OokoTheme.ocean)
                     .padding(22)
                     .background(OokoTheme.foam, in: RoundedRectangle(cornerRadius: 28))
 

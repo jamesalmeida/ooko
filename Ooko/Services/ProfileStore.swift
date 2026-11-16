@@ -63,6 +63,10 @@ enum ProfileSettings {
         "drawDraftEditingDrawingID",
     ]
 
+    /// Settings that follow a kid to their other devices with iCloud sync.
+    /// (Which drawing is on the pad stays on the device.)
+    static let syncedKeys = perKidKeys.filter { $0 != "drawDraftEditingDrawingID" }
+
     /// A new kid starts with the same Talk model and voice as the kid who
     /// added them, so Talk works for them straight away.
     static let inheritedKeys = [
@@ -112,6 +116,23 @@ final class ProfileStore: ObservableObject {
     /// when there is more than one kid.
     @Published private(set) var needsChoice = false
 
+    enum Change: Equatable {
+        /// Name, age, color, picture or settings changed, or the kid is new.
+        case saved(UUID)
+        /// About to be removed, with everything that is theirs.
+        case willDelete(UUID)
+        /// The first kid was folded into the second.
+        case merged(UUID, into: UUID)
+    }
+
+    /// Tells iCloud sync (and the app's other stores) what changed here.
+    /// Changes that came from another device are not reported.
+    var onChange: ((Change) -> Void)?
+
+    /// Kids that were folded into another kid, and into whom. Kept for good:
+    /// a photo another device still files under the old kid lands with the new one.
+    private(set) var redirects: [UUID: UUID] = [:]
+
     private let root: URL
     private let legacyFolders: ProfileFolders
     private let defaults: UserDefaults
@@ -139,6 +160,7 @@ final class ProfileStore: ObservableObject {
         self.fileManager = fileManager
 
         profiles = loadProfiles()
+        redirects = loadRedirects()
         if profiles.isEmpty {
             migrateLegacyKid()
         } else if !defaults.bool(forKey: Self.legacyAdoptedKey), let first = profiles.first {
@@ -153,6 +175,22 @@ final class ProfileStore: ObservableObject {
 
         for profile in profiles where profile.hasPicture {
             pictures[profile.id] = UIImage(contentsOfFile: pictureURL(for: profile.id).path)
+        }
+        includeEverythingInBackup()
+    }
+
+    /// Folders made before Ooko was part of device backups were marked to be
+    /// skipped; clear that on every kid's folders, not just the one playing.
+    private func includeEverythingInBackup() {
+        guard fileManager.fileExists(atPath: root.path) else { return }
+        try? PhotoStore.includeInBackup(root)
+        for profile in profiles {
+            let kidFolders = folders(for: profile.id)
+            for url in [folder(for: profile.id), kidFolders.photos, kidFolders.drawings,
+                        kidFolders.conversations, kidFolders.drawDraft]
+            where fileManager.fileExists(atPath: url.path) {
+                try? PhotoStore.includeInBackup(url)
+            }
         }
     }
 
@@ -187,7 +225,8 @@ final class ProfileStore: ObservableObject {
         let profile = KidProfile(
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
             age: age,
-            colorIndex: colorIndex ?? nextColorIndex
+            colorIndex: colorIndex ?? nextColorIndex,
+            modifiedAt: .now
         )
         let isFirst = profiles.isEmpty
         let inheritFrom = currentID
@@ -209,6 +248,7 @@ final class ProfileStore: ObservableObject {
         if let picture { setPicture(picture, for: profile.id) }
         setCurrent(profile.id)
         needsChoice = false
+        onChange?(.saved(profile.id))
         return profiles.first { $0.id == profile.id } ?? profile
     }
 
@@ -220,8 +260,15 @@ final class ProfileStore: ObservableObject {
 
     func update(_ profile: KidProfile) {
         guard let index = profiles.firstIndex(where: { $0.id == profile.id }) else { return }
-        profiles[index] = profile
+        var changed = profile
+        changed.modifiedAt = .now
+        profiles[index] = changed
         persist()
+        onChange?(.saved(profile.id))
+    }
+
+    func profile(_ id: UUID) -> KidProfile? {
+        profiles.first { $0.id == id }
     }
 
     func rename(_ id: UUID, to name: String) {
@@ -254,10 +301,12 @@ final class ProfileStore: ObservableObject {
             }
             pictures[id] = square
             profile.hasPicture = true
+            profile.pictureModifiedAt = .now
         } else {
             try? fileManager.removeItem(at: url)
             pictures[id] = nil
             profile.hasPicture = false
+            profile.pictureModifiedAt = .now
         }
         update(profile)
     }
@@ -266,6 +315,14 @@ final class ProfileStore: ObservableObject {
     /// conversations, picture and settings. The last kid can't be removed.
     func delete(_ id: UUID) {
         guard profiles.count > 1, profiles.contains(where: { $0.id == id }) else { return }
+        onChange?(.willDelete(id))
+        removeLocally(id)
+    }
+
+    /// Removes a kid from this device without the last-kid check and without
+    /// reporting it: the kid was removed on another device.
+    func removeLocally(_ id: UUID) {
+        guard profiles.contains(where: { $0.id == id }) else { return }
         profiles.removeAll { $0.id == id }
         persist()
         pictures[id] = nil
@@ -277,6 +334,11 @@ final class ProfileStore: ObservableObject {
     }
 
     // MARK: - Asking who is playing
+
+    /// Kids just arrived from another device: let someone pick.
+    func askWhoIsPlaying() {
+        needsChoice = profiles.count > 1
+    }
 
     func appDidEnterBackground(at date: Date = .now) {
         backgroundedAt = date
@@ -312,6 +374,242 @@ final class ProfileStore: ObservableObject {
         root.appendingPathComponent("profiles.json")
     }
 
+    private var redirectsURL: URL {
+        root.appendingPathComponent("merged.json")
+    }
+
+    func pictureFile(for id: UUID) -> URL {
+        pictureURL(for: id)
+    }
+
+    // MARK: - Merging and other devices
+
+    /// The kid `id` stands for now: itself, or the kid it was folded into.
+    func resolve(_ id: UUID) -> UUID {
+        var current = id
+        var seen: Set<UUID> = [id]
+        while let next = redirects[current], !seen.contains(next) {
+            seen.insert(next)
+            current = next
+        }
+        return current
+    }
+
+    /// Folds `loser` into `winner`: the winner keeps their name, picture and
+    /// settings and gains the loser's photos, drawings and conversations.
+    /// Works on folders, so it also works when either kid has no profile here
+    /// yet (their record from another device has not arrived).
+    func merge(_ loser: UUID, into winner: UUID, report: Bool = true) {
+        let winner = resolve(winner)
+        guard loser != winner, redirects[loser] != winner else { return }
+
+        let from = folders(for: loser)
+        let to = folders(for: winner)
+        PhotoStore.mergeFolder(from: from.photos, into: to.photos)
+        DrawingStore.mergeFolder(from: from.drawings, into: to.drawings)
+        ConversationStore.mergeFolder(from: from.conversations, into: to.conversations)
+
+        if let old = profile(loser) {
+            if profile(winner) == nil {
+                // Stand in for the winner until their own record arrives.
+                profiles.append(KidProfile(
+                    id: winner,
+                    name: old.name,
+                    age: old.age,
+                    colorIndex: old.colorIndex,
+                    createdAt: old.createdAt,
+                    modifiedAt: .distantPast
+                ))
+                let stored = settings(for: winner)
+                let oldSettings = settings(for: loser)
+                for key in ProfileSettings.perKidKeys {
+                    if let value = oldSettings.object(forKey: key) { stored.set(value, forKey: key) }
+                }
+            }
+            profiles.removeAll { $0.id == loser }
+            profiles.sort { $0.createdAt < $1.createdAt }
+        }
+        pictures[loser] = nil
+        try? fileManager.removeItem(at: folder(for: loser))
+        settings(for: loser).removePersistentDomain(forName: suitePrefix + loser.uuidString)
+
+        redirects[loser] = winner
+        persist()
+        persistRedirects()
+        if currentID == loser {
+            setCurrent(profile(winner) != nil ? winner : profiles.first?.id)
+        }
+        if report {
+            onChange?(.merged(loser, into: winner))
+        } else {
+            onMergedFromElsewhere?(loser, winner)
+        }
+    }
+
+    /// The app reloads its open stores after a merge another device asked for.
+    var onMergedFromElsewhere: ((UUID, UUID) -> Void)?
+
+    /// Kids with the same name are the same kid made on two devices. The one
+    /// made first wins, so every device picks the same winner.
+    @discardableResult
+    func mergeKidsWithTheSameName() -> [(loser: UUID, winner: UUID)] {
+        var merged: [(loser: UUID, winner: UUID)] = []
+        let groups = Dictionary(grouping: profiles.filter { !$0.mergeKey.isEmpty }, by: \.mergeKey)
+        for group in groups.values where group.count > 1 {
+            let ordered = group.sorted {
+                ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString)
+            }
+            guard let winner = ordered.first else { continue }
+            for loser in ordered.dropFirst() {
+                merge(loser.id, into: winner.id)
+                merged.append((loser.id, winner.id))
+            }
+        }
+        return merged
+    }
+
+    /// A kid as another device last saved them.
+    struct RemoteKid {
+        let id: UUID
+        var name: String
+        var age: Int
+        var colorIndex: Int
+        var createdAt: Date
+        var modifiedAt: Date
+        var hasPicture: Bool
+        var pictureModifiedAt: Date?
+        /// The picture file, when it came with the record.
+        var pictureFile: URL?
+        var settings: [String: Any]
+    }
+
+    /// Takes a kid from another device. The newest change wins: returns false
+    /// (and changes nothing) when this device's copy is newer.
+    @discardableResult
+    func applyRemote(_ remote: RemoteKid) -> Bool {
+        guard redirects[remote.id] == nil else { return true }
+        let existing = profile(remote.id)
+        if let existing, Self.seconds(existing.modifiedAt) > Self.seconds(remote.modifiedAt) {
+            return false
+        }
+
+        var kid = KidProfile(
+            id: remote.id,
+            name: remote.name,
+            age: remote.age,
+            colorIndex: remote.colorIndex,
+            hasPicture: existing?.hasPicture ?? false,
+            createdAt: remote.createdAt,
+            modifiedAt: remote.modifiedAt,
+            pictureModifiedAt: existing?.pictureModifiedAt
+        )
+
+        prepareFolder(for: kid.id)
+        kid.pictureModifiedAt = remote.pictureModifiedAt
+        let sameOneAsHere = existing?.hasPicture == true
+            && Self.seconds(existing?.pictureModifiedAt) == Self.seconds(remote.pictureModifiedAt)
+        if remote.hasPicture, sameOneAsHere {
+            kid.hasPicture = true
+        } else if remote.hasPicture,
+                  let file = remote.pictureFile,
+                  let image = UIImage(contentsOfFile: file.path) {
+            let url = pictureURL(for: kid.id)
+            try? fileManager.removeItem(at: url)
+            if (try? fileManager.copyItem(at: file, to: url)) != nil {
+                try? PhotoStore.applyProtection(to: url)
+                pictures[kid.id] = image
+                kid.hasPicture = true
+            }
+        } else {
+            try? fileManager.removeItem(at: pictureURL(for: kid.id))
+            pictures[kid.id] = nil
+            kid.hasPicture = false
+        }
+
+        let stored = settings(for: kid.id)
+        for key in ProfileSettings.syncedKeys {
+            if let value = remote.settings[key] {
+                stored.set(value, forKey: key)
+            } else {
+                stored.removeObject(forKey: key)
+            }
+        }
+        rememberSettings(for: kid.id)
+
+        if let index = profiles.firstIndex(where: { $0.id == kid.id }) {
+            profiles[index] = kid
+        } else {
+            profiles.append(kid)
+            profiles.sort { $0.createdAt < $1.createdAt }
+        }
+        persist()
+        if currentID == nil { setCurrent(kid.id) }
+        return true
+    }
+
+    /// The settings that sync, as plain values.
+    func syncedSettings(for id: UUID) -> [String: Any] {
+        let stored = settings(for: id)
+        var values: [String: Any] = [:]
+        for key in ProfileSettings.syncedKeys {
+            if let value = stored.object(forKey: key) { values[key] = value }
+        }
+        return values
+    }
+
+    /// Marks every kid whose settings changed since they were last looked at
+    /// as changed, so the new settings sync.
+    func noteSettingsChanges() {
+        for kid in profiles {
+            let now = Self.settingsData(syncedSettings(for: kid.id))
+            let before = settings(for: kid.id).data(forKey: Self.settingsSnapshotKey)
+            guard now != before else { continue }
+            settings(for: kid.id).set(now, forKey: Self.settingsSnapshotKey)
+            // The very first look only takes the picture; nothing changed yet.
+            if before != nil { update(kid) }
+        }
+    }
+
+    private func rememberSettings(for id: UUID) {
+        settings(for: id).set(Self.settingsData(syncedSettings(for: id)), forKey: Self.settingsSnapshotKey)
+    }
+
+    static let settingsSnapshotKey = "syncedSettingsSnapshot"
+
+    static func settingsData(_ values: [String: Any]) -> Data {
+        (try? PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)) ?? Data()
+    }
+
+    static func settings(from data: Data?) -> [String: Any] {
+        guard let data,
+              let values = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        else { return [:] }
+        return values
+    }
+
+    /// Dates are compared to the second: that is all the saved files keep.
+    nonisolated static func seconds(_ date: Date?) -> Int {
+        Int((date ?? .distantPast).timeIntervalSince1970)
+    }
+
+    private func loadRedirects() -> [UUID: UUID] {
+        guard let data = try? Data(contentsOf: redirectsURL),
+              let raw = try? JSONDecoder().decode([String: String].self, from: data)
+        else { return [:] }
+        var result: [UUID: UUID] = [:]
+        for (key, value) in raw {
+            if let from = UUID(uuidString: key), let to = UUID(uuidString: value) { result[from] = to }
+        }
+        return result
+    }
+
+    private func persistRedirects() {
+        let raw = Dictionary(uniqueKeysWithValues: redirects.map { ($0.key.uuidString, $0.value.uuidString) })
+        guard let data = try? JSONEncoder().encode(raw) else { return }
+        try? prepareRoot()
+        try? data.write(to: redirectsURL, options: .atomic)
+    }
+
     private func folder(for id: UUID) -> URL {
         root.appendingPathComponent(id.uuidString, isDirectory: true)
     }
@@ -343,10 +641,7 @@ final class ProfileStore: ObservableObject {
 
     private func prepareRoot() throws {
         try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        var mutableRoot = root
-        try mutableRoot.setResourceValues(values)
+        try PhotoStore.includeInBackup(root)
     }
 
     private func prepareFolder(for id: UUID) {

@@ -256,7 +256,7 @@ Photos / Draw icons can change without rewriting the home layout.
 
 ## Camera, Photos, Draw (shipped behavior)
 
-- Private sandbox — no network in MVP; the only Photos-library touch is the
+- Private sandbox — no network unless a parent turns on iCloud sync; the only Photos-library touch is the
   add-only Save to Photos (download) button in the photo viewer
 - Camera: Soft Reef coral shutter + foam toy chrome (not glass); back chevron;
   flashlight toggle; selfie flip (bottom trailing); focus; hardware shutter;

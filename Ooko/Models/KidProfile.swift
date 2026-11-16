@@ -16,6 +16,11 @@ struct KidProfile: Codable, Identifiable, Equatable {
     /// A selfie or a picture a parent chose, saved in the kid's folder.
     var hasPicture: Bool
     let createdAt: Date
+    /// When the name, age, color, picture or settings last changed. With
+    /// iCloud sync, the newest change wins.
+    var modifiedAt: Date?
+    /// When the picture last changed, so it is only uploaded when it did.
+    var pictureModifiedAt: Date?
 
     init(
         id: UUID = UUID(),
@@ -23,7 +28,9 @@ struct KidProfile: Codable, Identifiable, Equatable {
         age: Int,
         colorIndex: Int = 0,
         hasPicture: Bool = false,
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        modifiedAt: Date? = nil,
+        pictureModifiedAt: Date? = nil
     ) {
         self.id = id
         self.name = name
@@ -31,6 +38,13 @@ struct KidProfile: Codable, Identifiable, Equatable {
         self.colorIndex = colorIndex
         self.hasPicture = hasPicture
         self.createdAt = createdAt
+        self.modifiedAt = modifiedAt
+        self.pictureModifiedAt = pictureModifiedAt
+    }
+
+    /// Two profiles with the same name on two devices are the same kid.
+    var mergeKey: String {
+        trimmedName.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 
     var trimmedName: String {

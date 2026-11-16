@@ -7,6 +7,7 @@ struct OokoApp: App {
     @StateObject private var photoStore: PhotoStore
     @StateObject private var drawingStore: DrawingStore
     @StateObject private var conversationStore: ConversationStore
+    @StateObject private var cloudSync: CloudSync
     @StateObject private var parentGate = ParentGate()
     @Environment(\.scenePhase) private var scenePhase
     /// Cold launch only — never reset on foreground / setup churn.
@@ -17,12 +18,22 @@ struct OokoApp: App {
         let profiles = ProfileStore()
         let folders = profiles.currentFolders
         DrawingDraftStore.directory = folders.drawDraft
-        _profileStore = StateObject(wrappedValue: profiles)
-        _photoStore = StateObject(wrappedValue: PhotoStore(directory: folders.photos))
-        _drawingStore = StateObject(wrappedValue: DrawingStore(directory: folders.drawings))
-        _conversationStore = StateObject(wrappedValue: ConversationStore(
+        let photos = PhotoStore(directory: folders.photos)
+        let drawings = DrawingStore(directory: folders.drawings)
+        let conversations = ConversationStore(
             directory: folders.conversations,
             defaults: profiles.currentSettings
+        )
+        _profileStore = StateObject(wrappedValue: profiles)
+        _photoStore = StateObject(wrappedValue: photos)
+        _drawingStore = StateObject(wrappedValue: drawings)
+        _conversationStore = StateObject(wrappedValue: conversations)
+        // Listens to every store; only talks to iCloud when a parent turned it on.
+        _cloudSync = StateObject(wrappedValue: CloudSync(
+            profiles: profiles,
+            photos: photos,
+            drawings: drawings,
+            conversations: conversations
         ))
     }
 
@@ -34,6 +45,7 @@ struct OokoApp: App {
                     .environmentObject(photoStore)
                     .environmentObject(drawingStore)
                     .environmentObject(conversationStore)
+                    .environmentObject(cloudSync)
                     .environmentObject(parentGate)
                     .preferredColorScheme(.light)
 
@@ -54,6 +66,7 @@ struct OokoApp: App {
                 case .active:
                     parentGate.appDidBecomeActive()
                     profileStore.appDidBecomeActive()
+                    cloudSync.appDidBecomeActive()
                 default: break
                 }
             }

@@ -1,9 +1,37 @@
 import Foundation
 import UIKit
 
+/// Something a store saved or removed, for iCloud sync. Changes that came
+/// from another device are not reported.
+enum StoreChange: Equatable {
+    case saved(UUID)
+    case deleted(UUID)
+}
+
 @MainActor
 final class PhotoStore: ObservableObject {
     static let trashRetentionDays = 30
+
+    /// What this store saved or removed, for iCloud sync. Anything that
+    /// happened before someone was listening (expired things are cleared as
+    /// the store opens) is passed on as soon as they are.
+    var onChange: ((StoreChange) -> Void)? {
+        didSet {
+            guard let onChange else { return }
+            let waiting = unreported
+            unreported = []
+            waiting.forEach(onChange)
+        }
+    }
+    private var unreported: [StoreChange] = []
+
+    private func report(_ change: StoreChange) {
+        if let onChange {
+            onChange(change)
+        } else {
+            unreported.append(change)
+        }
+    }
 
     @Published private(set) var photos: [OokoPhoto] = []
     @Published private(set) var trashedPhotos: [TrashedPhoto] = []
@@ -85,6 +113,7 @@ final class PhotoStore: ObservableObject {
             )
             photos.insert(photo, at: 0)
             try persistMetadata()
+            report(.saved(id))
             return photo
         } catch {
             try? fileManager.removeItem(at: imageURL)
@@ -107,6 +136,7 @@ final class PhotoStore: ObservableObject {
 
         do {
             try persistMetadata()
+            report(.saved(photo.id))
         } catch {
             photos = previousPhotos
             trashedPhotos = previousTrash
@@ -126,6 +156,7 @@ final class PhotoStore: ObservableObject {
 
         do {
             try persistMetadata()
+            report(.saved(trashed.id))
         } catch {
             photos = previousPhotos
             trashedPhotos = previousTrash
@@ -141,6 +172,7 @@ final class PhotoStore: ObservableObject {
         do {
             try persistMetadata()
             removeFiles(for: trashed.asPhoto)
+            report(.deleted(trashed.id))
         } catch {
             trashedPhotos = previousTrash
             throw error
@@ -161,6 +193,7 @@ final class PhotoStore: ObservableObject {
             try persistMetadata()
             for item in expired {
                 removeFiles(for: item.asPhoto)
+                report(.deleted(item.id))
             }
         } catch {
             trashedPhotos = previousTrash
@@ -179,6 +212,100 @@ final class PhotoStore: ObservableObject {
     /// Full-size JPEG on disk — used by Save to Photos to copy the original bytes.
     func fileURL(for photo: OokoPhoto) -> URL {
         imageURL(for: photo)
+    }
+
+    // MARK: - iCloud sync and merging
+
+    /// Every photo here, in the library or in Trash.
+    var syncIDs: [UUID] {
+        photos.map(\.id) + trashedPhotos.map(\.id)
+    }
+
+    /// A photo and, when it is in Trash, when it went there.
+    func syncEntry(for id: UUID) -> (photo: OokoPhoto, deletedAt: Date?)? {
+        if let photo = photos.first(where: { $0.id == id }) { return (photo, nil) }
+        if let trashed = trashedPhotos.first(where: { $0.id == id }) { return (trashed.asPhoto, trashed.deletedAt) }
+        return nil
+    }
+
+    /// Takes a photo from another device: adds it (from `imageFile`), or moves
+    /// one already here in or out of Trash to match. Returns false when the
+    /// photo is new here and there is no file to add.
+    @discardableResult
+    func applyRemote(id: UUID, capturedAt: Date, deletedAt: Date?, imageFile: URL?) -> Bool {
+        var photo: OokoPhoto
+        if let entry = syncEntry(for: id) {
+            photo = entry.photo
+        } else {
+            guard let imageFile, let image = UIImage(contentsOfFile: imageFile.path) else { return false }
+            photo = OokoPhoto(
+                id: id,
+                filename: "\(id.uuidString).jpg",
+                thumbnailFilename: "\(id.uuidString)-thumb.jpg",
+                capturedAt: capturedAt
+            )
+            do {
+                try prepareDirectory()
+                let target = imageURL(for: photo)
+                try? fileManager.removeItem(at: target)
+                try fileManager.copyItem(at: imageFile, to: target)
+                try Self.applyProtection(to: target)
+                if let thumbnail = Self.thumbnail(for: image).jpegData(compressionQuality: 0.78) {
+                    try thumbnail.write(to: thumbnailURL(for: photo), options: .atomic)
+                    try Self.applyProtection(to: thumbnailURL(for: photo))
+                }
+            } catch {
+                removeFiles(for: photo)
+                return false
+            }
+        }
+
+        photos.removeAll { $0.id == id }
+        trashedPhotos.removeAll { $0.id == id }
+        if let deletedAt {
+            trashedPhotos.append(TrashedPhoto(photo: photo, deletedAt: deletedAt))
+            trashedPhotos.sort { $0.deletedAt > $1.deletedAt }
+        } else {
+            photos.append(photo)
+            photos.sort { $0.capturedAt > $1.capturedAt }
+        }
+        try? persistMetadata()
+        return true
+    }
+
+    /// The photo was removed for good on another device.
+    func removeRemote(id: UUID) {
+        guard let entry = syncEntry(for: id) else { return }
+        photos.removeAll { $0.id == id }
+        trashedPhotos.removeAll { $0.id == id }
+        try? persistMetadata()
+        removeFiles(for: entry.photo)
+    }
+
+    /// Moves every photo in `source` into `target` (two copies of one kid
+    /// becoming one). Photos already in `target` are left alone.
+    static func mergeFolder(from source: URL, into target: URL, fileManager: FileManager = .default) {
+        guard source != target, fileManager.fileExists(atPath: source.path) else { return }
+        let from = PhotoStore(directory: source, fileManager: fileManager)
+        let to = PhotoStore(directory: target, fileManager: fileManager)
+        for id in from.syncIDs {
+            guard to.syncEntry(for: id) == nil, let entry = from.syncEntry(for: id) else { continue }
+            for name in [entry.photo.filename, entry.photo.thumbnailFilename] {
+                try? fileManager.moveItem(
+                    at: source.appendingPathComponent(name),
+                    to: target.appendingPathComponent(name)
+                )
+            }
+            if let deletedAt = entry.deletedAt {
+                to.trashedPhotos.append(TrashedPhoto(photo: entry.photo, deletedAt: deletedAt))
+            } else {
+                to.photos.append(entry.photo)
+            }
+        }
+        to.photos.sort { $0.capturedAt > $1.capturedAt }
+        to.trashedPhotos.sort { $0.deletedAt > $1.deletedAt }
+        try? to.persistMetadata()
+        try? fileManager.removeItem(at: source)
     }
 
     func reload() throws {
@@ -210,10 +337,7 @@ final class PhotoStore: ObservableObject {
             at: directory,
             withIntermediateDirectories: true
         )
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        var mutableDirectory = directory
-        try mutableDirectory.setResourceValues(values)
+        try PhotoStore.includeInBackup(directory)
     }
 
     private func persistMetadata() throws {
@@ -260,6 +384,16 @@ final class PhotoStore: ObservableObject {
         return UIGraphicsImageRenderer(size: target).image { _ in
             image.draw(in: CGRect(origin: origin, size: size))
         }
+    }
+
+    /// Ooko's folders are part of the device's iCloud or computer backup, so a
+    /// lost or replaced device gets the kids' things back. They used to be
+    /// left out; this also clears that flag on folders made before.
+    static func includeInBackup(_ url: URL) throws {
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = false
+        var mutableURL = url
+        try mutableURL.setResourceValues(values)
     }
 
     static func applyProtection(to url: URL) throws {
