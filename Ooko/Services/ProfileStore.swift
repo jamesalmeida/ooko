@@ -449,24 +449,52 @@ final class ProfileStore: ObservableObject {
     /// The app reloads its open stores after a merge another device asked for.
     var onMergedFromElsewhere: ((UUID, UUID) -> Void)?
 
-    /// Kids with the same name are the same kid made on two devices. The one
-    /// made first wins, so every device picks the same winner.
-    @discardableResult
-    func mergeKidsWithTheSameName() -> [(loser: UUID, winner: UUID)] {
-        var merged: [(loser: UUID, winner: UUID)] = []
+    /// Two kids with the same name: maybe one kid, made on two devices. Never
+    /// combined without a parent saying so (Settings asks).
+    struct SameNameKids: Identifiable, Equatable {
+        /// Made first; keeps their name, age, picture and settings.
+        let keeps: KidProfile
+        /// Folded into `keeps` if a parent says they are the same kid.
+        let joins: KidProfile
+
+        var id: String { "\(keeps.id.uuidString)+\(joins.id.uuidString)" }
+    }
+
+    /// Kids who share a name and that a parent has not yet said are different.
+    /// The one made first is the one that stays, so every device asks the same
+    /// question and gets the same answer.
+    var sameNameKids: [SameNameKids] {
+        let keptSeparate = Set(defaults.stringArray(forKey: Self.keptSeparateKey) ?? [])
+        var pairs: [SameNameKids] = []
         let groups = Dictionary(grouping: profiles.filter { !$0.mergeKey.isEmpty }, by: \.mergeKey)
         for group in groups.values where group.count > 1 {
             let ordered = group.sorted {
                 ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString)
             }
-            guard let winner = ordered.first else { continue }
-            for loser in ordered.dropFirst() {
-                merge(loser.id, into: winner.id)
-                merged.append((loser.id, winner.id))
+            guard let first = ordered.first else { continue }
+            for other in ordered.dropFirst() {
+                let pair = SameNameKids(keeps: first, joins: other)
+                if !keptSeparate.contains(pair.id) { pairs.append(pair) }
             }
         }
-        return merged
+        return pairs.sorted { $0.keeps.createdAt < $1.keeps.createdAt }
     }
+
+    /// A parent said these two are the same kid.
+    func combine(_ pair: SameNameKids) {
+        merge(pair.joins.id, into: pair.keeps.id)
+    }
+
+    /// A parent said these two are different kids: stop asking on this device.
+    func keepSeparate(_ pair: SameNameKids) {
+        var keptSeparate = defaults.stringArray(forKey: Self.keptSeparateKey) ?? []
+        guard !keptSeparate.contains(pair.id) else { return }
+        keptSeparate.append(pair.id)
+        defaults.set(keptSeparate, forKey: Self.keptSeparateKey)
+        objectWillChange.send()
+    }
+
+    static let keptSeparateKey = "kidsKeptSeparate"
 
     /// A kid as another device last saved them.
     struct RemoteKid {

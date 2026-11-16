@@ -94,14 +94,15 @@ queues record names; `SyncLibrary` turns a name into a `CKRecord`
   never changes except in and out of Trash.
 - Files (picture, photo, drawing) are attached only when new or changed
   (`SyncMetadata.Entry.assetStamp`).
-- Two kids with the same name are one kid made on two devices
-  (`mergeKidsWithTheSameName`; the one made first wins). The loser's record
+- Two kids with the same name may be one kid made on two devices. Sync never
+  combines them by itself: Settings asks a parent (`ProfileStore.sameNameKids`,
+  `combine`, `keepSeparate`; the one made first stays). The other kid's record
   stays as a signpost (`mergedInto`) and `ProfileStore.resolve` follows it, so
   records still filed under the old kid land with the new one. A parent can
-  also merge two kids by hand in Settings.
+  also merge two differently named kids by hand in Settings.
 - Stores report only what happened on this device; `applyRemote…` and
   `removeRemote…` never fire `onChange`, or changes would bounce back.
-- First sync on a device: fetch, merge same-name kids, then send whatever
+- First sync on a device: fetch, then send whatever
   iCloud lacks (`sendWhatChanged` compares `localStamps()` with what was last
   sent or received, which also catches changes made while sync was off).
 - Never talked to real iCloud yet: see `TESTFLIGHT-RELEASE.md` for the
@@ -162,7 +163,8 @@ the default model. Results land in `build/talk-eval/`.
 
 `ProfileStoreTests` covers kids, the move from before profiles, and switching.
 `SyncLibraryTests` passes records between two pretend devices: everything
-arrives, same-name kids merge, the newest change wins, deletions follow.
+arrives, same-name kids combine only when a parent says so, the newest change
+wins, deletions follow.
 
 `OokoTests/PhotoStoreTests.swift` exercises save, generated thumbnail, metadata
 reload, and deletion in a temporary directory.

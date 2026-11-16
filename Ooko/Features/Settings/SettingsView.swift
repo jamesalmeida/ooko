@@ -28,6 +28,7 @@ private struct KidSettingsForm: View {
     @EnvironmentObject private var profiles: ProfileStore
     @EnvironmentObject private var cloudSync: CloudSync
     @State private var mergeTarget: KidProfile?
+    @State private var pairToCombine: ProfileStore.SameNameKids?
     @State private var voices: [AVSpeechSynthesisVoice] = []
     @State private var lastTalkProblem = TalkDiagnostics.last()
     /// Bumped after a permission answer so the rows re-read the system state.
@@ -71,6 +72,7 @@ private struct KidSettingsForm: View {
                     .foregroundStyle(.secondary)
             }
 
+            sameNameSection
             kidSection
             kidsSection
             iCloudSection
@@ -373,6 +375,56 @@ private struct KidSettingsForm: View {
         }
     }
 
+    /// Two kids with the same name, usually one kid made on two devices.
+    /// A parent decides; nothing is combined without this.
+    @ViewBuilder
+    private var sameNameSection: some View {
+        let pairs = profiles.sameNameKids
+        if !pairs.isEmpty {
+            Section {
+                ForEach(pairs) { pair in
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 10) {
+                            KidAvatarView(profile: pair.keeps, picture: profiles.pictures[pair.keeps.id], size: 40)
+                            KidAvatarView(profile: pair.joins, picture: profiles.pictures[pair.joins.id], size: 40)
+                            Text("Two kids are named \(pair.keeps.displayName)")
+                                .font(.headline)
+                        }
+                        Text("If they are the same kid, combine them: \(pair.keeps.displayName) keeps the photos, drawings and conversations from both.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+
+                    Button("Combine them…") {
+                        pairToCombine = pair
+                    }
+                    Button("They’re different kids") {
+                        profiles.keepSeparate(pair)
+                    }
+                }
+            } header: {
+                Text("Same kid on two devices?")
+            }
+            .confirmationDialog(
+                "Combine the two kids named \(pairToCombine?.keeps.displayName ?? "")?",
+                isPresented: Binding(
+                    get: { pairToCombine != nil },
+                    set: { if !$0 { pairToCombine = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Combine", role: .destructive) {
+                    if let pair = pairToCombine { profiles.combine(pair) }
+                    pairToCombine = nil
+                }
+                Button("Cancel", role: .cancel) { pairToCombine = nil }
+            } message: {
+                Text("One kid keeps everything from both. The name, age, picture and settings come from the one made first. This can’t be undone.")
+            }
+        }
+    }
+
     /// Sync between this family's devices, through their own iCloud.
     private var iCloudSection: some View {
         Section {
@@ -387,7 +439,7 @@ private struct KidSettingsForm: View {
         } header: {
             Text("iCloud")
         } footer: {
-            Text("Keeps every kid’s name, picture, settings, photos, drawings and conversations the same on all devices signed in to your iCloud account, in your own private iCloud storage. Turn it on on each device. A kid with the same name on two devices becomes one kid with everything from both. API keys stay on each device. Off: nothing leaves this device.")
+            Text("Keeps every kid’s name, picture, settings, photos, drawings and conversations the same on all devices signed in to your iCloud account, in your own private iCloud storage. Turn it on on each device. If two devices each have a kid with the same name, Settings asks before combining them. API keys stay on each device. Off: nothing leaves this device.")
         }
     }
 

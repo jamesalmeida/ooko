@@ -152,8 +152,9 @@ final class CloudSync: ObservableObject {
     }
 
     /// First time on this device (or after iCloud was reset): look at what
-    /// iCloud already has, fold together kids who exist on both sides, then
-    /// offer everything iCloud does not have yet.
+    /// iCloud already has, then offer everything iCloud does not have yet.
+    /// Kids with the same name on both sides stay two kids until a parent
+    /// says they are one (`ProfileStore.sameNameKids`, asked in Settings).
     private func beginFirstSync() {
         guard firstSyncTask == nil, let engine else { return }
         let hadNoKids = profiles.profiles.isEmpty
@@ -172,7 +173,6 @@ final class CloudSync: ObservableObject {
                 return
             }
             guard isEnabled, self.engine === engine else { return }
-            profiles.mergeKidsWithTheSameName()
             if hadNoKids { profiles.askWhoIsPlaying() }
             metadata.didFirstSync = true
             sendWhatChanged()
@@ -278,9 +278,6 @@ final class CloudSync: ObservableObject {
                 let name = deletion.recordID.recordName
                 library.applyDeletion(recordName: name)
                 metadata.records[name] = nil
-            }
-            if metadata.didFirstSync, !changes.modifications.isEmpty {
-                profiles.mergeKidsWithTheSameName()
             }
             saveMetadata()
 

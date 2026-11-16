@@ -190,12 +190,16 @@ final class SyncLibraryTests: XCTestCase {
         phone.conversations.record([TalkTurn(speaker: .child, text: "Hello")], in: UUID(), modelTitle: "Test")
         XCTAssertNotEqual(miaOnPad.id, miaOnPhone.id)
 
-        // The phone turns on sync second: it sees the iPad's Mia and folds
-        // its own into her (the iPad's was made first).
+        // The phone turns on sync second and sees the iPad's Mia. Nothing is
+        // combined until a parent says they are the same kid.
         send(from: ipad, to: phone)
-        let merged = phone.profiles.mergeKidsWithTheSameName()
+        XCTAssertEqual(phone.profiles.profiles.count, 2)
+        let pair = try XCTUnwrap(phone.profiles.sameNameKids.first)
+        XCTAssertEqual(pair.keeps.id, miaOnPad.id, "The one made first stays")
+        XCTAssertEqual(pair.joins.id, miaOnPhone.id)
+        phone.profiles.combine(pair)
         phone.openCurrentKid()
-        XCTAssertEqual(merged.map(\.winner), [miaOnPad.id])
+        XCTAssertTrue(phone.profiles.sameNameKids.isEmpty)
         XCTAssertEqual(phone.profiles.profiles.map(\.id), [miaOnPad.id])
         XCTAssertEqual(phone.profiles.currentID, miaOnPad.id)
         XCTAssertEqual(Set(phone.photos.photos.map(\.id)), [padPhoto.id, phonePhoto.id])
@@ -213,6 +217,22 @@ final class SyncLibraryTests: XCTestCase {
         XCTAssertEqual(Set(ipad.photos.photos.map(\.id)), [padPhoto.id, phonePhoto.id])
         XCTAssertEqual(ipad.conversations.conversations.count, 1)
         XCTAssertEqual(ipad.profiles.resolve(miaOnPhone.id), miaOnPad.id)
+    }
+
+    func testSameNameKidsStaySeparateWhenAParentSaysSo() throws {
+        let ipad = makeDevice()
+        ipad.addKid("Sam")
+        let phone = makeDevice()
+        phone.addKid("Sam")
+        let phonePhoto = try phone.photos.save(image: image())
+
+        send(from: ipad, to: phone)
+        let pair = try XCTUnwrap(phone.profiles.sameNameKids.first)
+        phone.profiles.keepSeparate(pair)
+
+        XCTAssertTrue(phone.profiles.sameNameKids.isEmpty)
+        XCTAssertEqual(phone.profiles.profiles.count, 2)
+        XCTAssertEqual(phone.photos.photos.map(\.id), [phonePhoto.id])
     }
 
     func testAPhotoFiledUnderAMergedKidLandsWithTheKidTheyBecame() throws {
