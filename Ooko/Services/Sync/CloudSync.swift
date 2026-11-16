@@ -17,6 +17,18 @@ final class CloudSync: ObservableObject {
     /// Records sent at a time. Photos carry files, so batches stay small.
     static let batchSize = 30
 
+    /// Which iCloud database this build uses. A build signed for development
+    /// (run from Xcode, or installed from a Mac) uses the development one;
+    /// TestFlight and App Store builds use production.
+    static var environment: String {
+        #if DEBUG
+        return "development"
+        #else
+        let signedForDevelopment = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") != nil
+        return signedForDevelopment ? "development" : "production"
+        #endif
+    }
+
     enum Status: Equatable {
         case off
         case starting
@@ -59,6 +71,9 @@ final class CloudSync: ObservableObject {
             .appendingPathComponent("OokoSync", isDirectory: true)
             .appendingPathComponent("state.plist")
         metadata = SyncMetadata.load(from: metadataURL)
+        if metadata.adopt(environment: Self.environment) {
+            metadata.save(to: metadataURL)
+        }
         isEnabled = defaults.bool(forKey: Self.enabledKey)
 
         // Every store reports what it saves and removes on this device.
@@ -403,6 +418,7 @@ final class CloudSync: ObservableObject {
     /// Drops everything remembered about iCloud. Nothing on the device changes.
     private func forgetICloud() {
         metadata = SyncMetadata()
+        metadata.environment = Self.environment
         saveMetadata()
     }
 

@@ -130,10 +130,31 @@ struct SyncMetadata: Codable {
         var assetStamp: String
     }
 
+    /// Which iCloud database this is about: "development" or "production".
+    /// Missing in files written before this was recorded, which only
+    /// development builds ever wrote.
+    var environment: String?
     var engineState: CKSyncEngine.State.Serialization?
     var records: [String: Entry] = [:]
     /// Everything on this device has been offered to iCloud at least once.
     var didFirstSync = false
+
+    /// Development builds and TestFlight or App Store builds talk to two
+    /// separate iCloud databases. When a device moves from one kind of build
+    /// to the other, what it remembers is about the wrong database: start
+    /// again, so everything on the device is offered to the new one.
+    /// Returns true when it started again.
+    @discardableResult
+    mutating func adopt(environment current: String) -> Bool {
+        let remembered = environment ?? "development"
+        guard remembered != current else {
+            environment = current
+            return false
+        }
+        self = SyncMetadata()
+        environment = current
+        return true
+    }
 
     mutating func remember(_ record: CKRecord) {
         records[record.recordID.recordName] = Entry(

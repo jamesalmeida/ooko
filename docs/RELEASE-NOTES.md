@@ -3,6 +3,27 @@
 Newest first. Keep this in sync with
 `Ooko/Resources/RELEASE-NOTES.md`.
 
+## 2026.11.15.2 — 2026-11-15
+
+- New: a profile for each kid, with their own name, age, picture, settings,
+  photos, drawings and conversations. Their circle is top-left on the home
+  screen; tap it to switch kids or add one. With two or more kids, Ooko asks
+  “Who’s playing?” when it opens
+- After updating, everything already on the device goes to the first kid. If a
+  name was typed in Settings before, the first profile takes that name: check
+  it in Settings → Kid
+- A kid can take a selfie for their picture, or a parent can pick one from
+  Photos in Settings and move and zoom it into the circle
+- New: add a birthday in Settings → Kid. Ooko then knows their age to the
+  month and when their birthday is near. Ooko is told the age, never the date
+- New: Settings → iCloud → Sync with iCloud keeps kids, settings, photos,
+  drawings and conversations the same on every device signed in to your
+  iCloud. It is off until you turn it on, on each device. Before turning it
+  on, make sure each kid’s name is right
+- If two devices each have a kid with the same name, Settings asks before
+  combining them
+- Ooko is now part of your device backup
+
 ## 2026.11.15.1 — 2026-11-15
 
 - Bigger buttons everywhere, sized to the screen. The green Check in Letters

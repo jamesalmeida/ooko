@@ -383,6 +383,31 @@ final class SyncLibraryTests: XCTestCase {
         XCTAssertEqual(again.recordID, first.recordID)
     }
 
+    func testMovingBetweenDevelopmentAndTestFlightBuildsStartsSyncAgain() throws {
+        let ipad = makeDevice()
+        ipad.addKid("Mia")
+        let photo = try ipad.photos.save(image: image())
+        let record = try XCTUnwrap(ipad.library.makeRecord(
+            named: SyncKind.photo.recordName(photo.id), zoneID: zone, known: nil
+        ))
+
+        // Written by a development build before the database was recorded.
+        var metadata = SyncMetadata()
+        metadata.remember(record)
+        metadata.didFirstSync = true
+
+        XCTAssertFalse(metadata.adopt(environment: "development"))
+        XCTAssertEqual(metadata.records.count, 1)
+        XCTAssertTrue(metadata.didFirstSync)
+
+        // The TestFlight build: a different database, so nothing is assumed sent.
+        XCTAssertTrue(metadata.adopt(environment: "production"))
+        XCTAssertTrue(metadata.records.isEmpty)
+        XCTAssertFalse(metadata.didFirstSync)
+        XCTAssertNil(metadata.engineState)
+        XCTAssertFalse(metadata.adopt(environment: "production"))
+    }
+
     func testSettingsChangesMarkTheKidChanged() throws {
         let ipad = makeDevice()
         let mia = ipad.addKid("Mia")
